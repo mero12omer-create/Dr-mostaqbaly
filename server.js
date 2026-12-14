@@ -578,10 +578,11 @@ app.post("/api/register", authLimiter, async (req, res) => {
   const password = req.body.password;
   const branch = normalizeText(req.body.branch) || "عام";
 
-  if (!name || !phone || !email || !password) {
-    return res
-      .status(400)
-      .json({ success: false, message: "جميع الحقول مطلوبة" });
+  if (!name || !phone || !password) {
+    return res.status(400).json({
+      success: false,
+      message: "الاسم ورقم الهاتف وكلمة المرور مطلوبة",
+    });
   }
 
   if (!isValidPhone(phone)) {
@@ -590,14 +591,19 @@ app.post("/api/register", authLimiter, async (req, res) => {
       .json({ success: false, message: "رقم الهاتف غير صحيح" });
   }
 
-  if (!isValidEmail(email)) {
+  if (email && !isValidEmail(email)) {
     return res
       .status(400)
       .json({ success: false, message: "البريد الإلكتروني غير صحيح" });
   }
 
-  // مصدر التحقق الدائم هو PostgreSQL؛ الذاكرة وحدها لا تكفي مع Netlify Functions.
-  const verification = await new Promise((resolve) => {
+  // تأكيد البريد اختياري: الحساب يُنشأ برقم الهاتف وكلمة المرور مباشرة،
+  // ولا يُطلب رمز التحقق إلا لو طلبه العميل صراحةً (requireEmailVerification).
+  const requireEmailVerification =
+    String(req.body.requireEmailVerification) === "true" && !!email;
+  const verification = !requireEmailVerification
+    ? { verificationErr: null, row: { email } }
+    : await new Promise((resolve) => {
     db.get(
       `SELECT email FROM otp_verifications WHERE email = ? AND expires_at > ? LIMIT 1`,
       [email, new Date()],
@@ -624,9 +630,14 @@ app.post("/api/register", authLimiter, async (req, res) => {
   const hashedPassword = await hashPassword(password);
   const userBranch = branch === "أزهر" ? "أزهر" : "عام";
 
+  const duplicateSql = email
+    ? `SELECT phone, email FROM users WHERE phone = ? OR email = ?`
+    : `SELECT phone, email FROM users WHERE phone = ?`;
+  const duplicateParams = email ? [phone, email] : [phone];
+
   db.get(
-    `SELECT phone, email FROM users WHERE phone = ? OR email = ?`,
-    [phone, email],
+    duplicateSql,
+    duplicateParams,
     (selectErr, existingUser) => {
       if (selectErr) {
         return res
@@ -688,7 +699,7 @@ app.post("/api/register", authLimiter, async (req, res) => {
                 </div>`,
           };
 
-          transporter.sendMail(welcomeMailOptions, (mailErr) => {
+          if (email) transporter.sendMail(welcomeMailOptions, (mailErr) => {
             if (mailErr) console.log("خطأ في إرسال إيميل الترحيب:", mailErr);
             else console.log("تم إرسال إيميل الترحيب للطالب بنجاح!");
           });

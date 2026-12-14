@@ -121,8 +121,8 @@ document.addEventListener("DOMContentLoaded", function () {
       const otpCode = otpCodeInput ? otpCodeInput.value.trim() : "";
       const submitBtn = signupForm.querySelector('button[type="submit"]');
 
-      if (!name || !phone || !email || !password) {
-        alert("يرجى تعبئة جميع الحقول أولاً");
+      if (!name || !phone || !password) {
+        alert("الاسم ورقم الموبايل وكلمة السر مطلوبين");
         return;
       }
 
@@ -141,22 +141,26 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      if (!otpCode) {
-        alert("من فضلك أدخل رمز التحقق المرسل إلى بريدك أولاً!");
-        return;
-      }
+      // تأكيد البريد اختياري: الحساب يُنشأ برقم الموبايل وكلمة السر مباشرة.
+      const requireEmailVerification = false;
 
       try {
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "جاري إنشاء الحساب..."; }
-        const otpRes = await fetch("/api/verify-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, code: otpCode }),
-        });
-        const otpData = await otpRes.json();
-        if (!otpData.success) {
-          alert(otpData.message || "رمز التحقق غير صحيح!");
-          return;
+        if (requireEmailVerification) {
+          if (!otpCode) {
+            alert("من فضلك أدخل رمز التحقق المرسل إلى بريدك أولاً!");
+            return;
+          }
+          const otpRes = await fetch("/api/verify-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, code: otpCode }),
+          });
+          const otpData = await otpRes.json();
+          if (!otpData.success) {
+            alert(otpData.message || "رمز التحقق غير صحيح!");
+            return;
+          }
         }
 
         const res = await fetch("/api/register", {
