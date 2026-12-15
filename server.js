@@ -246,12 +246,20 @@ function requireStudentAuth(req, res, next) {
     return res.status(401).json({ success: false, message: "انتهت جلسة الطالب، سجل الدخول من جديد" });
   }
   db.get(
-    `SELECT * FROM sessions WHERE token = ? AND kind = 'student'`,
+    `SELECT s.*, u.disabled AS user_disabled
+       FROM sessions s
+       LEFT JOIN users u ON u.phone = s.phone
+      WHERE s.token = ? AND s.kind = 'student'`,
     [token],
     (err, session) => {
       if (err || !session || new Date(session.expires_at).getTime() < Date.now()) {
         if (session) db.run(`DELETE FROM sessions WHERE token = ?`, [token]);
         return res.status(401).json({ success: false, message: "انتهت جلسة الطالب، سجل الدخول من جديد" });
+      }
+      // حساب متعطل = الجلسة بتبطل فوراً، حتى لو التوكن لسه صالح.
+      if (Number(session.user_disabled) === 1) {
+        db.run(`DELETE FROM sessions WHERE token = ?`, [token]);
+        return res.status(403).json({ success: false, message: "تم تعطيل هذا الحساب. تواصل مع إدارة المنصة." });
       }
       // تجديد تلقائي: كل ما الطالب يستخدم المنصة الجلسة بتتمدد (يشمل الجلسات القديمة اللي لسه شغالة)
       if (new Date(session.expires_at).getTime() - Date.now() < STUDENT_SESSION_TTL / 2) {
@@ -481,6 +489,14 @@ async function initializeDatabase() {
       answers TEXT,
       created_at TIMESTAMP DEFAULT NOW(),
       UNIQUE(exam_id, phone)
+    )`,
+    `CREATE TABLE IF NOT EXISTS exam_answers (
+      exam_id INTEGER NOT NULL,
+      phone TEXT NOT NULL,
+      question_index INTEGER NOT NULL,
+      answer INTEGER,
+      created_at TIMESTAMP DEFAULT NOW(),
+      PRIMARY KEY (exam_id, phone, question_index)
     )`,
     `CREATE TABLE IF NOT EXISTS exam_drafts (
       id SERIAL PRIMARY KEY,
@@ -738,9 +754,10 @@ app.post("/api/login", authLimiter, (req, res) => {
         .json({ success: false, message: "خطأ في تسجيل الدخول" });
     }
     if (!user) {
+      // رسالة واحدة للحالتين: مش هنقول إذا كان الرقم متسجل ولا لأ.
       return res
-        .status(404)
-        .json({ success: false, message: "رقم الهاتف غير مسجل!" });
+        .status(401)
+        .json({ success: false, message: "رقم الهاتف أو كلمة السر غير صحيحة" });
     }
     if (user.disabled) {
       return res.status(403).json({
@@ -830,38 +847,155 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
       } catch {
         questions = [];
       }
-      if (!questions.length || answers.length !== questions.length) {
-        return res.status(400).json({ success: false, message: "يجب إرسال إجابة لكل أسئلة الامتحان" });
+      if (!questions.length) {
+        return res.status(400).json({ success: false, message: "الامتحان لا يحتوي على أسئلة" });
       }
-      const score = questions.reduce((sum, question, index) => {
-        const points = Number.isFinite(Number(question.points)) ? Math.max(1, Math.min(10, Math.round(Number(question.points)))) : 2;
-        return sum + (Number(answers[index]) === Number(question.correct) ? points : 0);
-      }, 0);
-      const totalPoints = questions.reduce((sum, question) => sum + (Number.isFinite(Number(question.points)) ? Math.max(1, Math.min(10, Math.round(Number(question.points)))) : 2), 0);
-      const correctCount = questions.reduce((sum, question, index) => sum + (Number(answers[index]) === Number(question.correct) ? 1 : 0), 0);
-      db.run(
-        `INSERT INTO exam_attempts (exam_id, phone, score, total_points, correct_count, answers) VALUES (?, ?, ?, ?, ?, ?)`,
-        [examId, req.studentPhone, score, totalPoints, correctCount, JSON.stringify(answers)],
-        function (attemptErr) {
-          if (attemptErr) {
-            if (attemptErr.code === "23505" || /unique|duplicate key/i.test(String(attemptErr.message || ""))) {
-              return res.status(409).json({ success: false, code: "EXAM_ALREADY_SUBMITTED", message: "لقد أديت هذا الامتحان من قبل، ولن تتم إضافة النقاط مرة أخرى." });
-            }
-            return res.status(500).json({ success: false, message: "تعذر حفظ محاولة الامتحان" });
+
+      // لو الطالب صحّح أي سؤال عبر /check، التصحيح النهائي بيتم من الإجابات
+      // المسجلة على السيرفر مش من اللي بيبعتها المتصفح.
+      db.all(
+        `SELECT question_index, answer FROM exam_answers WHERE exam_id = ? AND phone = ?`,
+        [examId, req.studentPhone],
+        (recordedErr, recordedRows) => {
+          const recorded = recordedErr ? [] : recordedRows || [];
+          const recordedByIndex = new Map(
+            recorded.map((row) => [Number(row.question_index), row.answer]),
+          );
+          const useRecorded = recordedByIndex.size > 0;
+          if (!useRecorded && answers.length !== questions.length) {
+            return res.status(400).json({ success: false, message: "يجب إرسال إجابة لكل أسئلة الامتحان" });
           }
-          const newPoints = Number(user.points || 0) + score;
-          db.run(`UPDATE users SET points = ? WHERE phone = ?`, [newPoints, req.studentPhone], (updateErr) => {
-            if (updateErr) return res.status(500).json({ success: false, message: "تعذر تحديث نقاط الطالب" });
-            if (score > 0) checkAndIssueCertificates(req.studentPhone, user, newPoints);
-            if (totalPoints > 0 && score / totalPoints >= Number(process.env.HIGH_SCORE_THRESHOLD || 0.9)) {
-              notifyAdminHighScore({name:user.name, phone:req.studentPhone, exam:exam.lessonTitle, score, totalPoints});
-            }
-            const rank = getRankTitle(newPoints);
-            res.status(200).json({ success: true, score, totalPoints, correctCount, newPoints, rank, message: `تم تصحيح الامتحان وإضافة ${score} نقطة بشكل آمن.` });
-          });
+          const answerFor = (index) => {
+            if (!useRecorded) return answers[index];
+            if (!recordedByIndex.has(index)) return null;
+            const value = recordedByIndex.get(index);
+            return value === null || value === undefined ? null : Number(value);
+          };
+          const pointsFor = (question) =>
+            Number.isFinite(Number(question && question.points))
+              ? Math.max(1, Math.min(10, Math.round(Number(question.points))))
+              : 2;
+          const isRight = (question, index) => {
+            const answer = answerFor(index);
+            return answer !== null && Number(answer) === Number(question.correct);
+          };
+          const score = questions.reduce(
+            (sum, question, index) => sum + (isRight(question, index) ? pointsFor(question) : 0),
+            0,
+          );
+          const totalPoints = questions.reduce(
+            (sum, question) => sum + pointsFor(question),
+            0,
+          );
+          const correctCount = questions.reduce(
+            (sum, question, index) => sum + (isRight(question, index) ? 1 : 0),
+            0,
+          );
+
+          db.run(
+            `INSERT INTO exam_attempts (exam_id, phone, score, total_points, correct_count, answers) VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+              examId,
+              req.studentPhone,
+              score,
+              totalPoints,
+              correctCount,
+              JSON.stringify(questions.map((question, index) => answerFor(index))),
+            ],
+            function (attemptErr) {
+              if (attemptErr) {
+                if (attemptErr.code === "23505" || /unique|duplicate key/i.test(String(attemptErr.message || ""))) {
+                  return res.status(409).json({ success: false, code: "EXAM_ALREADY_SUBMITTED", message: "لقد أديت هذا الامتحان من قبل، ولن تتم إضافة النقاط مرة أخرى." });
+                }
+                return res.status(500).json({ success: false, message: "تعذر حفظ محاولة الامتحان" });
+              }
+              // زيادة ذرية: قراءة وكتابة منفصلتين كانت بتضيّع نقاط عند التسليم المتزامن.
+              db.get(
+                `UPDATE users SET points = COALESCE(points, 0) + ? WHERE phone = ? RETURNING points`,
+                [score, req.studentPhone],
+                (updateErr, updated) => {
+                  if (updateErr || !updated) {
+                    return res.status(500).json({ success: false, message: "تعذر تحديث نقاط الطالب" });
+                  }
+                  const newPoints = Number(updated.points);
+                  if (score > 0) checkAndIssueCertificates(req.studentPhone, user, newPoints);
+                  if (totalPoints > 0 && score / totalPoints >= Number(process.env.HIGH_SCORE_THRESHOLD || 0.9)) {
+                    notifyAdminHighScore({ name: user.name, phone: req.studentPhone, exam: exam.lessonTitle, score, totalPoints });
+                  }
+                  const rank = getRankTitle(newPoints);
+                  res.status(200).json({ success: true, score, totalPoints, correctCount, newPoints, rank, message: `تم تصحيح الامتحان وإضافة ${score} نقطة بشكل آمن.` });
+                },
+              );
+            },
+          );
         },
       );
     });
+  });
+});
+
+// تصحيح سؤال واحد بعد ما الطالب يختار: أول إجابة هي اللي بتتسجل، والتصحيح
+// النهائي بيتم من السجل ده، فمفيش فايدة من استدعاء الراوت ده لمعرفة الإجابة.
+app.post("/api/exams/:examId/check", requireStudentAuth, pointsLimiter, (req, res) => {
+  const examId = Number(req.params.examId);
+  const questionIndex = Number(req.body.questionIndex);
+  const submittedAnswer = Number(req.body.answer);
+  if (!Number.isInteger(examId) || examId <= 0) {
+    return res.status(400).json({ success: false, message: "معرف الامتحان غير صالح" });
+  }
+  if (!Number.isInteger(questionIndex) || questionIndex < 0) {
+    return res.status(400).json({ success: false, message: "رقم السؤال غير صالح" });
+  }
+
+  db.get(`SELECT * FROM exams WHERE id = ?`, [examId], (examErr, exam) => {
+    if (examErr || !exam) {
+      return res.status(404).json({ success: false, message: "الامتحان غير موجود" });
+    }
+    let questions;
+    try {
+      questions = JSON.parse(exam.content || "[]");
+    } catch {
+      questions = [];
+    }
+    const question = questions[questionIndex];
+    if (!question) {
+      return res.status(400).json({ success: false, message: "السؤال غير موجود" });
+    }
+    const optionCount = Array.isArray(question.options) ? question.options.length : 0;
+    const answer =
+      Number.isInteger(submittedAnswer) && submittedAnswer >= 0 && submittedAnswer < optionCount
+        ? submittedAnswer
+        : null;
+
+    db.run(
+      `INSERT INTO exam_answers (exam_id, phone, question_index, answer) VALUES (?, ?, ?, ?) ON CONFLICT (exam_id, phone, question_index) DO NOTHING`,
+      [examId, req.studentPhone, questionIndex, answer],
+      (insertErr) => {
+        if (insertErr) {
+          return res.status(500).json({ success: false, message: "تعذر تسجيل الإجابة" });
+        }
+        db.get(
+          `SELECT answer FROM exam_answers WHERE exam_id = ? AND phone = ? AND question_index = ?`,
+          [examId, req.studentPhone, questionIndex],
+          (readErr, row) => {
+            if (readErr || !row) {
+              return res.status(500).json({ success: false, message: "تعذر تسجيل الإجابة" });
+            }
+            const recorded = row.answer === null || row.answer === undefined ? null : Number(row.answer);
+            const points = Number.isFinite(Number(question.points))
+              ? Math.max(1, Math.min(10, Math.round(Number(question.points))))
+              : 2;
+            return res.status(200).json({
+              success: true,
+              correct: recorded !== null && recorded === Number(question.correct),
+              correctIndex: Number(question.correct),
+              explanation: question.exp ? String(question.exp) : "",
+              points,
+            });
+          },
+        );
+      },
+    );
   });
 });
 
@@ -1053,7 +1187,7 @@ app.get("/api/study/leaderboard", (req, res) => {
   else since.setHours(0, 0, 0, 0); // يومي = من بداية اليوم
 
   db.all(
-    `SELECT phone, MAX(name) AS name, SUM(minutes) AS minutes
+    `SELECT MAX(name) AS name, SUM(minutes) AS minutes
        FROM study_sessions
       WHERE created_at >= ?
       GROUP BY phone
@@ -1253,6 +1387,27 @@ app.post("/api/exams", requireAdmin, (req, res) => {
   );
 });
 
+// الأسئلة اللي بتوصل للمتصفح: بدون الإجابة الصحيحة وبدون التوضيح.
+// التصحيح بيتم على السيرفر بس (submit و check).
+function publicExamQuestions(rawContent) {
+  let parsed;
+  try {
+    parsed = JSON.parse(rawContent || "[]");
+  } catch {
+    parsed = [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed.map((question) => ({
+    q: question && question.q ? String(question.q) : "",
+    options: Array.isArray(question && question.options)
+      ? question.options.map((option) => String(option))
+      : [],
+    points: Number.isFinite(Number(question && question.points))
+      ? Math.max(1, Math.min(10, Math.round(Number(question.points))))
+      : 2,
+  }));
+}
+
 // 6. جلب الامتحانات (مع فلترة بالفرع)
 app.get("/api/exams", requireStudentSession, (req, res) => {
   const userBranch = req.userBranch || getUserBranchFromRequest(req);
@@ -1272,7 +1427,7 @@ app.get("/api/exams", requireStudentSession, (req, res) => {
         subjectGroup: r.subjectGroup || getSubjectGroup(r.subjectKey, r.branch),
         lessonTitle: r.lessonTitle,
         branch: r.branch,
-        content: JSON.parse(r.content || "[]"),
+        content: publicExamQuestions(r.content),
       }));
       res.status(200).json({ success: true, exams: exams });
     },
@@ -2249,6 +2404,10 @@ app.post("/api/admin/users/toggle-disabled", requireAdmin, (req, res) => {
           .status(404)
           .json({ success: false, message: "لا يوجد طالب بهذا الرقم" });
       }
+      if (disabled) {
+        // قطع كل جلسات الطالب فوراً عند التعطيل.
+        db.run(`DELETE FROM sessions WHERE phone = ?`, [phone]);
+      }
       res.status(200).json({
         success: true,
         message: disabled ? "تم تعطيل الحساب" : "تم تفعيل الحساب",
@@ -2304,6 +2463,8 @@ app.post("/api/admin/users/reset-password", requireAdmin, async (req, res) => {
           .status(404)
           .json({ success: false, message: "لا يوجد طالب بهذا الرقم" });
       }
+      // أي جلسة قديمة بكلمة السر القديمة بتبطل بعد التغيير.
+      db.run(`DELETE FROM sessions WHERE phone = ?`, [phone]);
       res.status(200).json({
         success: true,
         newPassword, // تُعرض للأدمن مرة واحدة فقط عشان يبلغ الطالب بيها
@@ -2378,7 +2539,10 @@ app.post("/api/admin/notes/delete", requireAdmin, (req, res) => {
 app.get("/api/notes", requireStudentAuth, (req, res) => {
   const userBranch = req.userBranch || getUserBranchFromRequest(req);
   db.all(
-    `SELECT * FROM notes WHERE (isDraft IS NULL OR isDraft = 0) AND (branch = ? OR branch = 'مشترك') ORDER BY created_at DESC`,
+    `SELECT id, title, subjectKey, subjectName, subjectGroup, ownerName, size, fileUrl, branch, created_at
+       FROM notes
+      WHERE (isDraft IS NULL OR isDraft = 0) AND (branch = ? OR branch = 'مشترك')
+      ORDER BY created_at DESC`,
     [userBranch],
     async (err, rows) => {
       if (err) {
@@ -2559,22 +2723,12 @@ app.get("/api/subjects", requireStudentSession, (req, res) => {
 // ========================================
 
 // فحص ما إذا كان رقم الهاتف مسجلاً مسبقاً
-app.post("/api/check-phone", (req, res) => {
-  const { phone } = req.body;
-  db.get(`SELECT id FROM users WHERE phone = ?`, [phone], (err, row) => {
-    if (err) {
-      return res
-        .status(500)
-        .json({ success: false, message: "خطأ في فحص الرقم" });
-    }
-    if (row) {
-      return res.status(200).json({
-        success: true,
-        exists: true,
-        message: "رقم الهاتف مسجل مسبقاً",
-      });
-    }
-    res.status(200).json({ success: true, exists: false });
+// اتقفل: كان بيسمح لأي حد يعرف إذا كان رقم موبايل متسجل على المنصة (تعداد أرقام).
+app.post("/api/check-phone", authLimiter, (req, res) => {
+  return res.status(410).json({
+    success: false,
+    code: "PHONE_CHECK_RETIRED",
+    message: "هذا الطلب لم يعد متاحاً. أنشئ حسابك مباشرة وسيخبرك النظام إذا كان الرقم مسجلاً.",
   });
 });
 
