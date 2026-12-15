@@ -588,6 +588,19 @@
         // منع الطالب من دخول نفس الامتحان مرتين
         const sessionToken = localStorage.getItem("studentAuthToken") || "guest";
         const lessonId = lesson.id || lesson.title;
+
+        // الامتحانات بقت بتتصحح على السيرفر، فمحتاجين جلسة طالب قبل ما نبدأ.
+        if (String(lessonId).startsWith("S") && sessionToken === "guest") {
+          showExamModal({
+            type: "warning",
+            title: "سجّل دخولك الأول",
+            message: "الامتحانات بتتصحح على السيرفر عشان نضمن درجتك ونقاطك. سجّل دخولك وارجع لصفحة الامتحانات. 💪",
+            buttonText: "تسجيل الدخول",
+            onClose: () => { window.location.href = "login.html"; },
+          });
+          return;
+        }
+
         const completedKey = "completedExams_" + sessionToken.slice(-16);
         const completed = JSON.parse(localStorage.getItem(completedKey)) || [];
 
@@ -650,9 +663,7 @@
         quizBox.querySelectorAll(".modern-opt-btn").forEach((button) => {
           button.addEventListener("click", () => checkAnswer(
             Number(button.dataset.optionIndex),
-            Number(qData.correct),
-            Number(qData.points || 2),
-            String(qData.exp || ""),
+            qData,
             button,
             lessonTitle,
           ));
@@ -660,23 +671,56 @@
         document.getElementById("nextQBtn")?.addEventListener("click", () => nextQuestion(lessonTitle));
       }
 
-      function checkAnswer(
-        selectedIdx,
-        correctIdx,
-        points,
-        exp,
-        selectedBtn,
-        lessonTitle,
-      ) {
+      async function checkAnswer(selectedIdx, qData, selectedBtn, lessonTitle) {
         const allBtns = document.querySelectorAll(".modern-opt-btn");
         allBtns.forEach((b) => (b.disabled = true));
 
         const expBox = document.getElementById("explanationBox");
         const expText = document.getElementById("explanationText");
         const feedback = document.getElementById("answerFeedback");
+        const nextBtn = document.getElementById("nextQBtn");
         selectedAnswers[currentQIdx] = selectedIdx;
 
-        if (selectedIdx === correctIdx) {
+        // الإجابة الصحيحة مش بتيجي مع الامتحان؛ السيرفر هو اللي يصحح ويرجّع النتيجة.
+        // المحتوى القديم المحفوظ على الجهاز بس هو اللي لسه فيه الإجابة.
+        let correctIdx = qData.correct === undefined || qData.correct === null ? null : Number(qData.correct);
+        let exp = String(qData.exp || "");
+        let points = Number(qData.points || 2);
+        let isCorrect = correctIdx !== null && selectedIdx === correctIdx;
+
+        if (activeExamId) {
+          try {
+            const token = localStorage.getItem("studentAuthToken");
+            const res = await fetch(`/api/exams/${activeExamId}/check`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-student-token": token || "",
+              },
+              body: JSON.stringify({ questionIndex: currentQIdx, answer: selectedIdx }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+              feedback.innerHTML = "⚠️ " + escapeExamHtml(data.message || "تعذر تصحيح الإجابة");
+              feedback.style.color = "#991b1b";
+              feedback.style.display = "block";
+              if (nextBtn) nextBtn.style.display = "inline-block";
+              return;
+            }
+            isCorrect = Boolean(data.correct);
+            correctIdx = Number(data.correctIndex);
+            exp = String(data.explanation || "");
+            points = Number(data.points || points);
+          } catch (error) {
+            feedback.innerHTML = "⚠️ تعذر الاتصال بالخادم لتصحيح الإجابة";
+            feedback.style.color = "#991b1b";
+            feedback.style.display = "block";
+            if (nextBtn) nextBtn.style.display = "inline-block";
+            return;
+          }
+        }
+
+        if (isCorrect) {
           selectedBtn.classList.add("correct");
           playSound("correct");
           earnedScore += Number(points) || 2;
@@ -689,7 +733,7 @@
         } else {
           selectedBtn.classList.add("wrong");
           playSound("wrong");
-          if (allBtns[correctIdx]) allBtns[correctIdx].classList.add("correct");
+          if (Number.isInteger(correctIdx) && allBtns[correctIdx]) allBtns[correctIdx].classList.add("correct");
 
           const quote = getRandomQuote(wrongQuotes);
           feedback.innerHTML = "❌ إجابة غير صحيحة — الإجابة الصحيحة مميزة باللون الأخضر.";
@@ -699,7 +743,7 @@
 
         feedback.style.display = "block";
         expBox.style.display = exp ? "block" : "none";
-        document.getElementById("nextQBtn").style.display = "inline-block";
+        if (nextBtn) nextBtn.style.display = "inline-block";
       }
 
       async function nextQuestion(lessonTitle) {
