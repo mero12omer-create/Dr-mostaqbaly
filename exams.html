@@ -588,6 +588,19 @@
         // منع الطالب من دخول نفس الامتحان مرتين
         const sessionToken = localStorage.getItem("studentAuthToken") || "guest";
         const lessonId = lesson.id || lesson.title;
+
+        // الامتحانات بقت بتتصحح على السيرفر، فمحتاجين جلسة طالب قبل ما نبدأ.
+        if (String(lessonId).startsWith("S") && sessionToken === "guest") {
+          showExamModal({
+            type: "warning",
+            title: "سجّل دخولك الأول",
+            message: "الامتحانات بتتصحح على السيرفر عشان نضمن درجتك ونقاطك. سجّل دخولك وارجع لصفحة الامتحانات. 💪",
+            buttonText: "تسجيل الدخول",
+            onClose: () => { window.location.href = "login.html"; },
+          });
+          return;
+        }
+
         const completedKey = "completedExams_" + sessionToken.slice(-16);
         const completed = JSON.parse(localStorage.getItem(completedKey)) || [];
 
