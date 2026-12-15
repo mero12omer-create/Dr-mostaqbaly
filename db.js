@@ -14,9 +14,22 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
+const DATABASE_CA_CERT = process.env.DATABASE_CA_CERT
+  ? String(process.env.DATABASE_CA_CERT).replace(/\\n/g, "\n")
+  : "";
+if (!DATABASE_CA_CERT) {
+  console.warn(
+    "⚠️ تحذير أمان: DATABASE_CA_CERT غير مضبوط — اتصال قاعدة البيانات شغال بدون التحقق من الشهادة.",
+  );
+}
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }, // مطلوب للاتصال بـ Supabase
+  // Supabase بيحتاج TLS. لو حطيت شهادة المشروع في DATABASE_CA_CERT بنتحقق منها
+  // بالكامل؛ من غيرها بنفضل متوافقين مع الاستضافة الحالية بس بنحذّر في اللوج.
+  ssl: DATABASE_CA_CERT
+    ? { rejectUnauthorized: true, ca: DATABASE_CA_CERT }
+    : { rejectUnauthorized: false },
 });
 
 pool.on("connect", () => {
@@ -41,6 +54,7 @@ const TABLES_WITHOUT_ID = new Set([
   "active_study_sessions", // المفتاح الأساسي: phone
   "otp_verifications",     // المفتاح الأساسي: email
   "sessions",              // المفتاح الأساسي: token
+  "exam_answers",          // المفتاح الأساسي: (exam_id, phone, question_index)
 ]);
 
 // لو الاستعلام INSERT ومحتاجين نعرف الـ id بتاع الصف الجديد (زي this.lastID في sqlite)
