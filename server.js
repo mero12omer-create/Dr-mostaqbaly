@@ -2429,9 +2429,30 @@ app.post("/api/admin/users/delete", requireAdmin, (req, res) => {
         .status(404)
         .json({ success: false, message: "لا يوجد طالب بهذا الرقم" });
     }
-    // تنظيف البيانات المرتبطة بالطالب
-    db.run(`DELETE FROM certificates WHERE phone = ?`, [phone]);
-    res.status(200).json({ success: true, message: "تم حذف الحساب نهائياً" });
+    // حذف كامل: الجلسات بتتقفل، وكل صف مربوط بالرقم بيتمسح.
+    // السبب: الهاتف هو هوية الطالب في المنصة، فلو سجل حد تاني بنفس الرقم
+    // هيرث محاولات الامتحانات القديمة (وقيد exam_id+phone هيمنعه من الإعادة)
+    // والنقاط والشهادات. فمفيش سجل بيفضل معلق.
+    const cleanupStatements = [
+      `DELETE FROM sessions WHERE phone = ?`,
+      `DELETE FROM certificates WHERE phone = ?`,
+      `DELETE FROM exam_attempts WHERE phone = ?`,
+      `DELETE FROM exam_answers WHERE phone = ?`,
+      `DELETE FROM study_sessions WHERE phone = ?`,
+      `DELETE FROM active_study_sessions WHERE phone = ?`,
+    ];
+    const cleanupNext = (index) => {
+      if (index >= cleanupStatements.length) {
+        return res.status(200).json({ success: true, message: "تم حذف الحساب وكل بياناته نهائياً" });
+      }
+      db.run(cleanupStatements[index], [phone], (cleanupErr) => {
+        if (cleanupErr) {
+          console.error("تعذر تنظيف بيانات طالب محذوف:", cleanupErr.message);
+        }
+        cleanupNext(index + 1);
+      });
+    };
+    cleanupNext(0);
   });
 });
 
