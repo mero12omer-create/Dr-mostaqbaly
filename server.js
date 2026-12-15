@@ -1305,7 +1305,7 @@ app.get("/api/profile", requireStudentAuth, (req, res) => {
     // جلب عدد الشهادات والامتحانات المنجزة
     db.get(
       `SELECT COUNT(*) AS cnt,
-              (SELECT COUNT(*) FROM exam_attempts WHERE phone = ?) AS examsCompleted
+              (SELECT COUNT(*) FROM exam_attempts WHERE phone = ?) AS "examsCompleted"
          FROM certificates WHERE phone = ?`,
       [phone, phone],
       (cerr, crow) => {
@@ -1325,7 +1325,7 @@ app.get("/api/profile", requireStudentAuth, (req, res) => {
             branch: user.branch,
             rankTitle: rankTitle,
             certificatesCount: crow ? crow.cnt : 0,
-            examsCompleted: crow ? crow.examsCompleted : 0,
+            examsCompleted: crow ? (crow.examsCompleted ?? crow.examscompleted ?? 0) : 0,
             streak,
           },
         });
