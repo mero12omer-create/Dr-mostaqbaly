@@ -304,6 +304,115 @@ document.addEventListener("DOMContentLoaded", function () {
     function saveChatHistory() {
       try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatHistory.slice(-CHAT_MAX_TURNS))); } catch (e) {}
     }
+
+    // ===== ميزات الشات: امتحنّي / متابعة / اسمع / حفظ =====
+    var lastUserQuestion = "";
+    var SAVED_KEY = "savedQuestions";
+    function getSavedQuestions() {
+      try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]"); } catch (e) { return []; }
+    }
+    function setSavedQuestions(list) {
+      try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(-100))); } catch (e) {}
+    }
+    function plainText(html) {
+      var d = document.createElement("div");
+      d.innerHTML = html || "";
+      return (d.textContent || d.innerText || "").trim();
+    }
+    function guessSubjectKey(text) {
+      var t = String(text || "");
+      var map = [
+        ["arabic", ["عربي", "العربية", "نحو", "بلاغة", "إعراب", "اسم الفاعل", "اسم المفعول", "صيغة المبالغة", "الإعمال", "أسلوب"]],
+        ["english", ["إنجليزي", "انجليزي", "English", "grammar", "vocabulary"]],
+        ["math", ["رياضة", "رياضيات", "جبر", "هندسة", "مثلثات", "معادلة", "دالة"]],
+        ["science", ["علوم", "فيزياء", "كيمياء", "أحياء", "الغلاف الجوي", "خلية", "طاقة"]],
+        ["history", ["تاريخ", "حضارة", "دولة", "معركة"]],
+        ["philosophy", ["فلسفة", "منطق", "مذهب", "استدلال"]],
+      ];
+      for (var i = 0; i < map.length; i++) {
+        for (var j = 0; j < map[i][1].length; j++) {
+          if (t.indexOf(map[i][1][j]) !== -1) return map[i][0];
+        }
+      }
+      return "";
+    }
+    var speakingBtn = null;
+    function speakText(text, btn) {
+      if (!("speechSynthesis" in window)) return;
+      if (window.speechSynthesis.speaking && speakingBtn === btn) {
+        window.speechSynthesis.cancel();
+        btn.textContent = "🔊 اسمع الشرح";
+        speakingBtn = null;
+        return;
+      }
+      window.speechSynthesis.cancel();
+      if (speakingBtn) { speakingBtn.textContent = "🔊 اسمع الشرح"; }
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ar-EG";
+      u.rate = 0.95;
+      u.onend = function () { btn.textContent = "🔊 اسمع الشرح"; speakingBtn = null; };
+      speakingBtn = btn;
+      btn.textContent = "⏹ إيقاف";
+      window.speechSynthesis.speak(u);
+    }
+    function attachChatActions(div, content) {
+      if (!div) return;
+      var plain = plainText(content);
+      var subjectKey = guessSubjectKey(plain + " " + lastUserQuestion);
+      var row = document.createElement("div");
+      row.className = "msg-actions";
+      row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px";
+
+      var speakBtn = document.createElement("button");
+      speakBtn.type = "button";
+      speakBtn.className = "msg-action";
+      speakBtn.textContent = "🔊 اسمع الشرح";
+      speakBtn.addEventListener("click", function () { speakText(plain, speakBtn); });
+      row.appendChild(speakBtn);
+
+      var saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.className = "msg-action";
+      saveBtn.textContent = "⭐ احفظ";
+      saveBtn.addEventListener("click", function () {
+        var list = getSavedQuestions();
+        var exists = list.some(function (it) { return it.a === plain; });
+        if (exists) { saveBtn.textContent = "⭐ محفوظ"; return; }
+        list.push({ q: lastUserQuestion || "", a: plain, ts: Date.now() });
+        setSavedQuestions(list);
+        saveBtn.textContent = "⭐ محفوظ";
+        updateChatStatus("اتحفظ السؤال في «أسئلتي المحفوظة» ⭐", false);
+      });
+      row.appendChild(saveBtn);
+
+      if (subjectKey) {
+        var examBtn = document.createElement("a");
+        examBtn.className = "msg-action";
+        examBtn.href = "exams.html?subject=" + encodeURIComponent(subjectKey);
+        examBtn.textContent = "📝 امتحنّي في الدرس ده";
+        row.appendChild(examBtn);
+      }
+      div.appendChild(row);
+
+      var follow = document.createElement("div");
+      follow.className = "msg-followups";
+      follow.style.cssText = "display:flex;gap:6px;overflow-x:auto;padding-top:6px";
+      [["بسّط أكتر", "بسّط الشرح ده أكتر، بأسلوب أبسط وأمثلة قصيرة: "],
+       ["اديني مثال", "اديني مثال عملي على: "],
+       ["لخصه في سطر", "لخص الإجابة دي في سطر واحد: "]].forEach(function (pair) {
+        var b2 = document.createElement("button");
+        b2.type = "button";
+        b2.className = "msg-action follow";
+        b2.textContent = pair[0];
+        b2.style.whiteSpace = "nowrap";
+        b2.addEventListener("click", function () {
+          sendChatQuestion(pair[1] + (lastUserQuestion || plain).slice(0, 180), false);
+        });
+        follow.appendChild(b2);
+      });
+      div.appendChild(follow);
+    }
+
     function appendChatMessage(role, content, sources) {
       const msgList = document.getElementById("chatMessages");
       if (!msgList) return null;
@@ -318,6 +427,7 @@ document.addEventListener("DOMContentLoaded", function () {
           '<div class="msg-body">' + renderChatMarkdown(content) + "</div>" +
           renderChatSources(sources || []) +
           '<span class="msg-time">الآن</span>';
+        attachChatActions(div, content);
       }
       msgList.appendChild(div);
       msgList.scrollTop = msgList.scrollHeight;
@@ -340,6 +450,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (sendBtn) sendBtn.disabled = true;
       input.disabled = true;
       if (!retryOf) {
+        lastUserQuestion = question;
         appendChatMessage("user", question);
         chatHistory.push({ role: "user", content: question });
         saveChatHistory();
@@ -1008,4 +1119,76 @@ async function loadLeaderboard() {
   } else {
     initSearchBindings();
   }
+})();
+
+/* ===== ميزات الشات (مراجعة): تنسيق الأزرار + صفحة أسئلتي المحفوظة ===== */
+(function () {
+  function ready(fn) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
+    else fn();
+  }
+  ready(function () {
+    if (!document.getElementById("chatMessages")) return;
+
+    var st = document.createElement("style");
+    st.textContent =
+      ".msg-action{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;" +
+      "border:1px solid var(--line-2,rgba(255,255,255,.14));background:var(--card,#171C35);color:var(--ink,#F8FAFF);" +
+      "font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none}" +
+      ".msg-action:active{transform:scale(.97)}" +
+      ".saved-overlay{position:fixed;inset:0;z-index:9999;background:rgba(9,11,24,.86);display:flex;align-items:flex-end}" +
+      ".saved-panel{width:100%;max-height:82vh;overflow:auto;background:var(--card,#171C35);border-top-left-radius:22px;" +
+      "border-top-right-radius:22px;border:1px solid var(--line-2,rgba(255,255,255,.14));padding:16px}" +
+      ".saved-panel h3{margin:0 0 12px;font-size:16px;color:var(--ink,#F8FAFF)}" +
+      ".saved-item{border:1px solid var(--line,rgba(255,255,255,.08));border-radius:14px;padding:10px 12px;margin-bottom:10px;color:var(--ink,#F8FAFF)}" +
+      ".saved-item b{display:block;font-size:14px;margin-bottom:4px}" +
+      ".saved-item p{margin:0;font-size:13px;color:var(--mut,#A7B0C5)}" +
+      ".saved-close{min-height:44px;width:100%;margin-top:6px;border-radius:12px;border:1px solid var(--line-2,rgba(255,255,255,.14));" +
+      "background:transparent;color:var(--ink,#F8FAFF);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}";
+    document.head.appendChild(st);
+
+    var clearBtn = document.getElementById("clearChatBtn");
+    if (clearBtn && clearBtn.parentNode) {
+      var openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.id = "savedQuestionsBtn";
+      openBtn.textContent = "⭐ أسئلتي المحفوظة";
+      openBtn.style.cssText =
+        "margin-inline-start:8px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line-2,rgba(255,255,255,.14));" +
+        "background:var(--card,#171C35);color:var(--ink,#F8FAFF);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer";
+      openBtn.addEventListener("click", openSaved);
+      clearBtn.parentNode.insertBefore(openBtn, clearBtn.nextSibling);
+    }
+
+    function openSaved() {
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem("savedQuestions") || "[]"); } catch (e) { list = []; }
+      var ov = document.createElement("div");
+      ov.className = "saved-overlay";
+      var panel = document.createElement("div");
+      panel.className = "saved-panel";
+      var html = "<h3>⭐ أسئلتي المحفوظة</h3>";
+      if (!list.length) {
+        html += '<p style="color:var(--mut,#A7B0C5);font-size:14px">لسه مفيش أسئلة محفوظة. اضغط ⭐ احفظ تحت أي رد.</p>';
+      } else {
+        list.slice().reverse().forEach(function (it) {
+          html += '<div class="saved-item"><b>' + escapeHtml(it.q || "سؤال") + "</b><p>" + escapeHtml(String(it.a || "").slice(0, 240)) + "</p></div>";
+        });
+      }
+      panel.innerHTML = html;
+      var close = document.createElement("button");
+      close.type = "button";
+      close.className = "saved-close";
+      close.textContent = "إغلاق";
+      close.addEventListener("click", function () { ov.remove(); });
+      panel.appendChild(close);
+      ov.appendChild(panel);
+      ov.addEventListener("click", function (e) { if (e.target === ov) ov.remove(); });
+      document.body.appendChild(ov);
+    }
+
+    function escapeHtml(v) {
+      return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  });
 })();
