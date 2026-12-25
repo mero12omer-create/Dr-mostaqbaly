@@ -55,6 +55,8 @@ const TABLES_WITHOUT_ID = new Set([
   "otp_verifications",     // المفتاح الأساسي: email
   "sessions",              // المفتاح الأساسي: token
   "exam_answers",          // المفتاح الأساسي: (exam_id, phone, question_index)
+  "gamification",          // المفتاح الأساسي: phone
+  "student_badges",        // المفتاح الأساسي: (phone, badge)
 ]);
 
 // لو الاستعلام INSERT ومحتاجين نعرف الـ id بتاع الصف الجديد (زي this.lastID في sqlite)
