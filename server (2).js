@@ -130,8 +130,13 @@ app.use((req, res, next) => {
   });
 });
 app.get("/", (req, res) => {
-  fs.readFile(path.join(__dirname, "index.html"), "utf8", (err, html) => {
-    if (err) return res.redirect(302, "/index.html");
+  const indexPath = path.join(__dirname, "index.html");
+  fs.readFile(indexPath, "utf8", (err, html) => {
+    if (err) {
+      return res.sendFile(indexPath, { dotfiles: "deny" }, (sendErr) => {
+        if (sendErr && !res.headersSent) res.redirect(302, "/index.html");
+      });
+    }
     const page = String(html || "").includes("/support.js")
       ? html
       : /<\/body>/i.test(html)
@@ -574,6 +579,20 @@ async function initializeDatabase() {
       branch TEXT DEFAULT 'عام',
       created_at TIMESTAMP DEFAULT NOW()
     )`,
+    `CREATE TABLE IF NOT EXISTS gamification (
+      phone TEXT PRIMARY KEY,
+      xp INTEGER DEFAULT 0,
+      best_combo INTEGER DEFAULT 0,
+      total_correct INTEGER DEFAULT 0,
+      total_answered INTEGER DEFAULT 0,
+      updated_at TIMESTAMP DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS student_badges (
+      phone TEXT NOT NULL,
+      badge TEXT NOT NULL,
+      earned_at TIMESTAMP DEFAULT NOW(),
+      PRIMARY KEY (phone, badge)
+    )`,
     `CREATE TABLE IF NOT EXISTS support_messages (
       id SERIAL PRIMARY KEY,
       name TEXT,
@@ -588,6 +607,7 @@ async function initializeDatabase() {
   for (const statement of statements) await db.runAsync(statement, []);
   await db.runAsync(`CREATE UNIQUE INDEX IF NOT EXISTS idx_certificates_phone_rank ON certificates(phone, rank_title)`, []);
   await db.runAsync(`DELETE FROM otp_codes WHERE expires_at < ?`, [new Date()]);
+  await db.runAsync(`ALTER TABLE exam_answers ADD COLUMN IF NOT EXISTS answer_ms INTEGER`, []);
 }
 
 const databaseReady = initializeDatabase().catch((err) => {
@@ -860,6 +880,62 @@ app.post("/api/admin-login", authLimiter, async (req, res) => {
   res.status(200).json({ success: true, token });
 });
 
+// ====== طبقة الجيمفكيشن (XP + شارات) ======
+function pgRun(sql, params) {
+  return new Promise((resolve, reject) => {
+    db.run(sql, params, function (err) {
+      if (err) return reject(err);
+      resolve({ changes: this.changes, lastID: this.lastID });
+    });
+  });
+}
+function pgGet(sql, params) {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row)));
+  });
+}
+function pgAll(sql, params) {
+  return new Promise((resolve, reject) => {
+    db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows || [])));
+  });
+}
+function speedBonusForMs(ms) {
+  if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return 0;
+  const value = Number(ms);
+  if (value <= 4000) return 2;
+  if (value <= 8000) return 1;
+  return 0;
+}
+async function finalizeGamification({ phone, xpEarned, bestStreak, totalAnswered, correctCount, perfect }) {
+  const current = await pgGet(`SELECT * FROM gamification WHERE phone = ?`, [phone]);
+  const xp = Number((current && current.xp) || 0) + Math.max(0, Number(xpEarned) || 0);
+  const bestCombo = Math.max(Number((current && current.best_combo) || 0), Number(bestStreak) || 0);
+  const answered = Number((current && current.total_answered) || 0) + Math.max(0, Number(totalAnswered) || 0);
+  const correct = Number((current && current.total_correct) || 0) + Math.max(0, Number(correctCount) || 0);
+  await pgRun(
+    `INSERT INTO gamification (phone, xp, best_combo, total_correct, total_answered, updated_at)
+     VALUES (?, ?, ?, ?, ?, NOW())
+     ON CONFLICT (phone) DO UPDATE SET
+       xp = EXCLUDED.xp,
+       best_combo = EXCLUDED.best_combo,
+       total_correct = EXCLUDED.total_correct,
+       total_answered = EXCLUDED.total_answered,
+       updated_at = NOW()`,
+    [phone, xp, bestCombo, correct, answered],
+  );
+  const wanted = ["first_exam"];
+  if (bestCombo >= 10) wanted.push("combo10");
+  if (answered >= 100) wanted.push("q100");
+  if (perfect) wanted.push("perfect");
+  const existing = await pgAll(`SELECT badge FROM student_badges WHERE phone = ?`, [phone]);
+  const have = new Set(existing.map((row) => row.badge));
+  const fresh = wanted.filter((badge) => !have.has(badge));
+  for (const badge of fresh) {
+    await pgRun(`INSERT INTO student_badges (phone, badge) VALUES (?, ?) ON CONFLICT DO NOTHING`, [phone, badge]);
+  }
+  return { xp, bestCombo, answered, correct, badges: fresh };
+}
+
 // تصحيح الامتحان وحساب النقاط على الخادم فقط
 app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, res) => {
   const examId = Number(req.params.examId);
@@ -893,12 +969,18 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
       // لو الطالب صحّح أي سؤال عبر /check، التصحيح النهائي بيتم من الإجابات
       // المسجلة على السيرفر مش من اللي بيبعتها المتصفح.
       db.all(
-        `SELECT question_index, answer FROM exam_answers WHERE exam_id = ? AND phone = ?`,
+        `SELECT question_index, answer, answer_ms FROM exam_answers WHERE exam_id = ? AND phone = ?`,
         [examId, req.studentPhone],
         (recordedErr, recordedRows) => {
           const recorded = recordedErr ? [] : recordedRows || [];
           const recordedByIndex = new Map(
             recorded.map((row) => [Number(row.question_index), row.answer]),
+          );
+          const msByIndex = new Map(
+            recorded.map((row) => [
+              Number(row.question_index),
+              row.answer_ms === null || row.answer_ms === undefined ? null : Number(row.answer_ms),
+            ]),
           );
           const useRecorded = recordedByIndex.size > 0;
           if (!useRecorded && answers.length !== questions.length) {
@@ -962,7 +1044,50 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
                     notifyAdminHighScore({ name: user.name, phone: req.studentPhone, exam: exam.lessonTitle, score, totalPoints });
                   }
                   const rank = getRankTitle(newPoints);
-                  res.status(200).json({ success: true, score, totalPoints, correctCount, newPoints, rank, message: `تم تصحيح الامتحان وإضافة ${score} نقطة بشكل آمن.` });
+                  let bestStreak = 0;
+                  let runningStreak = 0;
+                  let speedBonus = 0;
+                  const wrongNumbers = [];
+                  questions.forEach((question, index) => {
+                    if (isRight(question, index)) {
+                      runningStreak += 1;
+                      if (runningStreak > bestStreak) bestStreak = runningStreak;
+                      speedBonus += speedBonusForMs(msByIndex.get(index));
+                    } else {
+                      runningStreak = 0;
+                      wrongNumbers.push(index + 1);
+                    }
+                  });
+                  const xpEarned = score + speedBonus;
+                  const baseResponse = {
+                    success: true,
+                    score,
+                    totalPoints,
+                    correctCount,
+                    wrongCount: questions.length - correctCount,
+                    newPoints,
+                    rank,
+                    xpEarned,
+                    speedBonus,
+                    wrongNumbers,
+                    lessonTitle: exam.lessonTitle,
+                    message: `تم تصحيح الامتحان وإضافة ${score} نقطة بشكل آمن.`,
+                  };
+                  finalizeGamification({
+                    phone: req.studentPhone,
+                    xpEarned,
+                    bestStreak,
+                    totalAnswered: questions.length,
+                    correctCount,
+                    perfect: totalPoints > 0 && score === totalPoints,
+                  })
+                    .then((gam) => {
+                      res.status(200).json({ ...baseResponse, xp: gam.xp, bestStreak: gam.bestCombo, badges: gam.badges });
+                    })
+                    .catch((gamErr) => {
+                      console.log("تعذر تحديث XP/الشارات:", gamErr.message);
+                      res.status(200).json({ ...baseResponse, xp: null, bestStreak, badges: [] });
+                    });
                 },
               );
             },
@@ -1007,8 +1132,14 @@ app.post("/api/exams/:examId/check", requireStudentAuth, pointsLimiter, (req, re
         : null;
 
     db.run(
-      `INSERT INTO exam_answers (exam_id, phone, question_index, answer) VALUES (?, ?, ?, ?) ON CONFLICT (exam_id, phone, question_index) DO NOTHING`,
-      [examId, req.studentPhone, questionIndex, answer],
+      `INSERT INTO exam_answers (exam_id, phone, question_index, answer, answer_ms) VALUES (?, ?, ?, ?, ?) ON CONFLICT (exam_id, phone, question_index) DO NOTHING`,
+      [
+        examId,
+        req.studentPhone,
+        questionIndex,
+        answer,
+        Number.isFinite(Number(req.body && req.body.ms)) ? Math.max(0, Math.min(600000, Math.round(Number(req.body.ms)))) : null,
+      ],
       (insertErr) => {
         if (insertErr) {
           return res.status(500).json({ success: false, message: "تعذر تسجيل الإجابة" });
@@ -1030,6 +1161,10 @@ app.post("/api/exams/:examId/check", requireStudentAuth, pointsLimiter, (req, re
               correctIndex: Number(question.correct),
               explanation: question.exp ? String(question.exp) : "",
               points,
+              speedBonus:
+                recorded !== null && recorded === Number(question.correct)
+                  ? speedBonusForMs(Number.isFinite(Number(req.body && req.body.ms)) ? Number(req.body.ms) : null)
+                  : 0,
             });
           },
         );
@@ -1323,6 +1458,25 @@ app.get("/api/study/stats", requireStudentAuth, (req, res) => {
       res.status(200).json({ success: true, todayMinutes: Number(row?.todayMinutes || 0) });
     },
   );
+});
+
+// XP والشارات للطالب الحالي
+app.get("/api/gamification", requireStudentAuth, (req, res) => {
+  const phone = req.studentPhone;
+  pgGet(`SELECT * FROM gamification WHERE phone = ?`, [phone])
+    .then((row) =>
+      pgAll(`SELECT badge, earned_at FROM student_badges WHERE phone = ? ORDER BY earned_at ASC`, [phone]).then((badges) => {
+        res.status(200).json({
+          success: true,
+          xp: Number((row && row.xp) || 0),
+          bestCombo: Number((row && row.best_combo) || 0),
+          totalCorrect: Number((row && row.total_correct) || 0),
+          totalAnswered: Number((row && row.total_answered) || 0),
+          badges: (badges || []).map((b) => ({ key: b.badge, earnedAt: b.earned_at })),
+        });
+      }),
+    )
+    .catch(() => res.status(500).json({ success: false, message: "تعذر تحميل بيانات الإنجاز" }));
 });
 
 // 4. جلب بيانات الملف الشخصي
@@ -3038,6 +3192,94 @@ function findRelatedContent(question, branch) {
   });
 }
 
+// ====== بحث المنصة + استرجاع محتوى للمعلم الذكي ======
+function searchTokens(text) {
+  return String(text || "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((token) => token.length >= 3)
+    .slice(0, 8);
+}
+
+async function retrievePlatformContent(question, branch) {
+  const tokens = searchTokens(question);
+  const notes = [];
+  const exams = [];
+  for (const token of tokens) {
+    const like = "%" + token + "%";
+    const foundNotes = await pgAll(
+      `SELECT id, title, subjectName, size, fileUrl FROM notes
+        WHERE (isDraft IS NULL OR isDraft = 0)
+          AND (title ILIKE ? OR subjectName ILIKE ? OR COALESCE(aiDraft, '') ILIKE ?)
+        ORDER BY created_at DESC LIMIT 3`,
+      [like, like, like],
+    );
+    foundNotes.forEach((row) => {
+      if (!notes.find((item) => item.id === row.id)) notes.push(row);
+    });
+    const foundExams = await pgAll(
+      `SELECT id, lessonTitle, subjectName FROM exams
+        WHERE (lessonTitle ILIKE ? OR subjectName ILIKE ? OR COALESCE(content, '') ILIKE ?)
+        ORDER BY created_at DESC LIMIT 3`,
+      [like, like, like],
+    );
+    foundExams.forEach((row) => {
+      if (!exams.find((item) => item.id === row.id)) exams.push(row);
+    });
+  }
+  return { notes: notes.slice(0, 4), exams: exams.slice(0, 3) };
+}
+
+// بحث عام في المذكرات والامتحانات المنشورة
+app.get("/api/search", (req, res) => {
+  const query = normalizeText(req.query.q || "").slice(0, 120);
+  if (query.length < 2) {
+    return res.status(200).json({ success: true, query, results: [] });
+  }
+  const like = "%" + query.replace(/[%_]/g, " ") + "%";
+  const branch = normalizeBranch(req.query.branch);
+  db.all(
+    `SELECT id, title, subjectName, ownerName, size, fileUrl FROM notes
+      WHERE (isDraft IS NULL OR isDraft = 0)
+        AND (title ILIKE ? OR subjectName ILIKE ? OR COALESCE(aiDraft, '') ILIKE ? OR COALESCE(size, '') ILIKE ?)
+      ORDER BY created_at DESC LIMIT 15`,
+    [like, like, like, like],
+    (notesErr, notes) => {
+      db.all(
+        `SELECT id, lessonTitle, subjectName FROM exams
+          WHERE (lessonTitle ILIKE ? OR subjectName ILIKE ? OR COALESCE(content, '') ILIKE ?)
+            AND (branch = ? OR branch = 'مشترك')
+          ORDER BY created_at DESC LIMIT 15`,
+        [like, like, like, branch],
+        (examsErr, exams) => {
+          const results = [];
+          (notes || []).forEach((note) => {
+            results.push({
+              type: "memo",
+              title: note.title,
+              subject: note.subjectName || "",
+              meta: note.size || "",
+              link: "notes.html",
+              url: note.fileUrl || "",
+            });
+          });
+          (exams || []).forEach((exam) => {
+            results.push({
+              type: "exam",
+              title: exam.lessonTitle,
+              subject: exam.subjectName || "",
+              meta: "امتحان تفاعلي",
+              link: "exams.html",
+              url: "",
+            });
+          });
+          res.status(200).json({ success: true, query, results });
+        },
+      );
+    },
+  );
+});
+
 app.post("/api/chat", chatLimiter, async (req, res) => {
   const question = normalizeText(req.body.question);
   if (!question) {
@@ -3045,26 +3287,60 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
   }
 
   const userBranch = normalizeBranch(req.body.branch);
-  const apiKey = normalizeText(process.env.AI_API_KEY || process.env.OPENAI_API_KEY);
-  const aiBase = normalizeText(process.env.OPENAI_API_BASE || "https://api.openai.com/v1").replace(/\/$/, "");
+  const geminiKey = normalizeText(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY);
+  const apiKey = normalizeText(process.env.AI_API_KEY || process.env.OPENAI_API_KEY || geminiKey);
+  const defaultBase = geminiKey && !process.env.AI_API_KEY && !process.env.OPENAI_API_KEY
+    ? "https://generativelanguage.googleapis.com/v1beta/openai"
+    : "https://api.openai.com/v1";
+  const aiBase = normalizeText(process.env.OPENAI_API_BASE || defaultBase).replace(/\/$/, "");
   const aiUrl = normalizeText(process.env.AI_API_URL || (apiKey ? `${aiBase}/chat/completions` : ""));
 
   if (!apiKey || !aiUrl) {
-    return res.status(503).json({
-      success: false,
-      code: "AI_NOT_CONFIGURED",
-      message: "خدمة المعلم الذكي غير مهيأة حالياً. يرجى ضبط إعدادات الذكاء الاصطناعي من الخادم.",
-    });
+    try {
+      const found = await retrievePlatformContent(question, userBranch);
+      const sources = [
+        ...found.notes.map((note) => ({ type: "memo", title: note.title, subject: note.subjectName || "", url: note.fileUrl || "" })),
+        ...found.exams.map((exam) => ({ type: "exam", title: exam.lessonTitle, subject: exam.subjectName || "", url: "exams.html" })),
+      ];
+      if (!sources.length) {
+        return res.status(200).json({
+          success: true,
+          mode: "retrieval",
+          reply: "مفيش مذكرة أو امتحان على المنصة فيه الكلام ده لحد الآن. جرّب تكتب اسم الدرس أو المادة (مثال: الغلاف الجوي، النحو).\n\nالإجابات الكاملة بالشرح محتاجة مفتاح الذكاء الاصطناعي، ولسه مش متظبط على المنصة.",
+          sources: [],
+        });
+      }
+      const lines = [];
+      found.notes.forEach((note) => {
+        lines.push(`• مذكرة: ${note.title}${note.subjectName ? " — " + note.subjectName : ""}${note.fileUrl ? "\n  " + note.fileUrl : ""}`);
+      });
+      found.exams.forEach((exam) => {
+        lines.push(`• امتحان: ${exam.lessonTitle}${exam.subjectName ? " — " + exam.subjectName : ""}\n  exams.html`);
+      });
+      return res.status(200).json({
+        success: true,
+        mode: "retrieval",
+        reply: `لقيت دي على المنصة:\n\n${lines.join("\n")}\n\nمفتاح الذكاء الاصطناعي لسه مش متظبط، فده اللي أقدر أوصلك بيه دلوقتي.`,
+        sources,
+      });
+    } catch (error) {
+      return res.status(200).json({
+        success: true,
+        mode: "retrieval",
+        reply: "مش قادر أوصل لمحتوى المنصة دلوقتي، جرّب تاني بعد شوية.",
+        sources: [],
+      });
+    }
   }
 
   try {
-    const related = await findRelatedContent(question, userBranch);
+    const related = await retrievePlatformContent(question, userBranch);
     const contextText =
-      related.notes.length || related.lessons.length
+      related.notes.length || related.exams.length
         ? `محتوى منشور فعلياً على المنصة قد يفيد في الإجابة:\n${related.notes
             .map((note) => `- مذكرة: ${note.title} (${note.subjectName || ""})`)
-            .join("\n")}\n${related.lessons
-            .map((lesson) => `- درس/امتحان: ${lesson.lessonTitle} (${lesson.subjectName || ""})`)
+            .join("\n")}\n${related.exams
+            .map((lesson) => `- امتحان: ${lesson.lessonTitle} (${lesson.subjectName || ""})`)
             .join("\n")}`
         : "لا يوجد محتوى منشور مطابق مباشرة على المنصة لهذا السؤال.";
 

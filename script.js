@@ -425,78 +425,53 @@ async function doSearch() {
   const resultsBox = document.getElementById("searchResults");
   if (!input || !resultsBox) return;
 
-  const query = input.value.trim().toLowerCase();
-  if (query === "") {
-    resultsBox.innerHTML = "";
+  const query = input.value.trim();
+  const esc = (value) =>
+    String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  if (!resultsBox.dataset.styled) {
+    resultsBox.dataset.styled = "1";
+    const style = document.createElement("style");
+    style.textContent = [
+      ".search-result{display:block;padding:10px 12px;border-radius:12px;background:var(--card-bg,#fff);border:1px solid var(--border,#e2e8f0);margin-bottom:8px;text-decoration:none;color:inherit}",
+      ".search-result strong{display:block;font-size:14px;margin-bottom:2px}",
+      ".search-result span{font-size:12px;color:var(--text-light,#64748b)}",
+      ".search-empty{font-size:13px;color:var(--text-light,#64748b);padding:8px 2px}",
+    ].join("");
+    document.head.appendChild(style);
+  }
+
+  if (query.length < 2) {
+    resultsBox.innerHTML = query ? '<div class="search-empty">اكتب حرفين على الأقل.</div>' : "";
     return;
   }
 
-  const found = [];
-  const seen = new Set();
-  const add = (type, title, link) => {
-    const clean = String(title || "").trim();
-    if (!clean) return;
-    const key = type + "|" + clean;
-    if (seen.has(key)) return;
-    seen.add(key);
-    found.push({ type: type, title: clean, link: link });
-  };
-
-  // 1) بيانات محفوظة محليًا (لو موجودة)
-  try {
-    const notes = JSON.parse(localStorage.getItem("notesData")) || [];
-    notes.forEach((n) => add("مذكرة", n.title, "notes.html"));
-  } catch (e) {}
-  try {
-    const courses = JSON.parse(localStorage.getItem("coursesData")) || {};
-    Object.keys(courses).forEach((key) => {
-      (courses[key].lessons || []).forEach((l) => add("درس", l.title, "exams.html"));
-    });
-  } catch (e) {}
-
-  // 2) بحث من السيرفر (الامتحانات متاحة للجميع، والمذكرات للمسجّلين)
-  const token = localStorage.getItem("studentAuthToken");
+  resultsBox.innerHTML = '<div class="search-empty">بندوّر…</div>';
   const branch = localStorage.getItem("userBranch") || "عام";
-  const headers = token ? { "x-student-token": token } : {};
-  const jobs = [
-    fetch("/api/exams?branch=" + encodeURIComponent(branch))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d && d.success) (d.exams || []).forEach((x) => add("امتحان", x.lessonTitle, "exams.html"));
+  try {
+    const res = await fetch("/api/search?q=" + encodeURIComponent(query) + "&branch=" + encodeURIComponent(branch));
+    const data = await res.json();
+    const results = (data && data.results) || [];
+    if (!results.length) {
+      resultsBox.innerHTML =
+        '<div class="search-empty">مفيش نتائج لـ «' + esc(query) + '». جرّب كلمة تانية زي اسم الدرس أو المادة.</div>';
+      return;
+    }
+    resultsBox.innerHTML = results
+      .map((item) => {
+        const href = item.type === "memo" && item.url ? item.url : item.link || "#";
+        const label = item.type === "memo" ? "مذكرة" : "امتحان";
+        return (
+          '<a class="search-result" href="' + esc(href) + '" target="_blank" rel="noopener">' +
+          "<strong>" + esc(item.title) + "</strong>" +
+          "<span>" + label + (item.subject ? " • " + esc(item.subject) : "") + "</span>" +
+          "</a>"
+        );
       })
-      .catch(() => {}),
-  ];
-  if (token) {
-    jobs.push(
-      fetch("/api/notes?branch=" + encodeURIComponent(branch), { headers: headers })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d && d.success) (d.notes || []).forEach((n) => add("مذكرة", n.title, "notes.html"));
-        })
-        .catch(() => {}),
-    );
+      .join("");
+  } catch (error) {
+    resultsBox.innerHTML = '<div class="search-empty">تعذر البحث دلوقتي، جرّب تاني.</div>';
   }
-
-  resultsBox.innerHTML =
-    '<p style="color: gray; font-size: 13px; padding: 8px;">جاري البحث… 🔍</p>';
-  await Promise.all(jobs);
-
-  const matches = found
-    .filter((f) => f.title.toLowerCase().includes(query))
-    .slice(0, 8);
-
-  if (matches.length === 0) {
-    resultsBox.innerHTML =
-      '<p style="color: gray; font-size: 13px; padding: 8px;">لا توجد نتائج مطابقة 🔍</p>';
-    return;
-  }
-
-  resultsBox.innerHTML = matches
-    .map(
-      (f) =>
-        `<a href="${f.link}" style="display:block; padding:8px; text-decoration:none; color:var(--text, #000); border-bottom:1px solid var(--border, #eee);">${f.type} • ${f.title}</a>`,
-    )
-    .join("");
 }
 
 // دالة توجيه زر "ابدأ الآن مجاناً"
