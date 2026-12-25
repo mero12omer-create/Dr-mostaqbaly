@@ -353,9 +353,9 @@
       async function renderNotes() {
         try {
           const token = localStorage.getItem("studentAuthToken");
-          if (!token) { window.location.href = "login.html"; return; }
+          if (!token) { window.location.href = "login.html?next=notes.html&reason=memos"; return; }
           const res = await fetch(`/api/notes?branch=${encodeURIComponent(currentBranch)}`, { headers: { "x-student-token": token } });
-          if (res.status === 401) { window.location.href = "login.html"; return; }
+          if (res.status === 401) { window.location.href = "login.html?next=notes.html&reason=memos"; return; }
           if (!res.ok) throw Error("تعذر جلب المذكرات");
           const data = await res.json();
           if (data.success) serverNotes = data.notes || [];
@@ -472,9 +472,9 @@
       async function loadAssessments() {
         try {
           const token = localStorage.getItem("studentAuthToken");
-          if (!token) { window.location.href = "login.html"; return; }
+          if (!token) { window.location.href = "login.html?next=notes.html&reason=memos"; return; }
           const res = await fetch("/api/assessments", { headers: { "x-student-token": token } });
-          if (res.status === 401) { window.location.href = "login.html"; return; }
+          if (res.status === 401) { window.location.href = "login.html?next=notes.html&reason=memos"; return; }
           if (!res.ok) throw Error("تعذر جلب التقييمات");
           const data = await res.json();
           if (data.success) serverAssessments = data.assessments || [];

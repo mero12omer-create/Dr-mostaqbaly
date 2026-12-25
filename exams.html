@@ -451,6 +451,9 @@
       let activeLessonId = null;
       let activeExamId = null;
       let selectedAnswers = [];
+      // منع التسليم المزدوج: idle → submitting → done (النتيجة اللي اتسجلت فعلاً على السيرفر)
+      let examSubmitState = "idle";
+      let lastExamResult = null;
 
       // جلب البيانات من السيرفر (مع فلترة الفرع) + دمج البيانات المحلية
       async function getCoursesData() {
@@ -596,7 +599,7 @@
             title: "سجّل دخولك الأول",
             message: "الامتحانات بتتصحح على السيرفر عشان نضمن درجتك ونقاطك. سجّل دخولك وارجع لصفحة الامتحانات. 💪",
             buttonText: "تسجيل الدخول",
-            onClose: () => { window.location.href = "login.html"; },
+            onClose: () => { window.location.href = "login.html?next=exams.html&reason=exam"; },
           });
           return;
         }
@@ -934,6 +937,7 @@
       }
 
       async function nextQuestion(lessonTitle) {
+        if (examSubmitState !== "idle") return;
         currentQIdx++;
         if (currentQIdx < activeQuestions.length) {
           renderQuestion(lessonTitle);
@@ -943,6 +947,12 @@
       }
 
       async function submitExamResults(lessonTitle) {
+        // لو النتيجة اتسجلت خلاص، اعرضها تاني بدل ما تبعت تسليم جديد
+        if (examSubmitState === "done" && lastExamResult) {
+          gfShowResults(lastExamResult, lessonTitle);
+          return;
+        }
+        if (examSubmitState === "submitting") return;
         if (!activeExamId) {
           showExamModal({
             type: "warning",
@@ -962,6 +972,12 @@
           });
           return;
         }
+        examSubmitState = "submitting";
+        const nextBtnEl = document.getElementById("nextQBtn");
+        if (nextBtnEl) {
+          nextBtnEl.disabled = true;
+          nextBtnEl.style.display = "none";
+        }
         try {
           const res = await fetch(`/api/exams/${activeExamId}/submit`, {
             method: "POST",
@@ -973,6 +989,11 @@
           });
           const data = await res.json();
           if (!res.ok || !data.success) {
+            examSubmitState = "idle";
+            if (nextBtnEl) {
+              nextBtnEl.disabled = false;
+              nextBtnEl.style.display = "inline-block";
+            }
             showExamModal({
               type: "error",
               title: "تعذّر الحفظ",
@@ -980,6 +1001,8 @@
             });
             return;
           }
+          examSubmitState = "done";
+          lastExamResult = data;
           const sessionToken = localStorage.getItem("studentAuthToken") || "guest";
           const completedKey = "completedExams_" + sessionToken.slice(-16);
           const completed = JSON.parse(localStorage.getItem(completedKey)) || [];
@@ -991,6 +1014,11 @@
           gfShowResults(data, lessonTitle);
         } catch (error) {
           console.warn("تعذر إرسال نتيجة الامتحان:", error);
+          examSubmitState = "idle";
+          if (nextBtnEl) {
+            nextBtnEl.disabled = false;
+            nextBtnEl.style.display = "inline-block";
+          }
           showExamModal({
             type: "error",
             title: "تعذّر الاتصال",

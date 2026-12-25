@@ -12,6 +12,7 @@
   <div class="login-box">
     <h2>تسجيل الدخول 🩺</h2>
     <p>أهلاً بك مجدداً في منصة دكتور مستقبلي</p>
+    <div id="loginNotice" style="display:none; margin:0 0 16px; padding:12px 14px; border-radius:12px; background:rgba(37,99,235,.1); border:1px solid rgba(37,99,235,.35); color:#1e40af; font-size:14px; font-weight:700; line-height:1.7;"></div>
     
     <form id="loginForm">
       <div class="form-group">
@@ -32,6 +33,26 @@
   </div>
 </main>
 
+<script>
+  (function () {
+    var params = new URLSearchParams(window.location.search);
+    var reason = params.get("reason");
+    var next = params.get("next") || "";
+    var notice = document.getElementById("loginNotice");
+    var messages = {
+      memos: "📚 المذكرات والملخصات محتاجة حساب. سجّل الدخول (أو اعمل حساب في دقيقة) ونرجّعك للمذكرات على طول.",
+      exam: "📝 الامتحانات محتاجة حساب عشان نحفظ إجاباتك ونضيف نقاطك. سجّل الدخول ونرجّعك للامتحان.",
+    };
+    if (notice && reason && messages[reason]) {
+      notice.style.display = "block";
+      notice.textContent = messages[reason];
+    }
+    if (next) {
+      var signupLink = document.querySelector('a[href="signup.html"]');
+      if (signupLink) signupLink.href = "signup.html?next=" + encodeURIComponent(next);
+    }
+  })();
+</script>
 <script src="script.js"></script>
 </body>
 </html>

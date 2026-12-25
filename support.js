@@ -11,10 +11,18 @@
 
   var style = document.createElement("style");
   style.textContent = [
-    "#supportWidgetBtn{position:fixed;left:16px;bottom:16px;z-index:9998;display:inline-flex;align-items:center;gap:8px;",
+    "#supportWidgetBtn{position:fixed;left:16px;bottom:16px;z-index:9990;display:inline-flex;align-items:center;gap:8px;",
     "padding:11px 16px;border:0;border-radius:999px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;",
     "color:#fff;background:linear-gradient(135deg,var(--primary,#2563eb),var(--primary-dark,#1d4ed8));",
     "box-shadow:0 8px 22px rgba(15,23,42,.22)}",
+    "#supportWidgetBtn .support-emoji{font-size:18px;line-height:1}",
+    "@media (max-width:640px){",
+    "#supportWidgetBtn{padding:0;width:54px;height:54px;justify-content:center;left:12px;bottom:12px}",
+    "#supportWidgetBtn .support-emoji{font-size:24px}",
+    "#supportWidgetBtn .support-label{display:none}",
+    "#supportWidgetBtn.support-lift{bottom:88px}",
+    ".container{padding-bottom:104px}",
+    "}",
     "#supportWidgetBtn:hover{filter:brightness(1.06)}",
     "#supportAdminLink{position:fixed;left:16px;bottom:16px;z-index:9998;display:inline-flex;align-items:center;gap:8px;",
     "padding:11px 16px;border-radius:999px;text-decoration:none;font-family:inherit;font-size:14px;font-weight:700;",
@@ -52,8 +60,18 @@
   var btn = document.createElement("button");
   btn.id = "supportWidgetBtn";
   btn.type = "button";
-  btn.textContent = "💬 كلّم الدعم";
+  btn.setAttribute("aria-label", "كلّم الدعم");
+  btn.innerHTML = '<span class="support-emoji">💬</span><span class="support-label">كلّم الدعم</span>';
   document.body.appendChild(btn);
+
+  // على الموبايل الزرار بيبقى دايرة صغيرة، وبيطلع فوق أي شريط إدخال ثابت
+  // (زي شات المعلم) عشان ما يغطيش زرار الإرسال
+  function applySupportLayout() {
+    var hasBottomBar = !!document.querySelector(".chat-input-area, .exam-bottom-bar, .fixed-bottom-bar");
+    btn.classList.toggle("support-lift", hasBottomBar);
+  }
+  applySupportLayout();
+  window.addEventListener("resize", applySupportLayout);
 
   var overlay = null;
 

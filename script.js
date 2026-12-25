@@ -176,8 +176,7 @@ document.addEventListener("DOMContentLoaded", function () {
           localStorage.setItem("loggedInUserPhone", phone);
           localStorage.setItem("userBranch", branch);
           if (data.token) localStorage.setItem("studentAuthToken", data.token);
-          const next = new URLSearchParams(window.location.search).get("next");
-          window.location.href = next === "profile.html" ? "profile.html" : "index.html";
+          window.location.href = safeNextPage("index.html");
         } else {
           alert(
             data.message || "حدث خطأ أثناء إنشاء الحساب، برجاء المحاولة مجدداً",
@@ -229,8 +228,7 @@ document.addEventListener("DOMContentLoaded", function () {
             localStorage.setItem("userBranch", data.user.branch);
           if (data.user.points)
             localStorage.setItem("userPoints", data.user.points);
-          const next = new URLSearchParams(window.location.search).get("next");
-          window.location.href = next === "profile.html" ? "profile.html" : "index.html";
+          window.location.href = safeNextPage("index.html");
         } else {
           alert(data.message || "رقم الهاتف غير مسجل");
         }
@@ -318,6 +316,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // الاتصال بالمعلم الذكي عبر Backend آمن (لا توجد مفاتيح AI في الـFrontend)
         let botReply = "";
+        let botSources = [];
         try {
           const branch = localStorage.getItem("userBranch") || "عام";
           const res = await fetch("/api/chat", {
@@ -328,6 +327,7 @@ document.addEventListener("DOMContentLoaded", function () {
           const data = await res.json();
           if (data.success && data.reply) {
             botReply = data.reply;
+            botSources = Array.isArray(data.sources) ? data.sources : [];
             updateChatStatus("المعلم الذكي متصل وجاهز 🩺", false);
           } else {
             throw new Error(data.message || "تعذر الحصول على رد من المعلم الذكي");
@@ -335,7 +335,7 @@ document.addEventListener("DOMContentLoaded", function () {
         } catch (err) {
           console.log("خطأ في الشات:", err);
           updateChatStatus("المعلم الذكي غير متاح حالياً", true);
-          botReply = err.message || "تعذر الاتصال بالمعلم الذكي. لم يتم إنشاء رد تلقائي.";
+          botReply = "المعلم مشغول دلوقتي، جرّب تاني بعد لحظة.";
         }
 
         // إزالة رسالة التحميل وإضافة الرد
@@ -344,12 +344,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const botDiv = document.createElement("div");
         botDiv.className = "message bot-msg";
-        const safeReply = botReply
-          .replace(/&/g, "&" + "amp;")
-          .replace(/</g, "&" + "lt;")
-          .replace(/>/g, "&" + "gt;")
-          .replace(/\n/g, "<br>");
-        botDiv.innerHTML = `<p>${safeReply}</p><span class="msg-time">الآن</span>`;
+        botDiv.innerHTML =
+          '<div class="msg-body">' +
+          renderChatMarkdown(botReply) +
+          "</div>" +
+          renderChatSources(botSources) +
+          '<span class="msg-time">الآن</span>';
         msgList.appendChild(botDiv);
         msgList.scrollTop = msgList.scrollHeight;
       }
@@ -359,6 +359,85 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // ===================================// الوظائف العامة (Global Functions)
 // ===================================
+// ===================================
+// عرض رد المعلم الذكي: ماركداون مبسط + مصادر من المنصة
+// ===================================
+function renderChatMarkdown(text) {
+  const escapeHtml = (value) =>
+    String(value)
+      .replace(/&/g, "&" + "amp;")
+      .replace(/</g, "&" + "lt;")
+      .replace(/>/g, "&" + "gt;");
+  const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  lines.forEach((rawLine) => {
+    let line = escapeHtml(rawLine).trim();
+    if (!line) {
+      out.push("");
+      return;
+    }
+    if (/^-{3,}$/.test(line)) {
+      out.push('<span style="display:block;height:1px;background:currentColor;opacity:.18;margin:8px 0"></span>');
+      return;
+    }
+    const heading = line.match(/^#{1,6}\s*(.*)$/);
+    if (heading) {
+      out.push('<strong style="display:block;font-size:15px;margin:6px 0 2px">' + heading[1] + "</strong>");
+      return;
+    }
+    const quote = line.match(/^&gt;\s*(.*)$/);
+    if (quote) {
+      line = '<span style="display:block;border-right:3px solid rgba(37,99,235,.45);padding-right:8px;opacity:.9">' + quote[1] + "</span>";
+    }
+    const bullet = line.match(/^[-*•]\s+(.*)$/);
+    if (bullet) {
+      line = "• " + bullet[1];
+    }
+    line = line
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>")
+      .replace(/`([^`]+)`/g, '<code style="background:rgba(37,99,235,.1);padding:1px 5px;border-radius:5px">$1</code>');
+    out.push(line);
+  });
+  return out.join("<br>").replace(/(<br>){3,}/g, "<br><br>");
+}
+
+function renderChatSources(sources) {
+  if (!Array.isArray(sources) || !sources.length) return "";
+  const seen = new Set();
+  const items = [];
+  sources.forEach((item) => {
+    const title = String((item && item.title) || "").trim();
+    if (!title || seen.has(title) || items.length >= 3) return;
+    seen.add(title);
+    const href = String((item && (item.url || item.link)) || "").trim();
+    const safeTitle = title
+      .replace(/&/g, "&" + "amp;")
+      .replace(/</g, "&" + "lt;")
+      .replace(/>/g, "&" + "gt;");
+    const safeHref = /^(https?:|notes\.html|exams\.html)/.test(href) ? href.replace(/"/g, "%22") : "";
+    const label = (item.type === "exam" ? "امتحان: " : "مذكرة: ") + safeTitle;
+    items.push(
+      safeHref
+        ? '<a href="' + safeHref + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">' + label + "</a>"
+        : label,
+    );
+  });
+  if (!items.length) return "";
+  return (
+    '<div class="chat-sources" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(100,116,139,.35);font-size:12.5px;font-weight:700;opacity:.9">📚 من المنصة: ' +
+    items.join(" · ") +
+    "</div>"
+  );
+}
+
+// بعد تسجيل الدخول/إنشاء الحساب: نرجّع الطالب للصفحة اللي كان رايحها (لو آمنة)
+function safeNextPage(fallback) {
+  const next = new URLSearchParams(window.location.search).get("next") || "";
+  return /^[a-z0-9-]+\.html$/i.test(next) ? next : fallback;
+}
+
 function updateChatStatus(status, isError = false) {
   const statusEl = document.getElementById("chatStatus");
   if (!statusEl) return;
