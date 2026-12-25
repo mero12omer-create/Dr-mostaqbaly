@@ -83,4 +83,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const name = localStorage.getItem("userName"); if (name) document.getElementById("studentName").textContent = name.split(" ")[0];
   renderWeek(); updateStats(); updateClock(); updateFocus(); setInterval(() => { updateClock(); updateFocus(); }, 30000);
   document.getElementById("resetTasks")?.addEventListener("click", () => { saveCompleted([]); savePostponed([]); renderWeek(); updateStats(); });
+  // وقت مذاكرة النهارده الحقيقي من السيرفر (لو الطالب مسجل دخول)؛ الزائر يفضل «—» بدل رقم وهمي
+  (async function loadTodayMinutes() {
+    const el = document.getElementById("todayMinutes");
+    const token = localStorage.getItem("studentAuthToken");
+    if (!el || !token) return;
+    try {
+      const res = await fetch("/api/study/stats", { headers: { "x-student-token": token } });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data && data.success) {
+        const mins = Number(data.todayMinutes || 0);
+        el.textContent = mins >= 60 ? `${arabicDigits(Math.floor(mins / 60))} س ${arabicDigits(mins % 60)} د` : `${arabicDigits(mins)} دقيقة`;
+      }
+    } catch (e) { /* نسيب «—» كما هي عند تعذر الاتصال */ }
+  })();
 });

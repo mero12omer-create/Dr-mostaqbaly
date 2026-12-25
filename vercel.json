@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/index.js": {
-      "includeFiles": "*.{html,css,js,jpeg,jpg,png,webp}",
+      "includeFiles": "*.{html,css,js,jpeg,jpg,png,webp,svg,txt,xml,webmanifest}",
       "maxDuration": 120
     }
   },

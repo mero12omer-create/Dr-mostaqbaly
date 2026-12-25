@@ -51,6 +51,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>الامتحانات - دكتور مستقبلي 🩺</title>
+  <meta name="description" content="امتحانات تفاعلية على كل درس مع تصحيح فوري وشرح، في منصة دكتور مستقبلي." />
+  <meta name="theme-color" content="#0b1020" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="دكتور مستقبلي" />
+  <meta property="og:title" content="الامتحانات التفاعلية - دكتور مستقبلي" />
+  <meta property="og:description" content="امتحانات تفاعلية على كل درس مع تصحيح فوري وشرح، في منصة دكتور مستقبلي." />
+  <meta property="og:image" content="student-hero.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="الامتحانات التفاعلية - دكتور مستقبلي" />
+  <meta name="twitter:description" content="امتحانات تفاعلية على كل درس مع تصحيح فوري وشرح، في منصة دكتور مستقبلي." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="style.css" />
     <style>
       /* تنسيقات واجهة الامتحان الحديثة */
@@ -1119,6 +1131,20 @@
       });
       document.getElementById("backToSubjectsBtn")?.addEventListener("click", goBackToSubjects);
       loadSubjectsByBranch();
+      // فتح مادة محددة مباشرة من روابط الرئيسية ومصادر المعلم الذكي (?subject=arabic)
+      (async function openSubjectFromUrl() {
+        const requested = new URLSearchParams(window.location.search).get("subject") || "";
+        if (!requested) return;
+        const key = window.SubjectCatalog ? SubjectCatalog.normalizeSubjectKey(requested) : requested;
+        if (!/^[a-z0-9_]+$/i.test(key)) return;
+        for (let attempt = 0; attempt < 20; attempt++) {
+          if (typeof SUBJECTS !== "undefined" && SUBJECTS[key]) {
+            selectSubject(key);
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+      })();
     </script>
   </body>
 </html>

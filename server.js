@@ -107,6 +107,13 @@ const PUBLIC_PAGE_FILES = new Set([
   "study.html",
   "profile.html",
   "signup.html",
+  "planner.html",
+  "planner.js",
+  "planner.css",
+  "manifest.webmanifest",
+  "robots.txt",
+  "sitemap.xml",
+  "favicon.svg",
   "admin.html",
   "diagnostic.html",
   "admin-support.html",
@@ -3329,32 +3336,47 @@ function searchTokens(text) {
 }
 
 async function retrievePlatformContent(question, branch) {
+  const userBranch = normalizeBranch(branch);
   const tokens = searchTokens(question);
-  const notes = [];
-  const exams = [];
+  if (!tokens.length) return { notes: [], exams: [] };
+  const noteScores = new Map();
+  const examScores = new Map();
+  const branchClause = "(branch = ? OR branch = 'مشترك' OR branch IS NULL OR branch = '')";
   for (const token of tokens) {
     const like = "%" + token + "%";
     const foundNotes = await pgAll(
-      `SELECT id, title, subjectName, size, fileUrl FROM notes
+      `SELECT id, title, subjectName, subjectKey, branch, size, fileUrl FROM notes
         WHERE (isDraft IS NULL OR isDraft = 0)
+          AND ${branchClause}
           AND (title ILIKE ? OR subjectName ILIKE ? OR COALESCE(aiDraft, '') ILIKE ?)
         ORDER BY created_at DESC LIMIT 3`,
-      [like, like, like],
+      [userBranch, like, like, like],
     );
-    foundNotes.forEach((row) => {
-      if (!notes.find((item) => item.id === row.id)) notes.push(row);
+    (foundNotes || []).forEach((row) => {
+      const titleHit = String(row.title || "").toLowerCase().includes(token.toLowerCase()) ? 3 : 0;
+      const subjectHit = String(row.subjectName || "").toLowerCase().includes(token.toLowerCase()) ? 2 : 0;
+      const score = (noteScores.get(row.id)?.score || 0) + titleHit + subjectHit + 1 + (row.branch === userBranch ? 1 : 0);
+      noteScores.set(row.id, { row, score });
     });
     const foundExams = await pgAll(
-      `SELECT id, lessonTitle, subjectName FROM exams
-        WHERE (lessonTitle ILIKE ? OR subjectName ILIKE ? OR COALESCE(content, '') ILIKE ?)
+      `SELECT id, lessonTitle, subjectName, subjectKey, branch FROM exams
+        WHERE ${branchClause}
+          AND (lessonTitle ILIKE ? OR subjectName ILIKE ? OR COALESCE(content, '') ILIKE ?)
         ORDER BY created_at DESC LIMIT 3`,
-      [like, like, like],
+      [userBranch, like, like, like],
     );
-    foundExams.forEach((row) => {
-      if (!exams.find((item) => item.id === row.id)) exams.push(row);
+    (foundExams || []).forEach((row) => {
+      const titleHit = String(row.lessonTitle || "").toLowerCase().includes(token.toLowerCase()) ? 3 : 0;
+      const subjectHit = String(row.subjectName || "").toLowerCase().includes(token.toLowerCase()) ? 2 : 0;
+      const score = (examScores.get(row.id)?.score || 0) + titleHit + subjectHit + 1 + (row.branch === userBranch ? 1 : 0);
+      examScores.set(row.id, { row, score });
     });
   }
-  return { notes: notes.slice(0, 4), exams: exams.slice(0, 3) };
+  const byScore = (a, b) => b.score - a.score;
+  return {
+    notes: [...noteScores.values()].sort(byScore).slice(0, 4).map((item) => item.row),
+    exams: [...examScores.values()].sort(byScore).slice(0, 3).map((item) => item.row),
+  };
 }
 
 // بحث عام في المذكرات والامتحانات المنشورة
@@ -3368,14 +3390,15 @@ app.get("/api/search", (req, res) => {
   db.all(
     `SELECT id, title, subjectName, ownerName, size, fileUrl FROM notes
       WHERE (isDraft IS NULL OR isDraft = 0)
+        AND (branch = ? OR branch = 'مشترك' OR branch IS NULL OR branch = '')
         AND (title ILIKE ? OR subjectName ILIKE ? OR COALESCE(aiDraft, '') ILIKE ? OR COALESCE(size, '') ILIKE ?)
       ORDER BY created_at DESC LIMIT 15`,
-    [like, like, like, like],
+    [branch, like, like, like, like],
     (notesErr, notes) => {
       db.all(
         `SELECT id, lessonTitle, subjectName FROM exams
           WHERE (lessonTitle ILIKE ? OR subjectName ILIKE ? OR COALESCE(content, '') ILIKE ?)
-            AND (branch = ? OR branch = 'مشترك')
+            AND (branch = ? OR branch = 'مشترك' OR branch IS NULL OR branch = '')
           ORDER BY created_at DESC LIMIT 15`,
         [like, like, like, branch],
         (examsErr, exams) => {
@@ -3416,6 +3439,18 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
   const userBranch = normalizeBranch(req.body.branch);
   const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
 
+  // سياق مختصر من نفس المحادثة (آخر ٦ رسائل) عشان أسئلة المتابعة زي «لخصه» تتفهم
+  const history = (Array.isArray(req.body.history) ? req.body.history : [])
+    .filter((turn) => turn && (turn.role === "user" || turn.role === "assistant") && normalizeText(turn.content))
+    .slice(-6)
+    .map((turn) => ({
+      role: turn.role === "user" ? "الطالب" : "المعلم",
+      content: normalizeText(turn.content).slice(0, 1200),
+    }));
+  const historyText = history.length
+    ? `\n\nمحادثة سابقة مختصرة (للسياق فقط، لا تكررها):\n${history.map((turn) => `${turn.role}: ${turn.content}`).join("\n")}`
+    : "";
+
   const buildSources = (found) => [
     ...found.notes.map((note) => ({
       type: "memo",
@@ -3424,20 +3459,23 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
       url: note.fileUrl || "",
       link: "notes.html",
     })),
-    ...found.exams.map((exam) => ({
-      type: "exam",
-      title: exam.lessonTitle,
-      subject: exam.subjectName || "",
-      url: "exams.html",
-      link: "exams.html",
-    })),
+    ...found.exams.map((exam) => {
+      const examLink = exam.subjectKey ? `exams.html?subject=${encodeURIComponent(exam.subjectKey)}` : "exams.html";
+      return {
+        type: "exam",
+        title: exam.lessonTitle,
+        subject: exam.subjectName || "",
+        url: examLink,
+        link: examLink,
+      };
+    }),
   ];
 
   const sourcesToLines = (sources) =>
     sources.map((item) =>
       item.type === "memo"
         ? `• مذكرة: ${item.title}${item.subject ? " — " + item.subject : ""}${item.url ? "\n  " + item.url : ""}`
-        : `• امتحان: ${item.title}${item.subject ? " — " + item.subject : ""}\n  exams.html`,
+        : `• امتحان: ${item.title}${item.subject ? " — " + item.subject : ""}\n  ${item.url || "exams.html"}`,
     );
 
   // مفيش مفتاح: نرد من محتوى المنصة نفسه (المذكرات/الامتحانات) بس
@@ -3481,7 +3519,7 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
             .join("\n")}`
         : "لا يوجد محتوى منشور مطابق مباشرة على المنصة لهذا السؤال.";
 
-    const prompt = `أنت دكتور مستقبلي، معلم مصري خبير للمرحلة الثانوية. فرع الطالب: ${userBranch}.\n\n${contextText}\n\nسؤال الطالب: ${question}\n\nأجب بالعربية ببساطة ودقة. استخدم نص عادي بدون رموز ماركداون (ممنوع ** أو ###). لو استخدمت محتوى من المنصة اذكر اسم المذكرة أو الدرس. لا تخترع مصادر غير موجودة.`;
+    const prompt = `أنت دكتور مستقبلي، معلم مصري خبير للمرحلة الثانوية. فرع الطالب: ${userBranch}.\n\n${contextText}${historyText}\n\nسؤال الطالب الحالي: ${question}\n\nأجب بالعربية ببساطة ودقة. استخدم نص عادي بدون رموز ماركداون (ممنوع ** أو ###). لو استخدمت محتوى من المنصة اذكر اسم المذكرة أو الدرس. لا تخترع مصادر غير موجودة. لو السؤال الحالي إشارة للي قبله (زي «لخصه» أو «اديني مثال») جاوب بناءً على المحادثة السابقة.`;
     const gemini = await callGeminiInteractions(geminiKey, prompt);
 
     if (gemini.ok && gemini.text) {

@@ -1,0 +1,16 @@
+{
+  "name": "دكتور مستقبلي",
+  "short_name": "دكتور مستقبلي",
+  "description": "منصة الثانوية العامة: مذكرات ملخصة، امتحانات تفاعلية، ومعلم ذكي يجاوب من مذكرات المنصة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "index.html",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "student-hero.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

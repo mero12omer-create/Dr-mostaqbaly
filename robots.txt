@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin-support.html
+Disallow: /diagnostic.html
+Disallow: /profile.html
+Sitemap: https://drmostaqbaly.vercel.app/sitemap.xml

@@ -288,71 +288,135 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const chatForm = document.getElementById("chatForm");
   if (chatForm) {
+    const CHAT_STORAGE_KEY = "doctorChatHistory_v1";
+    const CHAT_MAX_TURNS = 40;
+    let chatBusy = false;
+    let chatHistory = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || "[]");
+      if (Array.isArray(saved)) {
+        chatHistory = saved
+          .filter((t) => t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string" && t.content.trim())
+          .slice(-CHAT_MAX_TURNS);
+      }
+    } catch (e) { chatHistory = []; }
+
+    function saveChatHistory() {
+      try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatHistory.slice(-CHAT_MAX_TURNS))); } catch (e) {}
+    }
+    function appendChatMessage(role, content, sources) {
+      const msgList = document.getElementById("chatMessages");
+      if (!msgList) return null;
+      const div = document.createElement("div");
+      div.className = role === "user" ? "message user-msg" : "message bot-msg";
+      if (role === "user") {
+        const p = document.createElement("p");
+        p.textContent = content;
+        div.appendChild(p);
+      } else {
+        div.innerHTML =
+          '<div class="msg-body">' + renderChatMarkdown(content) + "</div>" +
+          renderChatSources(sources || []) +
+          '<span class="msg-time">الآن</span>';
+      }
+      msgList.appendChild(div);
+      msgList.scrollTop = msgList.scrollHeight;
+      return div;
+    }
+    function restoreChatHistory() {
+      const msgList = document.getElementById("chatMessages");
+      if (!msgList || !chatHistory.length) return;
+      chatHistory.forEach((turn) => appendChatMessage(turn.role, turn.content, turn.sources || []));
+      const starters = document.getElementById("chatStarters");
+      if (starters) starters.style.display = "none";
+      updateChatStatus("رجّعنا محادثتك السابقة — كمّل من حيث وقفت 🩺", false);
+    }
+    async function sendChatQuestion(question, retryOf) {
+      const input = document.getElementById("userInput");
+      const msgList = document.getElementById("chatMessages");
+      const sendBtn = chatForm.querySelector('button[type="submit"], .send-btn');
+      if (!input || !msgList || chatBusy || !question) return;
+      chatBusy = true;
+      if (sendBtn) sendBtn.disabled = true;
+      input.disabled = true;
+      if (!retryOf) {
+        appendChatMessage("user", question);
+        chatHistory.push({ role: "user", content: question });
+        saveChatHistory();
+      }
+      const loading = document.createElement("div");
+      loading.className = "message bot-msg loading-msg";
+      loading.id = "loadingMsg";
+      loading.textContent = "دكتور AI بيفكر... 🤔";
+      msgList.appendChild(loading);
+      msgList.scrollTop = msgList.scrollHeight;
+      let botReply = "";
+      let botSources = [];
+      let failed = false;
+      try {
+        const branch = localStorage.getItem("userBranch") || "عام";
+        const historyForApi = chatHistory.slice(0, -1).slice(-6).map((t) => ({ role: t.role, content: t.content }));
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, branch, history: historyForApi }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data && data.success && data.reply) {
+          botReply = data.reply;
+          botSources = Array.isArray(data.sources) ? data.sources : [];
+          updateChatStatus("المعلم الذكي متصل وجاهز 🩺", false);
+        } else {
+          throw new Error((data && data.message) || "تعذر الحصول على رد من المعلم الذكي");
+        }
+      } catch (err) {
+        console.log("خطأ في الشات:", err);
+        failed = true;
+        updateChatStatus("المعلم الذكي غير متاح حالياً", true);
+        botReply = "المعلم مشغول دلوقتي، جرّب تاني بعد لحظة.";
+      }
+      const loadingMsg = document.getElementById("loadingMsg");
+      if (loadingMsg) loadingMsg.remove();
+      const botDiv = appendChatMessage("assistant", botReply, botSources);
+      if (!failed) {
+        chatHistory.push({ role: "assistant", content: botReply, sources: botSources });
+        saveChatHistory();
+      }
+      if (failed && botDiv) {
+        const retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.textContent = "🔄 إعادة المحاولة";
+        retryBtn.style.cssText = "grid-column:2;margin-top:6px;padding:7px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer";
+        retryBtn.addEventListener("click", function () { retryBtn.remove(); sendChatQuestion(question, true); });
+        botDiv.appendChild(retryBtn);
+      }
+      chatBusy = false;
+      if (sendBtn) sendBtn.disabled = false;
+      input.disabled = false;
+      input.focus();
+    }
+    restoreChatHistory();
+    const clearBtn = document.getElementById("clearChatBtn");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        if (chatBusy) return;
+        chatHistory = [];
+        try { localStorage.removeItem(CHAT_STORAGE_KEY); } catch (e) {}
+        const msgList = document.getElementById("chatMessages");
+        if (msgList) msgList.innerHTML = "";
+        const starters = document.getElementById("chatStarters");
+        if (starters) starters.style.display = "";
+        updateChatStatus("بدأنا محادثة جديدة — اسألني عن أي درس 🩺", false);
+      });
+    }
     chatForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       const input = document.getElementById("userInput");
-      const msgList = document.getElementById("chatMessages");
-      if (input && input.value.trim() !== "") {
-        const question = input.value.trim();
-
-        // إضافة رسالة الطالب
-        const msgDiv = document.createElement("div");
-        msgDiv.className = "message user-msg";
-        msgDiv.innerHTML = `<p>${question
-          .replace(/</g, "&" + "lt;")
-          .replace(/>/g, "&" + "gt;")
-          .replace(/&/g, "&" + "amp;")}</p>`;
-        msgList.appendChild(msgDiv);
-        input.value = "";
-        msgList.scrollTop = msgList.scrollHeight;
-
-        // إضافة رسالة "جارٍ الكتابة..."
-        const loading = document.createElement("div");
-        loading.className = "message bot-msg loading-msg";
-        loading.id = "loadingMsg";
-        loading.textContent = "دكتور AI بيفكر... 🤔";
-        msgList.appendChild(loading);
-        msgList.scrollTop = msgList.scrollHeight;
-
-        // الاتصال بالمعلم الذكي عبر Backend آمن (لا توجد مفاتيح AI في الـFrontend)
-        let botReply = "";
-        let botSources = [];
-        try {
-          const branch = localStorage.getItem("userBranch") || "عام";
-          const res = await fetch("/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question, branch }),
-          });
-          const data = await res.json();
-          if (data.success && data.reply) {
-            botReply = data.reply;
-            botSources = Array.isArray(data.sources) ? data.sources : [];
-            updateChatStatus("المعلم الذكي متصل وجاهز 🩺", false);
-          } else {
-            throw new Error(data.message || "تعذر الحصول على رد من المعلم الذكي");
-          }
-        } catch (err) {
-          console.log("خطأ في الشات:", err);
-          updateChatStatus("المعلم الذكي غير متاح حالياً", true);
-          botReply = "المعلم مشغول دلوقتي، جرّب تاني بعد لحظة.";
-        }
-
-        // إزالة رسالة التحميل وإضافة الرد
-        const loadingMsg = document.getElementById("loadingMsg");
-        if (loadingMsg) loadingMsg.remove();
-
-        const botDiv = document.createElement("div");
-        botDiv.className = "message bot-msg";
-        botDiv.innerHTML =
-          '<div class="msg-body">' +
-          renderChatMarkdown(botReply) +
-          "</div>" +
-          renderChatSources(botSources) +
-          '<span class="msg-time">الآن</span>';
-        msgList.appendChild(botDiv);
-        msgList.scrollTop = msgList.scrollHeight;
-      }
+      if (!input || chatBusy) return;
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = "";
+      await sendChatQuestion(question, false);
     });
   }
 });
@@ -624,8 +688,14 @@ async function sendOtp() {
 function quickAction(action) {
   const input = document.getElementById("userInput");
   if (!input) return;
-  input.value = action + " ";
-  input.focus();
+  input.value = action;
+  const form = document.getElementById("chatForm");
+  if (form) {
+    if (typeof form.requestSubmit === "function") form.requestSubmit();
+    else form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+  } else {
+    input.focus();
+  }
 }
 
 // لا توجد ردود تعليمية محفوظة؛ أي رد تعليمي يأتي من /api/chat فقط.
