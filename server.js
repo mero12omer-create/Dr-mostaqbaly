@@ -80,6 +80,23 @@ app.use(
   }),
 );
 // تقديم ملفات الواجهة فقط؛ لا نعرض قاعدة البيانات أو كود الخادم أو ملفات الإعدادات.
+// حقن سكريبت الدعم في كل صفحة، من غير تعديل ملفات الصفحات نفسها.
+const SUPPORT_SCRIPT_TAG = '<script src="/support.js" defer></script>';
+function sendPageWithSupport(res, relativePath, next) {
+  fs.readFile(path.join(__dirname, relativePath), "utf8", (err, html) => {
+    if (err) {
+      if (typeof next === "function") return next(err);
+      return res.status(404).send("الصفحة غير موجودة");
+    }
+    const page = String(html || "").includes("/support.js")
+      ? html
+      : /<\/body>/i.test(html)
+        ? html.replace(/<\/body>/i, SUPPORT_SCRIPT_TAG + "\n</body>")
+        : html + SUPPORT_SCRIPT_TAG;
+    res.type("html").send(page);
+  });
+}
+
 const PUBLIC_PAGE_FILES = new Set([
   "index.html",
   "chat.html",
@@ -92,7 +109,9 @@ const PUBLIC_PAGE_FILES = new Set([
   "signup.html",
   "admin.html",
   "diagnostic.html",
+  "admin-support.html",
   "script.js",
+  "support.js",
   "subjects.js",
     "style.css",
     "study-bg.jpeg",
@@ -105,11 +124,12 @@ app.use((req, res, next) => {
   const requestPath = String(req.path || "").replace(/^\/+/, "");
   if (!requestPath || requestPath.startsWith("api/") || requestPath.startsWith("uploads/") || requestPath.includes("..")) return next();
   if (!PUBLIC_PAGE_FILES.has(requestPath)) return next();
+  if (/\.html$/i.test(requestPath)) return sendPageWithSupport(res, requestPath, next);
   return res.sendFile(path.join(__dirname, requestPath), { dotfiles: "deny" }, (err) => {
     if (err && !res.headersSent) next(err);
   });
 });
-app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/", (req, res) => sendPageWithSupport(res, "index.html"));
 app.get(["/admin", "/admin/"], (req, res) => res.redirect(302, "/admin.html"));
 app.use(express.json({ limit: "25mb" }));
 // لا نعرض ملفات الرفع الخام أو مسودات الأدمن؛ الملف يصبح متاحاً بعد اعتماد المذكرة فقط.
@@ -542,6 +562,15 @@ async function initializeDatabase() {
       size TEXT,
       fileUrl TEXT,
       branch TEXT DEFAULT 'عام',
+      created_at TIMESTAMP DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS support_messages (
+      id SERIAL PRIMARY KEY,
+      name TEXT,
+      message TEXT,
+      contact TEXT,
+      page TEXT,
+      status TEXT DEFAULT 'new',
       created_at TIMESTAMP DEFAULT NOW()
     )`,
   ];
@@ -3062,6 +3091,56 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
       message: "تعذر الاتصال بالمعلم الذكي حالياً. لم يتم إنشاء رد تلقائي، حاول مرة أخرى بعد قليل.",
     });
   }
+});
+
+// ========================================
+// رسائل الدعم والملاحظات من الطلبة
+// ========================================
+const supportLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "بعثت رسائل كتير، حاول تاني بعد شوية" },
+});
+
+app.post("/api/support", supportLimiter, (req, res) => {
+  const name = normalizeText(req.body && req.body.name).slice(0, 80);
+  const message = normalizeText(req.body && req.body.message).slice(0, 2000);
+  const contact = normalizeText(req.body && req.body.contact).slice(0, 120);
+  const page = normalizeText(req.body && req.body.page).slice(0, 200);
+  if (name.length < 2 || message.length < 5) {
+    return res.status(400).json({ success: false, message: "اكتب اسمك والرسالة الأول" });
+  }
+  db.run(
+    `INSERT INTO support_messages (name, message, contact, page) VALUES (?, ?, ?, ?)`,
+    [name, message, contact, page],
+    function (err) {
+      if (err) {
+        return res.status(500).json({ success: false, message: "تعذر إرسال الرسالة، حاول تاني" });
+      }
+      res.status(200).json({ success: true, id: this.lastID });
+    },
+  );
+});
+
+app.get("/api/admin/support", requireAdmin, (req, res) => {
+  db.all(`SELECT * FROM support_messages ORDER BY created_at DESC LIMIT 300`, [], (err, rows) => {
+    if (err) return res.status(500).json({ success: false, message: "تعذر جلب الرسائل" });
+    res.status(200).json({ success: true, messages: rows || [] });
+  });
+});
+
+app.post("/api/admin/support/status", requireAdmin, (req, res) => {
+  const id = Number(req.body && req.body.id);
+  const status = normalizeText(req.body && req.body.status) === "done" ? "done" : "new";
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ success: false, message: "معرف الرسالة غير صالح" });
+  }
+  db.run(`UPDATE support_messages SET status = ? WHERE id = ?`, [status, id], function (err) {
+    if (err) return res.status(500).json({ success: false, message: "تعذر تحديث الرسالة" });
+    res.status(200).json({ success: true });
+  });
 });
 
 // التقاط أي أخطاء غير متوقعة في أي راوت (مثل ملفات كبيرة جداً عبر multer)

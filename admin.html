@@ -1172,8 +1172,10 @@
         return chunks.map((chunk, index) => {
           const lines = chunk.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
           const question = (lines.shift() || "").replace(/^(?:س\s*\d+|Q\s*\d+)\s*[:.)-]\s*/i, "");
-          const options = []; let answer = null;
+          const options = []; let answer = null; let exp = "";
           for (const line of lines) {
+            const e = line.match(/^(?:EXP|السبب|التوضيح)\s*[:：-]\s*(.+)$/i);
+            if (e) { exp = e[1].trim(); continue; }
             const match = line.match(/^([A-Da-dأبجدهـ])\s*[).:\-]\s*(.+)$/);
             if (match) { options.push({key:match[1], value:match[2]}); continue; }
             const a = line.match(/^(?:ANSWER|الإجابة(?:\s*الصحيحة)?)\s*[:：-]\s*([A-Da-dأبجد]|[1-4])\s*$/i);
@@ -1183,7 +1185,7 @@
           const correct = /^[1-4]$/.test(answer || "") ? Number(answer)-1 : (latin[String(answer).toLowerCase()] ?? arabic[answer]);
           if (!question || options.length !== 4 || correct === undefined || correct < 0 || correct > 3)
             throw Error(`السؤال ${index+1}: تأكد من النص و4 اختيارات وإجابة صحيحة`);
-          return {q:question,options:options.map(x=>x.value),correct,exp:""};
+          return {q:question,options:options.map(x=>x.value),correct,exp};
         });
       }
       function previewBulkQuestions() {
