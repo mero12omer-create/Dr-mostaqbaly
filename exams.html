@@ -294,7 +294,181 @@
     [style*="background:#fff"], [style*="background: #fff"], [style*="background:white"], [style*="background: white"] { background: var(--card) !important; color: var(--ink) !important; }
     [style*="background: #f8fafc"], [style*="background:#f8fafc"], [style*="background: #f1f5f9"], [style*="background:#f1f5f9"], [style*="background: #eef2ff"], [style*="background:#eef2ff"] { background: var(--field) !important; color: var(--ink) !important; }
   </style>
-  </head>
+    <style>
+/* theme-v2 inline (review batch 2) */
+/* ==========================================================
+   theme-v2.css — مراجعة خارجية، باتش 1
+   1) الوضع الغامق فقط  2) أحجام خطوط  7) شريط سفلي عايم  8) أزرار 44px
+   ملف إضافي فوق style.css، مش بيلمس أي وظيفة.
+   ========================================================== */
+
+/* ---------- 1. غامق فقط: شيل صورة الخلفية ---------- */
+html,
+body {
+  background: var(--paper, #090B18) !important;
+  background-image: none !important;
+  color: var(--ink, #F8FAFF);
+}
+
+body::before,
+body.dark::before {
+  background-image: none !important;
+  background:
+    radial-gradient(900px 520px at 85% -10%, rgba(118, 87, 255, .22), transparent 62%),
+    radial-gradient(760px 460px at -10% 4%, rgba(34, 211, 238, .10), transparent 58%) !important;
+}
+
+/* لو حد فعّل الوضع الفاتح، الغامق يفضل هو الأساس */
+body.light,
+body.light-theme,
+body[data-theme="light"] {
+  background: var(--paper, #090B18) !important;
+  color: var(--ink, #F8FAFF) !important;
+}
+
+/* ---------- 2. أحجام الخطوط ---------- */
+body {
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* نص أساسي 15–16 */
+p,
+li,
+label,
+input,
+select,
+textarea,
+.card p,
+.hero p,
+.ask p,
+.support-strip p {
+  font-size: 15px;
+}
+
+/* عناوين فرعية 13–14 */
+.stat .lbl,
+.stat .foot,
+.subj span,
+small,
+.hero-chip,
+.reward span,
+.reward b,
+.tag,
+.info .card h4,
+.sect a,
+.support-strip h4,
+.support-strip button,
+.tabbar a,
+.tabbar span {
+  font-size: 13px !important;
+}
+
+/* أيقونات/شارات صغيرة تفضل مقروءة */
+.hero-chip,
+.tag {
+  font-size: 13px !important;
+}
+
+/* ---------- 7. شريط سفلي عايم (pill) ---------- */
+.tabbar,
+.bottom-nav,
+.bottomnav,
+nav.tabbar {
+  left: 12px !important;
+  right: 12px !important;
+  bottom: 12px !important;
+  border-radius: 24px !important;
+  border: 1px solid var(--line-2, rgba(255, 255, 255, .14)) !important;
+  border-top: 1px solid var(--line-2, rgba(255, 255, 255, .14)) !important;
+  background: rgba(17, 21, 42, .94) !important;
+  box-shadow: 0 18px 34px -18px #000, inset 0 1px 0 rgba(255, 255, 255, .06) !important;
+  padding: 8px 8px !important;
+}
+
+/* مساحة تحت المحتوى عشان الشريط العايم ما يغطيش حاجة */
+.wrap,
+.container {
+  padding-bottom: 108px;
+}
+
+/* ---------- 8. أزرار 44px على الأقل ---------- */
+button,
+.btn,
+a.btn,
+a.hero-cta,
+.support-strip button,
+.range-btn,
+.filter-btn,
+.icon-btn,
+button[type="submit"] {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* الأيقونات الصغيرة في الهيدر تفضل مربّعة 44×44 */
+.icon-btn {
+  min-width: 44px;
+}
+
+/* ---------- 5. حالة الزائر: كارت دعوة للدخول بدل الشرطات ---------- */
+.guest-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+  padding: 14px 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(118, 87, 255, .18), rgba(57, 123, 255, .10));
+  border: 1px solid rgba(167, 139, 255, .32);
+  color: var(--ink, #F8FAFF);
+  text-decoration: none;
+}
+.guest-card .gc-ic {
+  font-size: 20px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(9, 11, 24, .55);
+  flex: 0 0 auto;
+}
+.guest-card .gc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.guest-card .gc-txt b { font-size: 15px; font-weight: 800; }
+.guest-card .gc-txt span { font-size: 13px; color: var(--mut, #A7B0C5); font-weight: 600; }
+.guest-card .gc-go {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--violet, #7657FF), var(--blue, #397BFF));
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+      /* ===== ألوان المواد الثابتة (نفس المواد في المذكرات والامتحانات) ===== */
+      .subject-card-3d[data-subject-key="arabic"]     { border-color: rgba(255,200,87,.5) !important; box-shadow: inset 0 -3px 0 rgba(255,200,87,.55) !important; }
+      .subject-card-3d[data-subject-key="english"]    { border-color: rgba(57,123,255,.5) !important; box-shadow: inset 0 -3px 0 rgba(57,123,255,.55) !important; }
+      .subject-card-3d[data-subject-key="math"]       { border-color: rgba(118,87,255,.5) !important; box-shadow: inset 0 -3px 0 rgba(118,87,255,.55) !important; }
+      .subject-card-3d[data-subject-key="science"]    { border-color: rgba(34,201,138,.5) !important; box-shadow: inset 0 -3px 0 rgba(34,201,138,.55) !important; }
+      .subject-card-3d[data-subject-key="history"]    { border-color: rgba(240,92,120,.5) !important; box-shadow: inset 0 -3px 0 rgba(240,92,120,.55) !important; }
+      .subject-card-3d[data-subject-key="philosophy"] { border-color: rgba(168,85,247,.5) !important; box-shadow: inset 0 -3px 0 rgba(168,85,247,.55) !important; }
+      .subject-card-3d[data-subject-key="arabic"] .subject-card-kicker     { color: #FFC857; }
+      .subject-card-3d[data-subject-key="english"] .subject-card-kicker    { color: #397BFF; }
+      .subject-card-3d[data-subject-key="math"] .subject-card-kicker       { color: #7657FF; }
+      .subject-card-3d[data-subject-key="science"] .subject-card-kicker    { color: #22C98A; }
+      .subject-card-3d[data-subject-key="history"] .subject-card-kicker    { color: #F05C78; }
+      .subject-card-3d[data-subject-key="philosophy"] .subject-card-kicker { color: #A855F7; }
+      main.container { padding-top: 8px; }
+
+  </style>
+</head>
   <body>
     <div class="exam-modal-overlay" id="examModalOverlay">
       <div class="exam-modal-box" role="dialog" aria-modal="true">
@@ -371,7 +545,16 @@
       </section>
 
       <section id="examChallengeBox" style="display: none"></section>
-    </main>
+    
+      <div class="support-strip">
+        <span style="font-size:18px">💬</span>
+        <div>
+          <h4>حاجة مش واضحة؟</h4>
+          <p>ابعت للإدارة وهنرد عليك.</p>
+        </div>
+        <button type="button" onclick="var b=document.getElementById('supportWidgetBtn'); if(b) b.click();">كلّم الدعم</button>
+      </div>
+</main>
 
     <script src="script.js"></script>
     <script src="subjects.js"></script>
@@ -1146,5 +1329,105 @@
         }
       })();
     </script>
-  </body>
+  
+  <script>
+  /* theme-v2 inline js */
+/* ==========================================================
+   theme-v2.js — مراجعة خارجية، باتش 1
+   8) توحيد الأرقام على العربي-الهندي في كل المنصة
+   2) حد أدنى 12px لأي نص (احتياطي بعد الـCSS)
+   مش بيلمس أي منطق أو بيانات — عرض بس.
+   ========================================================== */
+(function () {
+  "use strict";
+
+  var AR = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  var SKIP = /^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE|INPUT|TEXTAREA|SELECT|OPTION|svg|SVG)$/;
+
+  function toArabic(text) {
+    return text.replace(/[0-9]/g, function (d) {
+      return AR[+d];
+    });
+  }
+
+  function convertNode(node) {
+    var parent = node.parentNode;
+    if (!parent) return;
+    var tag = (parent.tagName || "").toUpperCase();
+    if (SKIP.test(tag)) return;
+    if (parent.closest && parent.closest("[data-no-ar-num], input, textarea, select")) return;
+    if (node.nodeValue && /[0-9]/.test(node.nodeValue)) {
+      node.nodeValue = toArabic(node.nodeValue);
+    }
+  }
+
+  function walk(root) {
+    if (!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var node;
+    var batch = [];
+    while ((node = walker.nextNode())) batch.push(node);
+    for (var i = 0; i < batch.length; i++) convertNode(batch[i]);
+  }
+
+  function clampFont(root) {
+    if (!root || !root.querySelectorAll) return;
+    var els = root.querySelectorAll("*");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.dataset && el.dataset.fsClamped) continue;
+      if (!el.textContent || !el.textContent.trim()) continue;
+      var size = parseFloat(getComputedStyle(el).fontSize);
+      if (size && size < 12) {
+        el.style.fontSize = "12px";
+      }
+      if (el.dataset) el.dataset.fsClamped = "1";
+    }
+  }
+
+  function run() {
+    try {
+      walk(document.body);
+      clampFont(document.body);
+    } catch (e) {}
+  }
+
+  var pending = null;
+  function schedule() {
+    if (pending) return;
+    pending = setTimeout(function () {
+      pending = null;
+      run();
+    }, 120);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run);
+  } else {
+    run();
+  }
+  window.addEventListener("load", run);
+
+  try {
+    new MutationObserver(schedule).observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+  } catch (e) {}
+})();
+
+  (function () {
+    function hideBubble() {
+      var b = document.getElementById('supportWidgetBtn');
+      if (b && b.style.display !== 'none') { b.style.setProperty('display', 'none', 'important'); }
+    }
+    hideBubble();
+    document.addEventListener('DOMContentLoaded', hideBubble);
+    window.addEventListener('load', hideBubble);
+    setTimeout(hideBubble, 800);
+    setTimeout(hideBubble, 2000);
+  })();
+  </script>
+</body>
 </html>
