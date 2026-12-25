@@ -2925,6 +2925,36 @@ app.get("/api/notes", requireStudentAuth, (req, res) => {
   );
 });
 
+// قائمة المذكرات للزوار: عناوين وبيانات فقط، بدون أي روابط ملفات
+app.get("/api/notes/public", (req, res) => {
+  const branch = normalizeText(req.query.branch) || "عام";
+  db.all(
+    `SELECT id, title, subjectKey, subjectName, subjectGroup, ownerName, branch, created_at
+       FROM notes
+      WHERE (isDraft IS NULL OR isDraft = 0) AND (branch = ? OR branch = 'مشترك')
+      ORDER BY created_at DESC`,
+    [branch],
+    (err, rows) => {
+      if (err) {
+        return res
+          .status(500)
+          .json({ success: false, message: "خطأ في جلب المذكرات" });
+      }
+      const notes = (rows || []).map((row) => ({
+        id: row.id,
+        title: row.title,
+        subjectKey: normalizeSubjectKey(row.subjectKey),
+        subjectName: getSubjectLabel(row.subjectKey, row.branch, row.subjectName),
+        subjectGroup: row.subjectGroup || getSubjectGroup(row.subjectKey, row.branch),
+        branch: row.branch,
+        ownerName: row.ownerName,
+        locked: true,
+      }));
+      res.status(200).json({ success: true, guest: true, notes });
+    },
+  );
+});
+
 // ========================================
 // التقييمات الأسبوعية (روابط Google Drive) — قسم منفصل زي المذكرات
 // ========================================
