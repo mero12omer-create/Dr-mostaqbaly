@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>دكتور مستقبلي - منصة الثانوية العامة الذكية</title>
+  <meta name="description" content="منصة دكتور مستقبلي: مذكرات ملخصة، امتحانات تفاعلية بنظام جديد، معلم ذكي يجاوب من مذكرات المنصة، ولوحة صدارة.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--paper); color: var(--ink); font-family: "Cairo", system-ui, -apple-system, sans-serif; }
+    .wrap { padding: 0 18px; }
+    .hero {
+      position: relative;
+      margin: 14px 0 40px;
+      min-height: 306px;
+      border-radius: 24px;
+      background: var(--hero-bg);
+      color: var(--hero-ink);
+      box-shadow: var(--hero-shadow);
+      overflow: visible;
+      padding-bottom: 74px;
+    }
+    .hero-txt { padding: 24px 22px 16px; max-width: 222px; position: relative; z-index: 2; }
+    .hero-chip {
+      display: inline-block;
+      font-size: 10px; font-weight: 800;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--chip-bg); border: 1px solid var(--chip-line);
+      color: var(--hero-ink); margin-bottom: 10px;
+    }
+    .hero h1 { font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -0.4px; margin: 0 0 6px; color: var(--hero-ink); }
+    .hero p { font-size: 13px; font-weight: 600; line-height: 1.6; opacity: .72; margin: 0 0 14px; color: var(--hero-ink); }
+    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hero-btn {
+      font-size: 12px; font-weight: 800;
+      padding: 9px 13px; border-radius: 11px;
+      background: var(--hero-btn-bg); color: var(--hero-btn-ink);
+      text-decoration: none; border: 0;
+    }
+    .hero-btn.ghost { background: transparent; color: var(--hero-ink); border: 1px solid var(--chip-line); }
+    .hero-student {
+      position: absolute; bottom: -30px; left: -10px;
+      height: 344px; z-index: 1;
+      filter: drop-shadow(0 18px 24px rgba(0,0,0,.35));
+      pointer-events: none;
+    }
+    .hero-search { margin: 16px 22px 22px auto; max-width: 206px; position: relative; z-index: 3; }
+    .hero-search input {
+      width: 100%; box-sizing: border-box;
+      padding: 12px 13px; border-radius: 14px;
+      background: var(--field); border: 1px solid var(--line);
+      color: var(--ink); font-family: inherit; font-size: 12.5px; font-weight: 600; outline: none;
+    }
+    .hero-search input::placeholder { color: var(--muted); }
+    #searchResults { margin-top: 8px; max-height: 190px; overflow-y: auto; }
+    #searchResults a, #searchResults div {
+      display: block; padding: 8px 10px; margin-bottom: 6px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 11px;
+      color: var(--ink); text-decoration: none; font-size: 11.5px; font-weight: 700;
+    }
+
+    .continue {
+      margin-top: 14px; border-radius: 20px; padding: 16px 16px 14px;
+      background: var(--hero-bg); color: var(--hero-ink); box-shadow: var(--hero-shadow);
+    }
+    .continue .top { display: flex; align-items: center; justify-content: space-between; }
+    .continue .top small { font-size: 10.5px; font-weight: 700; opacity: .72; }
+    .continue .chip { font-size: 10px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--chip-line); }
+    .continue h3 { font-size: 16px; font-weight: 800; margin: 9px 0 3px; color: var(--hero-ink); }
+    .continue p { font-size: 11px; font-weight: 600; opacity: .75; margin: 0; }
+    .bar { height: 6px; border-radius: 999px; background: var(--hero-track); margin: 12px 0 0; overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 999px; background: var(--hero-fill); width: 0; }
+    .continue .foot { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .continue .foot span { font-size: 10.5px; font-weight: 700; opacity: .7; }
+
+    .sect { margin: 22px 0 11px; display: flex; align-items: center; justify-content: space-between; }
+    .sect h2 { font-size: 15.5px; font-weight: 800; margin: 0; color: var(--ink); }
+    .sect a { font-size: 11.5px; font-weight: 700; color: var(--accent-ink); text-decoration: none; }
+
+    .quick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 6px 0 4px; }
+    .quick a {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 8px 4px 7px; border-radius: 16px;
+      background: var(--card); border: 1px solid var(--line);
+      text-decoration: none;
+    }
+    .quick img { width: 34px; height: 34px; object-fit: contain; }
+    .quick span { font-size: 9.5px; font-weight: 400; color: var(--muted); text-align: center; line-height: 1.15; }
+
+    .subjects { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .subject-tile {
+      border-radius: 17px; padding: 12px 13px 11px;
+      background: var(--card); border: 1px solid var(--line);
+      text-decoration: none; color: var(--ink); display: block;
+    }
+    .subject-tile .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--soft); display: grid; place-items: center; margin-bottom: 9px; }
+    .subject-tile .ic img { width: 26px; height: 26px; object-fit: contain; }
+    .subject-tile h4 { font-size: 13.5px; font-weight: 800; margin: 0; }
+    .subject-tile .meta { font-size: 10.5px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .subject-tile .row { display: flex; justify-content: space-between; margin-top: 9px; font-size: 10px; font-weight: 700; color: var(--muted); }
+    .mini-bar { height: 4px; border-radius: 999px; background: var(--track); margin-top: 10px; overflow: hidden; }
+    .mini-bar > i { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+
+    .rewards {
+      display: flex; align-items: center; gap: 12px;
+      border-radius: 18px; padding: 12px 14px;
+      background: var(--card); border: 1px solid var(--line);
+      margin-top: 16px; text-decoration: none; color: var(--ink);
+    }
+    .rewards img { width: 62px; height: 62px; object-fit: contain; }
+    .rewards h4 { font-size: 13px; font-weight: 700; margin: 0; }
+    .rewards p { font-size: 11px; font-weight: 600; color: var(--muted); margin: 3px 0 0; }
+    .rewards .go { margin-inline-start: auto; color: var(--accent-ink); font-size: 16px; }
+
+    .support-strip {
+      margin: 16px 0 26px; border-radius: 15px;
+      border: 1px dashed var(--line-dash); padding: 11px 12px;
+      display: flex; align-items: center; gap: 10px;
+      background: transparent; color: var(--ink);
+    }
+    .support-strip .ic { width: 32px; height: 32px; border-radius: 10px; background: var(--soft); display: grid; place-items: center; }
+    .support-strip h4 { font-size: 11.5px; font-weight: 800; margin: 0; }
+    .support-strip p { font-size: 10px; font-weight: 600; color: var(--muted); margin: 1px 0 0; }
+
+    .main-footer { background: var(--card); border-top: 1px solid var(--line); padding: 24px 18px; color: var(--ink); }
+    .main-footer h3, .main-footer h4 { color: var(--ink); font-size: 13px; font-weight: 800; margin: 0 0 8px; }
+    .main-footer p { font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 0; line-height: 1.7; }
+    .main-footer ul { list-style: none; padding: 0; margin: 0; }
+    .main-footer ul a { font-size: 11.5px; font-weight: 700; color: var(--muted); text-decoration: none; }
+    .footer-bottom { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; text-align: center; }
+    .footer-bottom p { font-size: 10.5px; }
+    @media (min-width: 720px) {
+      .wrap, .main-footer .footer-container { max-width: 720px; margin: 0 auto; }
+      .hero-student { height: 380px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="fixed-header">
+  <div class="navbar">
+    <h2 class="logo">دكتور مستقبلي 🩺</h2>
+    <div class="nav-actions">
+      <button class="icon-btn" type="button" data-action="toggle-search" title="بحث">🔍</button>
+      <button class="icon-btn" id="themeToggle" title="تغيير المظهر">🌙</button>
+      <button class="icon-btn" id="menuBtn" title="القائمة">☰</button>
+      <a href="profile.html" class="icon-btn" id="profileLink" title="الملف الشخصي">👤</a>
+    </div>
+  </div>
+  <nav class="dropdown-menu" id="navLinks">
+    <a href="index.html">الرئيسية</a>
+    <a href="notes.html">📚 المذكرات</a>
+    <a href="exams.html">📝 الامتحانات</a>
+    <a href="leaderboard.html">🏆 الصدارة</a>
+    <a href="study.html">⏱️ ابدأ مذاكرة</a>
+    <a href="chat.html">🤖 الشات بوت AI</a>
+    <a href="profile.html">الملف الشخصي</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div class="hero-txt">
+      <span class="hero-chip">دكتور مستقبلي · أولى ثانوي</span>
+      <h1>مرحباً بك في منصة دكتور مستقبلي 👋</h1>
+      <p>مذكرات ملخصة، امتحانات بنظام جديد، ومعلم ذكي يجاوب من مذكرات المنصة نفسها.</p>
+      <div class="hero-actions">
+        <a href="signup.html" class="hero-btn">ابدأ الآن مجاناً</a>
+        <a href="exams.html" class="hero-btn ghost">جرّب امتحان</a>
+      </div>
+    </div>
+    <img class="hero-student" src="student-hero.png" alt="طالب دكتور مستقبلي" />
+
+    <div class="hero-search" id="searchBox">
+      <input type="text" id="searchInput" placeholder="🔍 ابحث عن مذكرة أو درس…" autocomplete="off" />
+      <div id="searchResults"></div>
+    </div>
+  </section>
+
+  <section class="continue" id="continueCard">
+    <div class="top">
+      <small>كمّل من حيث وقفت</small>
+      <span class="chip">امتحانات أولى ثانوي</span>
+    </div>
+    <h3>كمّل امتحاناتك واجمع نقاطك</h3>
+    <p>امتحانات قصيرة بتصحيح فوري وسبب الإجابة من الكتاب.</p>
+    <div class="bar"><i id="continueBar"></i></div>
+    <div class="foot">
+      <a href="exams.html" class="hero-btn">كمّل الامتحان</a>
+      <span id="continueMeta">لسه مابدأتش</span>
+    </div>
+  </section>
+
+  <div class="sect"><h2>ابدأ بسرعة</h2></div>
+  <div class="quick">
+    <a href="notes.html"><img src="ic-books.png" alt="" /><span>المذكرات</span></a>
+    <a href="exams.html"><img src="ic-check.png" alt="" /><span>الامتحانات</span></a>
+    <a href="chat.html"><img src="ic-bulb.png" alt="" /><span>المعلم الذكي</span></a>
+    <a href="leaderboard.html"><img src="ic-trophy.png" alt="" /><span>الصدارة</span></a>
+    <a href="study.html"><img src="ic-hourglass.png" alt="" /><span>مذاكرة</span></a>
+    <a href="profile.html"><img src="ic-target.png" alt="" /><span>ملفي</span></a>
+  </div>
+
+  <div class="sect">
+    <h2>موادك</h2>
+    <a href="exams.html">كل المواد</a>
+  </div>
+  <div class="subjects">
+    <a class="subject-tile" href="exams.html">
+      <div class="ic"><img src="ic-lab.png" alt="" /></div>
+      <h4>العلوم المتكاملة</h4>
+      <div class="meta">مذكرات + امتحانات</div>
+      <div class="row"><span>٦ امتحانات</span><span>مفتوح</span></div>
+    </a>
+    <a class="subject-tile" href="notes.html">
+      <div class="ic"><img src="ic-book.png" alt="" /></div>
+      <h4>العربي</h4>
+      <div class="meta">نحو وبلاغة</div>
+      <div class="row"><span>٤ مذكرات</span><span>مفتوح</span></div>
+    </a>
+    <a class="subject-tile" href="exams.html">
+      <div class="ic"><img src="ic-chart.png" alt="" /></div>
+      <h4>الرياضيات</h4>
+      <div class="meta">قريباً</div>
+      <div class="row"><span>لسه</span><span>قريباً</span></div>
+    </a>
+    <a class="subject-tile" href="exams.html">
+      <div class="ic"><img src="ic-globe.png" alt="" /></div>
+      <h4>الإنجليزي</h4>
+      <div class="meta">قريباً</div>
+      <div class="row"><span>لسه</span><span>قريباً</span></div>
+    </a>
+    <a class="subject-tile" href="exams.html">
+      <div class="ic"><img src="ic-scroll.png" alt="" /></div>
+      <h4>التاريخ</h4>
+      <div class="meta">قريباً</div>
+      <div class="row"><span>لسه</span><span>قريباً</span></div>
+    </a>
+    <a class="subject-tile" href="exams.html">
+      <div class="ic"><img src="ic-bulb.png" alt="" /></div>
+      <h4>الفلسفة</h4>
+      <div class="meta">قريباً</div>
+      <div class="row"><span>لسه</span><span>قريباً</span></div>
+    </a>
+  </div>
+
+  <a class="rewards" href="leaderboard.html">
+    <img src="reward-gold.png" alt="كأس" />
+    <div>
+      <h4>جوائزك في انتظارك</h4>
+      <p>اجمع النقاط واطلع أول الصدارة واربح شهادة تقدير.</p>
+    </div>
+    <span class="go">‹</span>
+  </a>
+
+  <div class="support-strip">
+    <div class="ic">💬</div>
+    <div>
+      <h4>حاجة مش واضحة؟</h4>
+      <p>ابعت لنا من زرار «كلّم الدعم» اللي تحت.</p>
+    </div>
+  </div>
+
+  <div style="margin: 4px 0 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+    <span id="branchInfoBox" style="font-size:11px; font-weight:700; color:var(--muted)">النظام الحالي: <strong id="branchInfoText">عام</strong></span>
+    <select id="homeBranchSelect" style="padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-family: inherit; font-size: 11.5px;">
+      <option value="عام">عام</option>
+      <option value="أزهر">أزهر</option>
+    </select>
+  </div>
+</main>
+
+<div id="winBanner" class="win-banner" style="display: none;">
+  <div class="win-content">
+    <span class="win-icon">🎉</span>
+    <p id="winMessage">مبروك يا دكتور! فزت بلقب جديد وشهادة تقدير!</p>
+    <button type="button" data-action="view-certificate" class="win-btn">استلم الشهادة 📜</button>
+    <button type="button" data-action="close-banner" class="close-banner" title="إغلاق">✕</button>
+  </div>
+</div>
+
+<footer class="main-footer" id="contact">
+  <div class="footer-container">
+    <div class="footer-info">
+      <h3>دكتور مستقبلي 🩺</h3>
+      <p>هدفنا مساعدة كل طالب ثانوية عامة للوصول لحلمه بأحدث الأساليب والتقنيات الذكية.</p>
+    </div>
+    <div class="footer-links" style="margin-top:16px">
+      <h4>روابط سريعة</h4>
+      <ul>
+        <li><a href="index.html">الرئيسية</a></li>
+        <li><a href="notes.html">المذكرات</a></li>
+        <li><a href="exams.html">الامتحانات</a></li>
+        <li><a href="chat.html">الشات بوت AI</a></li>
+        <li><a href="leaderboard.html">لوحة الصدارة</a></li>
+      </ul>
+    </div>
+    <div class="footer-bottom">
+      <p>جميع الحقوق محفوظة © ٢٠٢٦ لمنصة <strong>دكتور مستقبلي</strong> 🩺</p>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+<script>
+  (function () {
+    var token = localStorage.getItem("studentAuthToken") || "guest";
+    var completed = [];
+    try {
+      completed = JSON.parse(localStorage.getItem("completedExams_" + token.slice(-16))) || [];
+    } catch (e) {
+      completed = [];
+    }
+    var total = 6;
+    var done = Math.min(completed.length, total);
+    var bar = document.getElementById("continueBar");
+    var meta = document.getElementById("continueMeta");
+    if (bar) bar.style.width = Math.round((done / total) * 100) + "%";
+    if (meta) {
+      meta.textContent = done === 0 ? "لسه مابدأتش" : "خلصت " + done + " من " + total;
+    }
+  })();
+</script>
+</body>
+</html>
