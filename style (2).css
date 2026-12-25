@@ -1,78 +1,60 @@
 /* ==========================================
    1. المتغيرات والأساسيات (Variables & Base)
    ========================================== */
-:root {
-  /* ===== هوية دكتور مستقبلي (المواصفات المعتمدة) ===== */
-  /* صفحة وأسطح */
-  --paper: #0F1A2E;
-  --card: #16233A;
-  --field: #1C2B45;
-  --line: #25344B;
-  --line-strong: #2E3F58;
-  --line-dash: #2E3F58;
+:root{
+  /* ===== توكنز الهوية المعتمدة (النسخة النهائية) ===== */
+  --bg:#090B18;
+  --card:#171C35;
+  --card-2:#1D2442;
+  --field:#0F1428;
+  --line:rgba(255,255,255,.075);
+  --line-2:rgba(255,255,255,.14);
+  --glass:rgba(23,28,53,.92);
 
-  /* نص */
-  --ink: #F4EFE3;
-  --muted: #94A1B8;
+  --pur:#7657FF; --blue:#397BFF; --cyan:#22D3EE; --lilac:#A855F7;
+  --grad:linear-gradient(135deg,#7657FF 0%,#397BFF 100%);
+  --grad-soft:linear-gradient(135deg,rgba(118,87,255,.30),rgba(57,123,255,.12));
+  --grad-cyan:linear-gradient(135deg,rgba(34,211,238,.26),rgba(168,85,247,.14));
 
-  /* العلامة واللون الأساسي */
-  --primary-2: #EDBE62;
-  --on-primary: #0F1A2E;
-  --accent-ink: #E9C173;
-  --cta: #E3B04B;
-  --cta-ink: #0F1A2E;
-  --soft: rgba(227,176,75,.14);
-  --soft-line: rgba(227,176,75,.35);
-  --brand-a: #EDBE62;
-  --brand-b: #C9942F;
-  --brand-ink: #0F1A2E;
-  --brand-shadow: 0 8px 18px -10px rgba(227,176,75,.6);
+  --ink:#F8FAFF; --mut:#A7B0C5; --ink-2:#C6CDF2;
 
-  /* كارت البطل (كريمي على كحلي) */
-  --hero-bg: linear-gradient(155deg,#FBF6EA 0%,#F3EBDA 60%,#EADFC8 100%);
-  --hero-ink: #152238;
-  --hero-track: rgba(21,34,56,.16);
-  --hero-fill: #152238;
-  --hero-btn-bg: #0F1A2E;
-  --hero-btn-ink: #F4EFE3;
-  --hero-shadow: 0 20px 40px -26px rgba(0,0,0,.9);
-  --chip-bg: rgba(21,34,56,.08);
-  --chip-line: rgba(21,34,56,.14);
+  --gold:#FFC857; --green:#22C98A; --red:#F05C78;
+  --gold-soft:rgba(255,200,87,.14); --gold-line:rgba(255,200,87,.35);
+  --green-soft:rgba(34,201,138,.13); --green-line:rgba(34,201,138,.42);
+  --red-soft:rgba(240,92,120,.14);  --red-line:rgba(240,92,120,.42);
+  --pur-soft:rgba(118,87,255,.16);  --pur-line:rgba(167,139,255,.38);
 
-  /* حالات */
-  --ok: #63D6A6;
-  --ok-soft: rgba(99,214,166,.13);
-  --ok-line: rgba(99,214,166,.42);
-  --danger: #F09186;
-  --danger-soft: rgba(240,145,134,.13);
-  --danger-line: rgba(240,145,134,.42);
-  --amber: #E3B04B;
-  --amber-soft: rgba(227,176,75,.16);
-  --hot: #E9C173;
-  --why-bg: rgba(99,214,166,.08);
-  --why-line: rgba(99,214,166,.2);
-  --why-ink: #C6D6D0;
+  --shadow:0 18px 30px -22px #000, inset 0 1px 0 rgba(255,255,255,.05);
+  --shadow-lg:0 26px 46px -26px rgba(118,87,255,.85), inset 0 1px 0 rgba(255,255,255,.18);
+  --glow-btn:0 12px 22px -10px rgba(118,87,255,1), inset 0 1px 0 rgba(255,255,255,.3);
 
-  /* متفرقات */
-  --solid: #F4EFE3;
-  --solid-ink: #0F1A2E;
-  --track: #25344B;
-  --tab-idle: #71819B;
-  --tabbar-bg: rgba(13,23,40,.95);
-  --chev: #54637C;
-  --qn-idle: #7C8BA3;
-
-  /* أسماء قديمة مستخدمة في الصفحات الحالية — بتشاور على نفس الهوية */
-  --primary: #E3B04B;
-  --primary-dark: #C9942F;
-  --accent: #EDBE62;
-  --bg: #0F1A2E;
-  --card-bg: #16233A;
-  --text: #F4EFE3;
-  --text-light: #94A1B8;
-  --border: #25344B;
-  --shadow: 0 1px 2px rgba(0,0,0,.45), 0 16px 32px -20px rgba(0,0,0,.85);
-  --font-arabic: "Cairo", "Noto Sans Arabic", "Noto Kufi Arabic", Tahoma, Arial, sans-serif;
+  /* أسماء متوافقة مع بقية الملفات */
+  --paper:#090B18;
+  --surface-2:#11152A;
+  --line-strong:#2E3654;
+  --line-dash:rgba(255,255,255,.14);
+  --muted:#A7B0C5;
+  --violet:#7657FF;
+  --primary:#7657FF; --primary-2:#397BFF; --primary-dark:#5A3FE0; --on-primary:#F8FAFF;
+  --accent:#22D3EE; --accent-ink:#22D3EE; --secondary:#397BFF;
+  --soft:rgba(118,87,255,.16); --soft-line:rgba(167,139,255,.38);
+  --brand-a:#7657FF; --brand-b:#397BFF; --brand-ink:#F8FAFF;
+  --brand-shadow:0 12px 22px -10px rgba(118,87,255,1);
+  --hero-bg:linear-gradient(145deg,#3A2C8F 0%,#2A2A6E 46%,#1B2350 100%);
+  --hero-ink:#F8FAFF; --hero-track:rgba(255,255,255,.14); --hero-fill:#7657FF;
+  --hero-btn-bg:linear-gradient(135deg,#7657FF,#397BFF); --hero-btn-ink:#F8FAFF;
+  --hero-shadow:0 26px 46px -26px rgba(118,87,255,.85);
+  --chip-bg:rgba(255,255,255,.08); --chip-line:rgba(255,255,255,.14);
+  --ok:#22C98A; --ok-soft:rgba(34,201,138,.13); --ok-line:rgba(34,201,138,.42);
+  --danger:#F05C78; --danger-soft:rgba(240,92,120,.14); --danger-line:rgba(240,92,120,.42);
+  --amber:#FFC857; --amber-soft:rgba(255,200,87,.14); --hot:#F05C78;
+  --why-bg:rgba(34,211,238,.08); --why-line:rgba(34,211,238,.24); --why-ink:#C9D6E6;
+  --solid:#F8FAFF; --solid-ink:#090B18;
+  --track:rgba(255,255,255,.10);
+  --tab-idle:#7C86A6; --tabbar-bg:rgba(9,11,24,.92); --chev:#4A5470; --qn-idle:#7C86A6;
+  --card-bg:#171C35; --text:#F8FAFF; --text-light:#A7B0C5; --border:rgba(255,255,255,.075);
+  --radius-lg:26px; --radius-md:18px;
+  --font-arabic:"Cairo","Noto Sans Arabic",Tahoma,Arial,sans-serif;
 }
 
 /* الوضع الليلي بقى هو الأساس، والتوكنات نفسها في الوضعين */
@@ -1160,30 +1142,31 @@ h4,
    الهوية البصرية الجديدة: Aurora 3D
    ========================================== */
 :root {
-  --primary: #635bff;
-  --primary-dark: #4c46d8;
-  --secondary: #12b8c8;
-  --accent: #ffad5b;
-  --success: #16b981;
-  --bg: #f4f7ff;
-  --card-bg: rgba(255, 255, 255, 0.88);
-  --text: #17213d;
-  --text-light: #68738f;
-  --border: rgba(116, 130, 170, 0.22);
-  --shadow: 0 18px 45px rgba(56, 68, 133, 0.12);
-  --shadow-hover: 0 26px 65px rgba(75, 68, 193, 0.22);
+  /* نفس هوية المواصفات: مفيش لوحة تانية */
+  --primary: #7657FF;
+  --primary-dark: #5A3FE0;
+  --secondary: #397BFF;
+  --accent: #22D3EE;
+  --success: #22C98A;
+  --bg: #090B18;
+  --card-bg: #171C35;
+  --text: #F8FAFF;
+  --text-light: #A7B0C5;
+  --border: #232A45;
+  --shadow: 0 1px 2px rgba(0,0,0,.45), 0 16px 32px -20px rgba(0,0,0,.85);
+  --shadow-hover: 0 26px 65px -30px rgba(0,0,0,.9);
   --radius-lg: 26px;
   --radius-md: 18px;
 }
 
 body.dark {
-  --bg: #0c1023;
-  --card-bg: rgba(22, 29, 57, 0.88);
-  --text: #f5f7ff;
-  --text-light: #a5b0d1;
-  --border: rgba(155, 169, 218, 0.22);
-  --shadow: 0 18px 55px rgba(0, 0, 0, 0.28);
-  --shadow-hover: 0 26px 70px rgba(83, 75, 214, 0.28);
+  --bg: #0F1A2E;
+  --card-bg: #16233A;
+  --text: #F4EFE3;
+  --text-light: #94A1B8;
+  --border: #25344B;
+  --shadow: 0 1px 2px rgba(0,0,0,.45), 0 16px 32px -20px rgba(0,0,0,.85);
+  --shadow-hover: 0 26px 65px -30px rgba(0,0,0,.9);
 }
 
 html { scroll-behavior: smooth; }
@@ -1199,8 +1182,8 @@ body::before, body::after { content: none; display: none; }
 .container { max-width: 1180px; }
 .logo { background: linear-gradient(120deg, var(--primary), var(--secondary)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -.5px; }
 
-.btn-main { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: linear-gradient(135deg, var(--primary), #847aff); color: #fff; border: 0; border-radius: 14px; padding: 12px 20px; font-family: inherit; font-weight: 800; cursor: pointer; text-decoration: none; box-shadow: 0 10px 24px rgba(99,91,255,.24); transition: transform .25s ease, box-shadow .25s ease, background .25s ease; }
-.btn-main:hover, .btn-start-now:hover, .send-btn:hover { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); transform: translateY(-3px); box-shadow: 0 16px 30px rgba(99,91,255,.3); }
+.btn-main { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: linear-gradient(160deg, var(--brand-a), var(--brand-b)); color: var(--brand-ink); border: 0; border-radius: 14px; padding: 12px 20px; font-family: inherit; font-weight: 800; cursor: pointer; text-decoration: none; box-shadow: var(--brand-shadow); transition: transform .25s ease, box-shadow .25s ease, background .25s ease; }
+.btn-main:hover, .btn-start-now:hover, .send-btn:hover { background: linear-gradient(160deg, var(--brand-b), var(--brand-a)); transform: translateY(-2px); box-shadow: var(--brand-shadow); }
 .btn-outline:hover, .icon-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(99,91,255,.14); }
 
 .hero-section { position: relative; isolation: isolate; padding: 72px 20px 58px; }
