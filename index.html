@@ -4,272 +4,210 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>دكتور مستقبلي - منصة الثانوية العامة الذكية</title>
-  <meta name="description" content="منصة دكتور مستقبلي: مذكرات ملخصة، امتحانات تفاعلية بنظام جديد، معلم ذكي يجاوب من مذكرات المنصة، ولوحة صدارة.">
+  <meta name="description" content="منصة دكتور مستقبلي: مذكرات ملخصة، امتحانات تفاعلية، معلم ذكي يجاوب من مذكرات المنصة، ولوحة صدارة.">
   <link rel="stylesheet" href="style.css">
   <style>
     body { background: var(--paper); color: var(--ink); font-family: "Cairo", system-ui, -apple-system, sans-serif; }
-    .wrap { padding: 0 18px; }
-    .hero {
-      position: relative;
-      margin: 14px 0 40px;
-      min-height: 306px;
-      border-radius: 24px;
-      background: var(--hero-bg);
-      color: var(--hero-ink);
-      box-shadow: var(--hero-shadow);
-      overflow: visible;
-      padding-bottom: 74px;
-    }
-    .hero-txt { padding: 24px 22px 16px; max-width: 222px; position: relative; z-index: 2; }
-    .hero-chip {
-      display: inline-block;
-      font-size: 10px; font-weight: 800;
-      padding: 5px 10px; border-radius: 999px;
-      background: var(--chip-bg); border: 1px solid var(--chip-line);
-      color: var(--hero-ink); margin-bottom: 10px;
-    }
-    .hero h1 { font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -0.4px; margin: 0 0 6px; color: var(--hero-ink); }
-    .hero p { font-size: 13px; font-weight: 600; line-height: 1.6; opacity: .72; margin: 0 0 14px; color: var(--hero-ink); }
-    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .hero-btn {
-      font-size: 12px; font-weight: 800;
-      padding: 9px 13px; border-radius: 11px;
-      background: var(--hero-btn-bg); color: var(--hero-btn-ink);
-      text-decoration: none; border: 0;
-    }
-    .hero-btn.ghost { background: transparent; color: var(--hero-ink); border: 1px solid var(--chip-line); }
-    .hero-student {
-      position: absolute; bottom: -30px; left: -10px;
-      height: 344px; z-index: 1;
-      filter: drop-shadow(0 18px 24px rgba(0,0,0,.35));
-      pointer-events: none;
-    }
-    .hero-search { margin: 16px 22px 22px auto; max-width: 206px; position: relative; z-index: 3; }
-    .hero-search input {
-      width: 100%; box-sizing: border-box;
-      padding: 12px 13px; border-radius: 14px;
-      background: var(--field); border: 1px solid var(--line);
-      color: var(--ink); font-family: inherit; font-size: 12.5px; font-weight: 600; outline: none;
-    }
-    .hero-search input::placeholder { color: var(--muted); }
+    .wrap { padding: 0 16px 108px; max-width: 720px; margin: 0 auto; }
+
+    .topbar { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; }
+    .topbar .who { flex: 1; text-align: right; }
+    .topbar .who h1 { font-size: 16px; font-weight: 800; margin: 0; }
+    .topbar .who p { font-size: 10.5px; font-weight: 600; color: var(--muted); margin: 2px 0 0; }
+    .tb-btn { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; position: relative; cursor: pointer; }
+    .tb-btn.primary { background: linear-gradient(140deg, var(--violet), var(--blue)); border: 0; }
+    .tb-btn .dot { position: absolute; top: 8px; left: 9px; width: 7px; height: 7px; border-radius: 99px; background: var(--red); }
+
+    .hero { position: relative; margin: 6px 0 18px; border-radius: 24px; padding: 20px 18px 18px; background: var(--hero-bg); box-shadow: var(--hero-shadow); overflow: hidden; }
+    .hero::after { content: ""; position: absolute; inset: -40% -20% auto auto; width: 220px; height: 220px; background: radial-gradient(circle, rgba(118,87,255,.55), transparent 65%); filter: blur(10px); }
+    .hero h2 { position: relative; z-index: 2; font-size: 22px; font-weight: 800; margin: 0 0 6px; letter-spacing: -.4px; }
+    .hero p { position: relative; z-index: 2; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 0 0 12px; max-width: 210px; }
+    .hero-chip { position: relative; z-index: 2; display: inline-block; font-size: 10.5px; font-weight: 800; padding: 6px 11px; border-radius: 999px; background: rgba(9,11,24,.6); border: 1px solid rgba(248,250,255,.14); margin-bottom: 14px; }
+    .hero-chip b { color: var(--gold); }
+    .hero-cta { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; padding: 11px 16px; border-radius: 14px; background: linear-gradient(135deg, var(--violet), var(--blue)); color: #fff; text-decoration: none; box-shadow: 0 14px 26px -16px rgba(118,87,255,.9); }
+    .hero-student { position: absolute; bottom: -8px; left: -6px; height: 200px; z-index: 1; filter: drop-shadow(0 16px 22px rgba(0,0,0,.5)); pointer-events: none; }
+
+    .subjects-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 4px 0 16px; }
+    .subj { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 3px 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+    .subj img { width: 30px; height: 30px; object-fit: contain; }
+    .subj span { font-size: 9px; font-weight: 600; color: var(--muted); }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat { border-radius: 20px; padding: 13px 14px; background: var(--card); border: 1px solid var(--line); }
+    .stat .lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .stat .val { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 10px; }
+    .stat .val b { font-size: 24px; font-weight: 800; }
+    .stat .val small { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .stat .bar { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
+    .stat .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--cyan)); }
+    .stat .foot { font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 7px; }
+    .dots { display: flex; gap: 5px; margin-top: 12px; }
+    .dots i { flex: 1; height: 6px; border-radius: 999px; background: var(--track); }
+    .dots i.on { background: var(--gold); }
+
+    .continue { display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 13px 14px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--ink); margin-bottom: 12px; }
+    .continue .go { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(140deg, var(--violet), var(--blue)); color: #fff; font-size: 16px; flex: none; }
+    .continue .mid { flex: 1; }
+    .continue small { font-size: 9.5px; font-weight: 700; color: var(--muted); }
+    .continue h3 { font-size: 13.5px; font-weight: 800; margin: 3px 0 2px; }
+    .continue p { font-size: 10.5px; font-weight: 600; color: var(--muted); margin: 0; }
+    .ring { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800; flex: none;
+      background: conic-gradient(var(--violet) var(--p, 64%), var(--track) 0); }
+    .ring span { width: 34px; height: 34px; border-radius: 50%; background: var(--card); display: grid; place-items: center; }
+
+    .ask { position: relative; display: flex; align-items: center; gap: 10px; border-radius: 20px; padding: 14px 16px; margin-bottom: 14px;
+      background: linear-gradient(140deg, rgba(118,87,255,.35), rgba(57,123,255,.18) 60%, var(--card)); border: 1px solid var(--line-strong); overflow: hidden; }
+    .ask .txt { flex: 1; }
+    .ask h3 { font-size: 13.5px; font-weight: 800; margin: 0 0 4px; }
+    .ask p { font-size: 10.5px; font-weight: 600; color: var(--muted); margin: 0 0 9px; }
+    .ask a { display: inline-block; font-size: 11px; font-weight: 800; padding: 8px 13px; border-radius: 11px; background: rgba(9,11,24,.55); border: 1px solid rgba(248,250,255,.16); color: var(--ink); text-decoration: none; }
+    .ask img { height: 108px; width: auto; flex: none; }
+
+    .sect { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+    .sect h2 { font-size: 14px; font-weight: 800; margin: 0; }
+    .sect a { font-size: 11px; font-weight: 700; color: var(--cyan); text-decoration: none; }
+
+    .rewards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .reward { border-radius: 18px; padding: 10px 8px 12px; background: var(--card); border: 1px solid var(--line); text-align: center; }
+    .reward img { width: 52px; height: 52px; object-fit: contain; }
+    .reward b { display: block; font-size: 10.5px; font-weight: 800; margin-top: 6px; }
+    .reward span { font-size: 9px; font-weight: 600; color: var(--muted); }
+
+    .info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .info .card { border-radius: 18px; padding: 12px 13px; background: var(--card); border: 1px solid var(--line); }
+    .info h4 { font-size: 10px; font-weight: 700; color: var(--muted); margin: 0 0 6px; }
+    .info b { font-size: 12.5px; font-weight: 800; display: block; }
+    .info p { font-size: 9.5px; font-weight: 600; color: var(--muted); margin: 4px 0 0; }
+    .info .tag { display: inline-block; font-size: 9px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: var(--danger-soft); color: var(--red); margin-top: 6px; }
+
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: flex; justify-content: space-around; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); background: var(--tabbar-bg); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+    .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 700; color: var(--tab-idle); text-decoration: none; }
+    .tab.active { color: var(--ink); }
+    .tab.active .ic { color: var(--violet); }
+    .tab .ic { font-size: 17px; }
+    #supportWidgetBtn { bottom: 96px !important; }
+
+    .search-panel { display: none; padding: 0 16px 10px; }
+    .search-panel input { width: 100%; box-sizing: border-box; padding: 12px 13px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); color: var(--ink); font-family: inherit; font-size: 12.5px; outline: none; }
     #searchResults { margin-top: 8px; max-height: 190px; overflow-y: auto; }
-    #searchResults a, #searchResults div {
-      display: block; padding: 8px 10px; margin-bottom: 6px;
-      background: var(--card); border: 1px solid var(--line); border-radius: 11px;
-      color: var(--ink); text-decoration: none; font-size: 11.5px; font-weight: 700;
-    }
-
-    .continue {
-      margin-top: 14px; border-radius: 20px; padding: 16px 16px 14px;
-      background: var(--hero-bg); color: var(--hero-ink); box-shadow: var(--hero-shadow);
-    }
-    .continue .top { display: flex; align-items: center; justify-content: space-between; }
-    .continue .top small { font-size: 10.5px; font-weight: 700; opacity: .72; }
-    .continue .chip { font-size: 10px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--chip-line); }
-    .continue h3 { font-size: 16px; font-weight: 800; margin: 9px 0 3px; color: var(--hero-ink); }
-    .continue p { font-size: 11px; font-weight: 600; opacity: .75; margin: 0; }
-    .bar { height: 6px; border-radius: 999px; background: var(--hero-track); margin: 12px 0 0; overflow: hidden; }
-    .bar > i { display: block; height: 100%; border-radius: 999px; background: var(--hero-fill); width: 0; }
-    .continue .foot { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; }
-    .continue .foot span { font-size: 10.5px; font-weight: 700; opacity: .7; }
-
-    .sect { margin: 22px 0 11px; display: flex; align-items: center; justify-content: space-between; }
-    .sect h2 { font-size: 15.5px; font-weight: 800; margin: 0; color: var(--ink); }
-    .sect a { font-size: 11.5px; font-weight: 700; color: var(--accent-ink); text-decoration: none; }
-
-    .quick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 6px 0 4px; }
-    .quick a {
-      display: flex; flex-direction: column; align-items: center; gap: 5px;
-      padding: 8px 4px 7px; border-radius: 16px;
-      background: var(--card); border: 1px solid var(--line);
-      text-decoration: none;
-    }
-    .quick img { width: 34px; height: 34px; object-fit: contain; }
-    .quick span { font-size: 9.5px; font-weight: 400; color: var(--muted); text-align: center; line-height: 1.15; }
-
-    .subjects { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
-    .subject-tile {
-      border-radius: 17px; padding: 12px 13px 11px;
-      background: var(--card); border: 1px solid var(--line);
-      text-decoration: none; color: var(--ink); display: block;
-    }
-    .subject-tile .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--soft); display: grid; place-items: center; margin-bottom: 9px; }
-    .subject-tile .ic img { width: 26px; height: 26px; object-fit: contain; }
-    .subject-tile h4 { font-size: 13.5px; font-weight: 800; margin: 0; }
-    .subject-tile .meta { font-size: 10.5px; font-weight: 600; color: var(--muted); margin-top: 2px; }
-    .subject-tile .row { display: flex; justify-content: space-between; margin-top: 9px; font-size: 10px; font-weight: 700; color: var(--muted); }
-    .mini-bar { height: 4px; border-radius: 999px; background: var(--track); margin-top: 10px; overflow: hidden; }
-    .mini-bar > i { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
-
-    .rewards {
-      display: flex; align-items: center; gap: 12px;
-      border-radius: 18px; padding: 12px 14px;
-      background: var(--card); border: 1px solid var(--line);
-      margin-top: 16px; text-decoration: none; color: var(--ink);
-    }
-    .rewards img { width: 62px; height: 62px; object-fit: contain; }
-    .rewards h4 { font-size: 13px; font-weight: 700; margin: 0; }
-    .rewards p { font-size: 11px; font-weight: 600; color: var(--muted); margin: 3px 0 0; }
-    .rewards .go { margin-inline-start: auto; color: var(--accent-ink); font-size: 16px; }
-
-    .support-strip {
-      margin: 16px 0 26px; border-radius: 15px;
-      border: 1px dashed var(--line-dash); padding: 11px 12px;
-      display: flex; align-items: center; gap: 10px;
-      background: transparent; color: var(--ink);
-    }
-    .support-strip .ic { width: 32px; height: 32px; border-radius: 10px; background: var(--soft); display: grid; place-items: center; }
-    .support-strip h4 { font-size: 11.5px; font-weight: 800; margin: 0; }
-    .support-strip p { font-size: 10px; font-weight: 600; color: var(--muted); margin: 1px 0 0; }
-
-    .main-footer { background: var(--card); border-top: 1px solid var(--line); padding: 24px 18px; color: var(--ink); }
-    .main-footer h3, .main-footer h4 { color: var(--ink); font-size: 13px; font-weight: 800; margin: 0 0 8px; }
-    .main-footer p { font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 0; line-height: 1.7; }
-    .main-footer ul { list-style: none; padding: 0; margin: 0; }
-    .main-footer ul a { font-size: 11.5px; font-weight: 700; color: var(--muted); text-decoration: none; }
-    .footer-bottom { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; text-align: center; }
-    .footer-bottom p { font-size: 10.5px; }
-    @media (min-width: 720px) {
-      .wrap, .main-footer .footer-container { max-width: 720px; margin: 0 auto; }
-      .hero-student { height: 380px; }
-    }
+    #searchResults a, #searchResults div { display: block; padding: 8px 10px; margin-bottom: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 11px; color: var(--ink); text-decoration: none; font-size: 11.5px; font-weight: 700; }
   </style>
 </head>
 <body>
 
-<header class="fixed-header">
-  <div class="navbar">
-    <h2 class="logo">دكتور مستقبلي 🩺</h2>
-    <div class="nav-actions">
-      <button class="icon-btn" type="button" data-action="toggle-search" title="بحث">🔍</button>
-      <button class="icon-btn" id="themeToggle" title="تغيير المظهر">🌙</button>
-      <button class="icon-btn" id="menuBtn" title="القائمة">☰</button>
-      <a href="profile.html" class="icon-btn" id="profileLink" title="الملف الشخصي">👤</a>
-    </div>
+<header class="topbar">
+  <button class="tb-btn primary" type="button" data-action="toggle-search" title="بحث" aria-label="بحث">🔍</button>
+  <button class="tb-btn" id="menuBtn" type="button" title="القائمة" aria-label="القائمة">☰<span class="dot"></span></button>
+  <div class="who">
+    <h1>دكتور مستقبلي 🩺</h1>
+    <p>أولى ثانوي · <span id="branchInfoText">عام</span></p>
   </div>
-  <nav class="dropdown-menu" id="navLinks">
-    <a href="index.html">الرئيسية</a>
-    <a href="notes.html">📚 المذكرات</a>
-    <a href="exams.html">📝 الامتحانات</a>
-    <a href="leaderboard.html">🏆 الصدارة</a>
-    <a href="study.html">⏱️ ابدأ مذاكرة</a>
-    <a href="chat.html">🤖 الشات بوت AI</a>
-    <a href="profile.html">الملف الشخصي</a>
-  </nav>
 </header>
+
+<div class="search-panel" id="searchBox">
+  <input type="text" id="searchInput" placeholder="🔍 ابحث عن مذكرة أو درس…" autocomplete="off" />
+  <div id="searchResults"></div>
+</div>
+
+<nav class="dropdown-menu" id="navLinks" style="display:none">
+  <a href="index.html">الرئيسية</a>
+  <a href="notes.html">📚 المذكرات</a>
+  <a href="exams.html">📝 الامتحانات</a>
+  <a href="leaderboard.html">🏆 الصدارة</a>
+  <a href="study.html">⏱️ ابدأ مذاكرة</a>
+  <a href="chat.html">🤖 الشات بوت AI</a>
+  <a href="profile.html">الملف الشخصي</a>
+</nav>
 
 <main class="wrap">
 
   <section class="hero">
-    <div class="hero-txt">
-      <span class="hero-chip">دكتور مستقبلي · أولى ثانوي</span>
-      <h1>مرحباً بك في منصة دكتور مستقبلي 👋</h1>
-      <p>مذكرات ملخصة، امتحانات بنظام جديد، ومعلم ذكي يجاوب من مذكرات المنصة نفسها.</p>
-      <div class="hero-actions">
-        <a href="signup.html" class="hero-btn">ابدأ الآن مجاناً</a>
-        <a href="exams.html" class="hero-btn ghost">جرّب امتحان</a>
-      </div>
-    </div>
-    <img class="hero-student" src="student-hero.png" alt="طالب دكتور مستقبلي" />
-
-    <div class="hero-search" id="searchBox">
-      <input type="text" id="searchInput" placeholder="🔍 ابحث عن مذكرة أو درس…" autocomplete="off" />
-      <div id="searchResults"></div>
-    </div>
+    <h2>أهلاً بيك يا <span id="heroName">عمر</span></h2>
+    <p>كمّل من اللي وقفت عنده امبارح؟</p>
+    <div class="hero-chip"><b id="heroDays">١٠</b> يوم على امتحانات الترم</div>
+    <div><a class="hero-cta" href="study.html">كمّل مذاكرة ‹</a></div>
+    <img class="hero-student" src="student-hero.png" alt="" />
   </section>
 
-  <section class="continue" id="continueCard">
-    <div class="top">
-      <small>كمّل من حيث وقفت</small>
-      <span class="chip">امتحانات أولى ثانوي</span>
-    </div>
-    <h3>كمّل امتحاناتك واجمع نقاطك</h3>
-    <p>امتحانات قصيرة بتصحيح فوري وسبب الإجابة من الكتاب.</p>
-    <div class="bar"><i id="continueBar"></i></div>
-    <div class="foot">
-      <a href="exams.html" class="hero-btn">كمّل الامتحان</a>
-      <span id="continueMeta">لسه مابدأتش</span>
-    </div>
-  </section>
-
-  <div class="sect"><h2>ابدأ بسرعة</h2></div>
-  <div class="quick">
-    <a href="notes.html"><img src="ic-books.png" alt="" /><span>المذكرات</span></a>
-    <a href="exams.html"><img src="ic-check.png" alt="" /><span>الامتحانات</span></a>
-    <a href="chat.html"><img src="ic-bulb.png" alt="" /><span>المعلم الذكي</span></a>
-    <a href="leaderboard.html"><img src="ic-trophy.png" alt="" /><span>الصدارة</span></a>
-    <a href="study.html"><img src="ic-hourglass.png" alt="" /><span>مذاكرة</span></a>
-    <a href="profile.html"><img src="ic-target.png" alt="" /><span>ملفي</span></a>
+  <div class="subjects-row">
+    <a class="subj" href="exams.html"><img src="ic-book.png" alt="" /><span>عربي</span></a>
+    <a class="subj" href="exams.html"><img src="ic-globe.png" alt="" /><span>إنجليزي</span></a>
+    <a class="subj" href="exams.html"><img src="ic-chart.png" alt="" /><span>رياضة</span></a>
+    <a class="subj" href="exams.html"><img src="ic-lab.png" alt="" /><span>علوم</span></a>
+    <a class="subj" href="exams.html"><img src="ic-scroll.png" alt="" /><span>تاريخ</span></a>
+    <a class="subj" href="exams.html"><img src="ic-bulb.png" alt="" /><span>فلسفة</span></a>
   </div>
 
-  <div class="sect">
-    <h2>موادك</h2>
-    <a href="exams.html">كل المواد</a>
-  </div>
-  <div class="subjects">
-    <a class="subject-tile" href="exams.html">
-      <div class="ic"><img src="ic-lab.png" alt="" /></div>
-      <h4>العلوم المتكاملة</h4>
-      <div class="meta">مذكرات + امتحانات</div>
-      <div class="row"><span>٦ امتحانات</span><span>مفتوح</span></div>
-    </a>
-    <a class="subject-tile" href="notes.html">
-      <div class="ic"><img src="ic-book.png" alt="" /></div>
-      <h4>العربي</h4>
-      <div class="meta">نحو وبلاغة</div>
-      <div class="row"><span>٤ مذكرات</span><span>مفتوح</span></div>
-    </a>
-    <a class="subject-tile" href="exams.html">
-      <div class="ic"><img src="ic-chart.png" alt="" /></div>
-      <h4>الرياضيات</h4>
-      <div class="meta">قريباً</div>
-      <div class="row"><span>لسه</span><span>قريباً</span></div>
-    </a>
-    <a class="subject-tile" href="exams.html">
-      <div class="ic"><img src="ic-globe.png" alt="" /></div>
-      <h4>الإنجليزي</h4>
-      <div class="meta">قريباً</div>
-      <div class="row"><span>لسه</span><span>قريباً</span></div>
-    </a>
-    <a class="subject-tile" href="exams.html">
-      <div class="ic"><img src="ic-scroll.png" alt="" /></div>
-      <h4>التاريخ</h4>
-      <div class="meta">قريباً</div>
-      <div class="row"><span>لسه</span><span>قريباً</span></div>
-    </a>
-    <a class="subject-tile" href="exams.html">
-      <div class="ic"><img src="ic-bulb.png" alt="" /></div>
-      <h4>الفلسفة</h4>
-      <div class="meta">قريباً</div>
-      <div class="row"><span>لسه</span><span>قريباً</span></div>
-    </a>
+  <div class="stats">
+    <div class="stat">
+      <div class="lbl">نقاطك</div>
+      <div class="val"><b id="xpValue">٢٤٥٠</b><small>XP</small></div>
+      <div class="bar"><i id="xpBar" style="width:70%"></i></div>
+      <div class="foot" id="xpFoot">فاضل ٥٥٠ للنقلة الجاية</div>
+    </div>
+    <div class="stat">
+      <div class="lbl">سلسلة المذاكرة</div>
+      <div class="val"><b id="streakValue">١٢</b><small>يوم ورا بعض</small></div>
+      <div class="dots" id="streakDots"></div>
+    </div>
   </div>
 
-  <a class="rewards" href="leaderboard.html">
-    <img src="reward-gold.png" alt="كأس" />
-    <div>
-      <h4>جوائزك في انتظارك</h4>
-      <p>اجمع النقاط واطلع أول الصدارة واربح شهادة تقدير.</p>
-    </div>
+  <a class="continue" href="exams.html">
     <span class="go">‹</span>
+    <div class="mid">
+      <small>العلوم المتكاملة · الوحدة الأولى</small>
+      <h3>الغلاف الجوي · الدرس ٣</h3>
+      <p id="continueMeta">كمّل من السؤال ٧ — فاضل ٤ أسئلة</p>
+    </div>
+    <div class="ring" style="--p:64%"><span id="continuePct">٦٤٪</span></div>
   </a>
 
-  <div class="support-strip">
-    <div class="ic">💬</div>
-    <div>
-      <h4>حاجة مش واضحة؟</h4>
-      <p>ابعت لنا من زرار «كلّم الدعم» اللي تحت.</p>
+  <section class="ask">
+    <div class="txt">
+      <h3>مش فاهم حاجة؟ اسأل المعلم</h3>
+      <p>بيفهم المنهج وبيجاوبك بالمصدر — في أي وقت.</p>
+      <a href="chat.html">اسأل سؤالك</a>
+    </div>
+    <img src="mascot-wave.png" alt="" />
+  </section>
+
+  <div class="sect"><h2>جوائزك</h2><a href="leaderboard.html">كل الجوائز</a></div>
+  <div class="rewards">
+    <div class="reward"><img src="reward-cert.png" alt="" /><b>شهادة الوحدة</b><span>اتقفلت ✓</span></div>
+    <div class="reward"><img src="reward-gem.png" alt="" /><b>٢٠ سؤال</b><span>من غير غلطة</span></div>
+    <div class="reward"><img src="reward-gold.png" alt="" /><b>كأس الأسبوع</b><span>أول المركز</span></div>
+  </div>
+
+  <div class="info">
+    <div class="card">
+      <h4>ترتيبك الأسبوعي</h4>
+      <b>المركز ٣ من ٢٤ طالب</b>
+      <p>طلعت مركزين الأسبوع ده · فاضل ٢ للأول</p>
+    </div>
+    <div class="card">
+      <h4>أقرب امتحان</h4>
+      <b>العلوم المتكاملة</b>
+      <p>الوحدة الأولى · ٤٠ سؤال</p>
+      <span class="tag" id="examTag">٩ يناير · فاضل ١٠ يوم</span>
     </div>
   </div>
 
-  <div style="margin: 4px 0 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-    <span id="branchInfoBox" style="font-size:11px; font-weight:700; color:var(--muted)">النظام الحالي: <strong id="branchInfoText">عام</strong></span>
+  <div style="display:flex; align-items:center; gap:10px; justify-content:center; margin: 6px 0 4px;">
+    <span style="font-size:11px; font-weight:700; color:var(--muted)">النظام:</span>
     <select id="homeBranchSelect" style="padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-family: inherit; font-size: 11.5px;">
       <option value="عام">عام</option>
       <option value="أزهر">أزهر</option>
     </select>
   </div>
 </main>
+
+<nav class="tabbar">
+  <a class="tab active" href="index.html"><span class="ic">🏠</span>الرئيسية</a>
+  <a class="tab" href="notes.html"><span class="ic">📚</span>المواد</a>
+  <a class="tab" href="exams.html"><span class="ic">📝</span>الامتحانات</a>
+  <a class="tab" href="chat.html"><span class="ic">🤖</span>الشات</a>
+  <a class="tab" href="profile.html"><span class="ic">👤</span>حسابي</a>
+</nav>
 
 <div id="winBanner" class="win-banner" style="display: none;">
   <div class="win-content">
@@ -280,45 +218,42 @@
   </div>
 </div>
 
-<footer class="main-footer" id="contact">
-  <div class="footer-container">
-    <div class="footer-info">
-      <h3>دكتور مستقبلي 🩺</h3>
-      <p>هدفنا مساعدة كل طالب ثانوية عامة للوصول لحلمه بأحدث الأساليب والتقنيات الذكية.</p>
-    </div>
-    <div class="footer-links" style="margin-top:16px">
-      <h4>روابط سريعة</h4>
-      <ul>
-        <li><a href="index.html">الرئيسية</a></li>
-        <li><a href="notes.html">المذكرات</a></li>
-        <li><a href="exams.html">الامتحانات</a></li>
-        <li><a href="chat.html">الشات بوت AI</a></li>
-        <li><a href="leaderboard.html">لوحة الصدارة</a></li>
-      </ul>
-    </div>
-    <div class="footer-bottom">
-      <p>جميع الحقوق محفوظة © ٢٠٢٦ لمنصة <strong>دكتور مستقبلي</strong> 🩺</p>
-    </div>
-  </div>
-</footer>
-
 <script src="script.js"></script>
 <script>
   (function () {
-    var token = localStorage.getItem("studentAuthToken") || "guest";
-    var completed = [];
-    try {
-      completed = JSON.parse(localStorage.getItem("completedExams_" + token.slice(-16))) || [];
-    } catch (e) {
-      completed = [];
+    var ar = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+    function toAr(n) {
+      return String(n).replace(/[0-9]/g, function (d) { return ar[Number(d)]; });
     }
-    var total = 6;
-    var done = Math.min(completed.length, total);
-    var bar = document.getElementById("continueBar");
-    var meta = document.getElementById("continueMeta");
-    if (bar) bar.style.width = Math.round((done / total) * 100) + "%";
-    if (meta) {
-      meta.textContent = done === 0 ? "لسه مابدأتش" : "خلصت " + done + " من " + total;
+    var name = localStorage.getItem("userName") || "";
+    var first = name.trim().split(" ")[0];
+    if (first) document.getElementById("heroName").textContent = first;
+
+    var pts = Number(localStorage.getItem("userPoints") || 0);
+    if (pts > 0) {
+      document.getElementById("xpValue").textContent = toAr(pts);
+      var next = pts < 500 ? 500 : pts < 1000 ? 1000 : pts < 2000 ? 2000 : 3000;
+      var pct = Math.min(100, Math.round((pts / next) * 100));
+      document.getElementById("xpBar").style.width = pct + "%";
+      document.getElementById("xpFoot").textContent = "فاضل " + toAr(Math.max(0, next - pts)) + " للنقلة الجاية";
+    }
+
+    var dots = document.getElementById("streakDots");
+    for (var i = 0; i < 7; i++) {
+      var d = document.createElement("i");
+      if (i < 4) d.className = "on";
+      dots.appendChild(d);
+    }
+
+    var token = localStorage.getItem("studentAuthToken") || "guest";
+    var done = 0;
+    try { done = (JSON.parse(localStorage.getItem("completedExams_" + token.slice(-16))) || []).length; } catch (e) { done = 0; }
+    if (done > 0) {
+      document.getElementById("continueMeta").textContent = "خلصت " + toAr(done) + " امتحانات — كمّل اللي بعده";
+      var p = Math.min(100, Math.round((done / 6) * 100));
+      var ring = document.querySelector(".ring");
+      ring.style.setProperty("--p", p + "%");
+      document.getElementById("continuePct").textContent = toAr(p) + "٪";
     }
   })();
 </script>
