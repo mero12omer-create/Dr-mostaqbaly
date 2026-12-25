@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>المعلم الذكي - دكتور مستقبلي 🩺</title>
+    <meta name="description" content="اسأل المعلم الذكي في منصة دكتور مستقبلي وهيوضحلك الدرس من مذكرات المنصة نفسها." />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Cairo", system-ui, -apple-system, sans-serif;
+        min-height: 100vh;
+      }
+      .chat-appbar {
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 10px 16px 8px;
+        background: var(--tabbar-bg);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--line);
+      }
+      .chat-mark {
+        width: 34px; height: 34px;
+        border-radius: 12px;
+        display: grid; place-items: center;
+        font-size: 17px;
+        background: linear-gradient(160deg, var(--brand-a), var(--brand-b));
+        box-shadow: var(--brand-shadow);
+        flex: none;
+      }
+      .chat-appbar h1 { font-size: 15.5px; font-weight: 800; margin: 0; letter-spacing: -0.2px; }
+      .chat-appbar .spacer { flex: 1; }
+      .chat-appbar a {
+        width: 34px; height: 34px;
+        border-radius: 12px;
+        display: grid; place-items: center;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        text-decoration: none;
+        font-size: 15px;
+      }
+
+      .chat-scroll {
+        padding: 66px 14px 210px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .bot-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 12px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 16px;
+      }
+      .bot-head img { width: 42px; height: 42px; object-fit: contain; flex: none; }
+      .bot-head h2 { margin: 0; font-size: 13.5px; font-weight: 800; }
+      .bot-head p { margin: 2px 0 0; font-size: 10.5px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+      .dot {
+        width: 6px; height: 6px; border-radius: 999px;
+        background: var(--ok);
+        box-shadow: 0 0 0 3px var(--ok-soft);
+      }
+
+      .message {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+        max-width: 100%;
+      }
+      .message .bubble { max-width: 84%; }
+      .bot-msg {
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        gap: 6px 8px;
+        align-items: start;
+      }
+      .bot-msg::before {
+        content: "";
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 30px; height: 30px;
+        background: url("mascot-explain.png") center/contain no-repeat;
+        border-radius: 10px;
+      }
+      .bot-msg .msg-body { grid-column: 2; grid-row: 1; }
+      .bot-msg .chat-sources {
+        grid-column: 2;
+        grid-row: 2;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(28,43,69,.6);
+        font-size: 10.5px;
+        font-weight: 600;
+        line-height: 1.6;
+      }
+      .bot-msg .msg-time { grid-column: 2; grid-row: 3; text-align: right; }
+      .user-msg { justify-content: flex-end; }
+      .message p, .message .msg-body {
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 16px;
+        font-size: 12.5px;
+        line-height: 1.65;
+        font-weight: 400;
+      }
+      .bot-msg p, .bot-msg .msg-body {
+        background: var(--field);
+        border: 1px solid var(--line-strong);
+        border-end-start-radius: 6px;
+        color: var(--ink);
+      }
+      .user-msg p {
+        background: var(--primary);
+        color: var(--on-primary);
+        font-weight: 700;
+        border-end-end-radius: 6px;
+      }
+      .msg-body strong { color: var(--accent-ink); font-weight: 800; }
+      .msg-body code { font-size: 11.5px; }
+      .msg-time {
+        display: block;
+        margin-top: 5px;
+        font-size: 9.5px;
+        font-weight: 600;
+        color: var(--muted);
+        padding: 0 4px;
+      }
+      .bot-msg .msg-time { text-align: right; }
+      .loading-msg {
+        font-size: 12px;
+        color: var(--muted);
+        padding: 8px 12px;
+        border: 1px dashed var(--line-dash);
+        border-radius: 14px;
+      }
+      .chat-sources a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+      .starters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+      .starter {
+        text-align: right;
+        padding: 10px 11px;
+        border-radius: 13px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1.5;
+        cursor: pointer;
+      }
+      .starter:hover { border-color: var(--soft-line); background: var(--soft); }
+      .starters-title {
+        font-size: 10.5px;
+        font-weight: 800;
+        color: var(--muted);
+        margin: 6px 2px 0;
+      }
+
+      .composer {
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        z-index: 901;
+        padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
+        background: var(--tabbar-bg);
+        backdrop-filter: blur(14px);
+        border-top: 1px solid var(--line);
+      }
+      .chat-input-area { display: flex; gap: 9px; align-items: center; }
+      .chat-input-area input {
+        flex: 1;
+        padding: 13px 15px;
+        border-radius: 14px;
+        border: 1px solid var(--line-strong);
+        background: var(--field);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        outline: none;
+      }
+      .chat-input-area input::placeholder { color: var(--muted); font-weight: 600; }
+      .chat-input-area input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--soft); }
+      .send-btn {
+        flex: none;
+        padding: 13px 18px;
+        border: 0;
+        border-radius: 14px;
+        background: linear-gradient(160deg, var(--brand-a), var(--brand-b));
+        color: var(--brand-ink);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: var(--brand-shadow);
+      }
+      .send-btn:disabled { opacity: .6; }
+      #supportInlineLink { margin: 8px 0 0 !important; }
+
+      @media (min-width: 720px) {
+        .chat-scroll, .composer { max-width: 720px; margin: 0 auto; }
+        .composer { left: 50%; transform: translateX(-50%); width: 100%; border-radius: 18px 18px 0 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="statusBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#F09186; color:#0F1A2E; padding:14px; font-size:14px; text-align:center; direction:rtl; word-break:break-word;"></div>
+
+    <header class="chat-appbar">
+      <div class="chat-mark">🩺</div>
+      <h1>دكتور مستقبلي</h1>
+      <div class="spacer"></div>
+      <a href="index.html" title="الرئيسية" aria-label="الرئيسية">🏠</a>
+      <a href="profile.html" title="الملف الشخصي" aria-label="الملف الشخصي">👤</a>
+    </header>
+
+    <main class="chat-scroll">
+      <section class="bot-head">
+        <img src="mascot-wave.png" alt="المعلم الذكي" />
+        <div>
+          <h2>المعلم الذكي</h2>
+          <p><span class="dot"></span><span id="chatStatus" role="status" aria-live="polite">جاهز للأسئلة — بيجاوب من مذكرات المنصة</span></p>
+        </div>
+      </section>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="message bot-msg">
+          <div>
+            <div class="msg-body">
+              أهلاً يا بطل 👋 أنا المعلم الذكي بتاعك. اسألني عن أي درس في موادك، وأنا هجاوبك من مذكرات المنصة نفسها وأقولك اسم المذكرة اللي استخدمتها.
+            </div>
+            <span class="msg-time">الآن</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="chatStarters">
+        <p class="starters-title">جرّب تسألني كده:</p>
+        <div class="starters" id="chatQuickActions">
+          <button class="starter" type="button" data-qa="اشرحلي اسم الفاعل">اشرحلي اسم الفاعل</button>
+          <button class="starter" type="button" data-qa="ايه الفرق بين اسم المفعول وصيغة المبالغة">الفرق بين اسم المفعول وصيغة المبالغة</button>
+          <button class="starter" type="button" data-qa="اشرح الغلاف الجوي">اشرح الغلاف الجوي</button>
+          <button class="starter" type="button" data-qa="لخصلي درس الإعمال">لخصلي درس الإعمال</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="composer">
+      <form class="chat-input-area" id="chatForm">
+        <input type="text" id="userInput" placeholder="اكتب سؤالك هنا…" required autocomplete="off" />
+        <button type="submit" class="send-btn">إرسال</button>
+      </form>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        var starters = document.getElementById("chatStarters");
+        var form = document.getElementById("chatForm");
+        var input = document.getElementById("userInput");
+
+        function hideStarters() {
+          if (starters) starters.style.display = "none";
+        }
+
+        document.querySelectorAll(".starter[data-qa]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            hideStarters();
+            if (typeof quickAction === "function") {
+              quickAction(btn.getAttribute("data-qa"));
+            } else if (input && form) {
+              input.value = btn.getAttribute("data-qa");
+              form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit", { cancelable: true }));
+            }
+          });
+        });
+
+        if (form) form.addEventListener("submit", hideStarters);
+      });
+    </script>
+  </body>
+</html>
