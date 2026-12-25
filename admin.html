@@ -150,11 +150,17 @@
       }
       .tabs {
         display: flex;
+        flex-wrap: nowrap;
         gap: 10px;
         margin-bottom: 20px;
         border-bottom: 2px solid var(--border);
         padding-bottom: 10px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
       }
+      .tabs::-webkit-scrollbar { display: none; }
       .tab-btn {
         padding: 10px 20px;
         border-radius: 10px;
@@ -163,6 +169,10 @@
         background: var(--bg);
         color: var(--text);
         font-weight: bold;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        min-height: 44px;
+        scroll-snap-align: start;
       }
       .tab-btn.active {
         background: var(--primary);
@@ -1989,13 +1999,18 @@ button[type="submit"] {
   (function () {
     function hideBubble() {
       var b = document.getElementById('supportWidgetBtn');
-      if (b && b.style.display !== 'none') { b.style.setProperty('display', 'none', 'important'); }
+      if (b && b.parentNode) { b.parentNode.removeChild(b); }
+      var f = document.querySelector('.support-fab, #supportWidget, .support-widget-btn');
+      if (f && f.parentNode) { f.parentNode.removeChild(f); }
     }
     hideBubble();
     document.addEventListener('DOMContentLoaded', hideBubble);
     window.addEventListener('load', hideBubble);
-    setTimeout(hideBubble, 800);
-    setTimeout(hideBubble, 2000);
+    var bubbleTries = 0;
+    var bubbleTimer = setInterval(function () {
+      hideBubble();
+      if (++bubbleTries > 20) { clearInterval(bubbleTimer); }
+    }, 500);
   })();
   </script>
 </body>
