@@ -458,7 +458,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const loading = document.createElement("div");
       loading.className = "message bot-msg loading-msg";
       loading.id = "loadingMsg";
-      loading.textContent = "دكتور AI بيفكر... 🤔";
+      loading.innerHTML = '<span class="typing-dots" role="status" aria-label="دكتور AI بيكتب"><i></i><i></i><i></i></span>';
       msgList.appendChild(loading);
       msgList.scrollTop = msgList.scrollHeight;
       let botReply = "";
@@ -592,18 +592,18 @@ function renderChatSources(sources) {
       .replace(/</g, "&" + "lt;")
       .replace(/>/g, "&" + "gt;");
     const safeHref = /^(https?:|notes\.html|exams\.html)/.test(href) ? href.replace(/"/g, "%22") : "";
-    const label = (item.type === "exam" ? "امتحان: " : "مذكرة: ") + safeTitle;
+    const icon = item.type === "exam" ? "📝" : "📚";
     items.push(
       safeHref
-        ? '<a href="' + safeHref + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">' + label + "</a>"
-        : label,
+        ? '<a class="source-chip" href="' + safeHref + '" target="_blank" rel="noopener"><span class="source-chip-ic">' + icon + '</span><span class="source-chip-tx">' + safeTitle + "</span></a>"
+        : '<span class="source-chip source-chip-static"><span class="source-chip-ic">' + icon + '</span><span class="source-chip-tx">' + safeTitle + "</span></span>",
     );
   });
   if (!items.length) return "";
   return (
-    '<div class="chat-sources" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(100,116,139,.35);font-size:12.5px;font-weight:700;opacity:.9">📚 من المنصة: ' +
-    items.join(" · ") +
-    "</div>"
+    '<div class="chat-sources"><span class="chat-sources-label">📚 من المنصة</span><div class="source-chips">' +
+    items.join("") +
+    "</div></div>"
   );
 }
 
@@ -1132,9 +1132,9 @@ async function loadLeaderboard() {
 
     var st = document.createElement("style");
     st.textContent =
-      ".msg-action{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;" +
+      ".msg-action{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;white-space:nowrap;font-size:12.5px;" +
       "border:1px solid var(--line-2,rgba(255,255,255,.14));background:var(--card,#171C35);color:var(--ink,#F8FAFF);" +
-      "font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none}" +
+      "font-family:inherit;font-weight:800;cursor:pointer;text-decoration:none}" +
       ".msg-action:active{transform:scale(.97)}" +
       ".saved-overlay{position:fixed;inset:0;z-index:9999;background:rgba(9,11,24,.86);display:flex;align-items:flex-end}" +
       ".saved-panel{width:100%;max-height:82vh;overflow:auto;background:var(--card,#171C35);border-top-left-radius:22px;" +
