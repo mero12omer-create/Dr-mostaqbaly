@@ -196,6 +196,14 @@
       .page-tab.active { background: var(--card-2) !important; color: var(--ink) !important; border: 1px solid var(--line-2) !important; }
       .content-filter-panel, .filter-select-row { background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 18px !important; }
       .filter-caption, .section-title { color: var(--ink) !important; }
+      .guest-notice {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        margin: 0 0 12px; padding: 11px 13px;
+        border-radius: 16px; border: 1px solid var(--pur-line, rgba(167,139,255,.38));
+        background: var(--pur-soft, rgba(118,87,255,.16));
+        font-size: 12px; font-weight: 700; color: var(--ink, #F8FAFF);
+      }
+      .guest-notice a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
       .content-select { background: var(--field) !important; color: var(--ink) !important; border: 1px solid var(--line-2) !important; border-radius: 12px !important; font-family: inherit; font-size: 11.5px !important; }
       .cards-grid-4 { display: grid; grid-template-columns: 1fr; gap: 10px; }
       .pdf-card { background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 18px !important; padding: 12px 13px !important; box-shadow: var(--shadow); }
@@ -446,6 +454,12 @@ button[type="submit"] {
     <main class="container" style="margin-top: 8px; padding: 12px 16px 120px">
       <h2 class="section-title">📚 بنك المذكرات والتقييمات</h2>
 
+      <div id="guestNotice" class="guest-notice" style="display:none">
+        <span>👋 بتشوف المذكرات كزائر</span>
+        <a href="login.html?next=notes.html&reason=save">سجّل دخولك</a>
+        <span>عشان تفتح المذكرات وتحفظ تقدمك</span>
+      </div>
+
       <!-- ===== التوكيمات ===== -->
       <div class="page-tabs" id="pageTabs">
         <button class="page-tab active" data-tab="notes">📚 المذكرات</button>
@@ -633,14 +647,24 @@ button[type="submit"] {
       }
 
       async function renderNotes() {
+        const token = localStorage.getItem("studentAuthToken");
+        const notice = document.getElementById("guestNotice");
+        if (notice) notice.style.display = token ? "none" : "flex";
         try {
-          const token = localStorage.getItem("studentAuthToken");
-          if (!token) { window.location.href = "login.html?next=notes.html&reason=memos"; return; }
-          const res = await fetch(`/api/notes?branch=${encodeURIComponent(currentBranch)}`, { headers: { "x-student-token": token } });
-          if (res.status === 401) { window.location.href = "login.html?next=notes.html&reason=memos"; return; }
-          if (!res.ok) throw Error("تعذر جلب المذكرات");
-          const data = await res.json();
-          if (data.success) serverNotes = data.notes || [];
+          if (!token) {
+            const publicRes = await fetch(`/api/notes/public?branch=${encodeURIComponent(currentBranch)}`);
+            if (publicRes.ok) {
+              const publicData = await publicRes.json();
+              if (publicData.success) serverNotes = publicData.notes || [];
+            }
+          } else {
+            const res = await fetch(`/api/notes?branch=${encodeURIComponent(currentBranch)}`, { headers: { "x-student-token": token } });
+            if (res.status === 401) { localStorage.removeItem("studentAuthToken"); }
+            else if (res.ok) {
+              const data = await res.json();
+              if (data.success) serverNotes = data.notes || [];
+            }
+          }
         } catch (error) {
           console.warn("تعذر جلب المذكرات من السيرفر:", error);
         }
@@ -663,6 +687,7 @@ button[type="submit"] {
           return;
         }
 
+        const isGuest = !localStorage.getItem("studentAuthToken");
         filtered.forEach((note) => {
           const fileUrl = note.fileUrl || note.file_url || "";
           const subjectName = note.subjectName || note.subject_name || SubjectCatalog.getSubjectLabel(note.subjectKey, currentBranch, "مادة");
@@ -679,11 +704,19 @@ button[type="submit"] {
               </div>
             </div>
             <div class="pdf-actions">
-              <button class="btn-action btn-read" data-url="${escapeHtml(fileUrl)}">فتح المذكرة 👁️</button>
-              <button class="btn-action btn-download" data-url="${escapeHtml(fileUrl)}">عرض / تحميل من Drive 📥</button>
+              ${isGuest
+                ? `<button class="btn-action btn-read">افتح المذكرة 🔒</button>
+                   <button class="btn-action btn-download">سجّل دخولك عشان تحمّلها</button>`
+                : `<button class="btn-action btn-read" data-url="${escapeHtml(fileUrl)}">فتح المذكرة 👁️</button>
+                   <button class="btn-action btn-download" data-url="${escapeHtml(fileUrl)}">عرض / تحميل من Drive 📥</button>`}
             </div>`;
-          card.querySelector(".btn-read").addEventListener("click", () => openPdf(fileUrl));
-          card.querySelector(".btn-download").addEventListener("click", () => downloadPdf(fileUrl));
+          if (isGuest) {
+            card.querySelector(".btn-read").addEventListener("click", goToLoginForNotes);
+            card.querySelector(".btn-download").addEventListener("click", goToLoginForNotes);
+          } else {
+            card.querySelector(".btn-read").addEventListener("click", () => openPdf(fileUrl));
+            card.querySelector(".btn-download").addEventListener("click", () => downloadPdf(fileUrl));
+          }
           grid.appendChild(card);
         });
       }
@@ -712,6 +745,9 @@ button[type="submit"] {
         renderNotes();
       }
 
+      function goToLoginForNotes() {
+        window.location.href = "login.html?next=notes.html&reason=save";
+      }
       function openPdf(url) {
         if (!url) return showBanner("رابط المذكرة غير صالح!");
         window.open(url, "_blank", "noopener,noreferrer");
@@ -752,11 +788,11 @@ button[type="submit"] {
       }
 
       async function loadAssessments() {
+        const token = localStorage.getItem("studentAuthToken");
+        if (!token) { assessmentsLoaded = true; return; }
         try {
-          const token = localStorage.getItem("studentAuthToken");
-          if (!token) { window.location.href = "login.html?next=notes.html&reason=memos"; return; }
           const res = await fetch("/api/assessments", { headers: { "x-student-token": token } });
-          if (res.status === 401) { window.location.href = "login.html?next=notes.html&reason=memos"; return; }
+          if (res.status === 401) { localStorage.removeItem("studentAuthToken"); assessmentsLoaded = true; return; }
           if (!res.ok) throw Error("تعذر جلب التقييمات");
           const data = await res.json();
           if (data.success) serverAssessments = data.assessments || [];
