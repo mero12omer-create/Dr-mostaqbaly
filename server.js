@@ -411,6 +411,50 @@ async function callAICompletion(aiUrl, apiKey, payload) {
   }
 }
 
+// نداء Gemini عبر Interactions API (المفتاح من GEMINI_API_KEY فقط، ومش بيتسجل ولا بيتطبع)
+async function callGeminiInteractions(apiKey, prompt) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45000);
+  try {
+    const model = normalizeText(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite");
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({ model, input: prompt }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      console.log("Gemini HTTP error:", response.status);
+      return null;
+    }
+    const data = await response.json();
+    const text =
+      (typeof data.output_text === "string" && data.output_text) ||
+      (typeof data.output === "string" && data.output) ||
+      (Array.isArray(data.outputs)
+        ? data.outputs
+            .map((item) => (typeof item === "string" ? item : (item && (item.text || (item.content && item.content.text))) || ""))
+            .join("\n")
+        : "") ||
+      (Array.isArray(data.output)
+        ? data.output.map((item) => (item && (item.text || item.content)) || "").join("\n")
+        : "") ||
+      (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+        ? data.candidates[0].content.parts.map((part) => part.text || "").join("\n")
+        : "") ||
+      "";
+    return String(text || "").trim() || null;
+  } catch (error) {
+    console.log("تعذر الاتصال بـ Gemini:", error.message);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeText(email));
 }
@@ -3287,13 +3331,15 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
   }
 
   const userBranch = normalizeBranch(req.body.branch);
-  const geminiKey = normalizeText(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY);
-  const apiKey = normalizeText(process.env.AI_API_KEY || process.env.OPENAI_API_KEY || geminiKey);
-  const defaultBase = geminiKey && !process.env.AI_API_KEY && !process.env.OPENAI_API_KEY
-    ? "https://generativelanguage.googleapis.com/v1beta/openai"
-    : "https://api.openai.com/v1";
-  const aiBase = normalizeText(process.env.OPENAI_API_BASE || defaultBase).replace(/\/$/, "");
-  const aiUrl = normalizeText(process.env.AI_API_URL || (apiKey ? `${aiBase}/chat/completions` : ""));
+  const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
+  const legacyKey = normalizeText(process.env.AI_API_KEY || process.env.OPENAI_API_KEY);
+  const apiKey = legacyKey || geminiKey;
+  const aiUrl = legacyKey
+    ? normalizeText(
+        process.env.AI_API_URL ||
+          `${normalizeText(process.env.OPENAI_API_BASE || "https://api.openai.com/v1").replace(/\/$/, "")}/chat/completions`,
+      )
+    : "";
 
   if (!apiKey || !aiUrl) {
     try {
@@ -3343,6 +3389,14 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
             .map((lesson) => `- امتحان: ${lesson.lessonTitle} (${lesson.subjectName || ""})`)
             .join("\n")}`
         : "لا يوجد محتوى منشور مطابق مباشرة على المنصة لهذا السؤال.";
+
+    if (geminiKey && !legacyKey) {
+      const prompt = `أنت دكتور مستقبلي، معلم مصري خبير للمرحلة الثانوية. فرع الطالب: ${userBranch}.\n\n${contextText}\n\nسؤال الطالب: ${question}\n\nأجب بالعربية ببساطة ودقة. لو استخدمت محتوى من المنصة اذكر اسم المذكرة أو الدرس. لا تخترع مصادر غير موجودة.`;
+      const geminiReply = await callGeminiInteractions(geminiKey, prompt);
+      if (geminiReply) {
+        return res.status(200).json({ success: true, mode: "ai", reply: geminiReply });
+      }
+    }
 
     const payload = {
       model: process.env.AI_MODEL || "gpt-5-mini",
