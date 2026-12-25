@@ -3390,11 +3390,30 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
             .join("\n")}`
         : "لا يوجد محتوى منشور مطابق مباشرة على المنصة لهذا السؤال.";
 
-    if (geminiKey && !legacyKey) {
+    if (geminiKey) {
       const prompt = `أنت دكتور مستقبلي، معلم مصري خبير للمرحلة الثانوية. فرع الطالب: ${userBranch}.\n\n${contextText}\n\nسؤال الطالب: ${question}\n\nأجب بالعربية ببساطة ودقة. لو استخدمت محتوى من المنصة اذكر اسم المذكرة أو الدرس. لا تخترع مصادر غير موجودة.`;
       const geminiReply = await callGeminiInteractions(geminiKey, prompt);
       if (geminiReply) {
         return res.status(200).json({ success: true, mode: "ai", reply: geminiReply });
+      }
+      if (!legacyKey) {
+        const sources = [
+          ...related.notes.map((note) => ({ type: "memo", title: note.title, subject: note.subjectName || "", url: note.fileUrl || "" })),
+          ...related.exams.map((exam) => ({ type: "exam", title: exam.lessonTitle, subject: exam.subjectName || "", url: "exams.html" })),
+        ];
+        const lines = sources.map((item) =>
+          item.type === "memo"
+            ? `• مذكرة: ${item.title}${item.subject ? " — " + item.subject : ""}${item.url ? "\n  " + item.url : ""}`
+            : `• امتحان: ${item.title}${item.subject ? " — " + item.subject : ""}\n  exams.html`,
+        );
+        return res.status(200).json({
+          success: true,
+          mode: "retrieval",
+          reply: sources.length
+            ? `مفتاح الذكاء الاصطناعي مش شغال دلوقتي، فدي أقرب حاجة على المنصة:\n\n${lines.join("\n")}`
+            : "مش قادر أوصل للمعلم الذكي دلوقتي، وجربت أدور على المنصة وملقتش حاجة مطابقة. جرّب تاني بعد شوية.",
+          sources,
+        });
       }
     }
 
