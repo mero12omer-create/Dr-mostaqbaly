@@ -293,7 +293,30 @@
     section, .container { background: transparent !important; }
     [style*="background:#fff"], [style*="background: #fff"], [style*="background:white"], [style*="background: white"] { background: var(--card) !important; color: var(--ink) !important; }
     [style*="background: #f8fafc"], [style*="background:#f8fafc"], [style*="background: #f1f5f9"], [style*="background:#f1f5f9"], [style*="background: #eef2ff"], [style*="background:#eef2ff"] { background: var(--field) !important; color: var(--ink) !important; }
-  </style>
+  
+      /* ===== هيدر مضغوط: أيقونات أصغر + تمرير أفقي بدل الزحمة ===== */
+      .navbar { display: flex; align-items: center; gap: 8px; }
+      .navbar .logo { flex: 0 0 auto; font-size: 16px; }
+      .navbar .nav-actions {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        min-width: 0;
+        flex: 1 1 auto;
+        justify-content: flex-start;
+      }
+      .navbar .nav-actions::-webkit-scrollbar { display: none; }
+      .navbar .nav-actions .icon-btn {
+        min-width: 40px;
+        min-height: 40px;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 auto;
+        font-size: 16px;
+      }
+
+    </style>
     <style>
 /* theme-v2 inline (review batch 2) */
 /* ==========================================================
