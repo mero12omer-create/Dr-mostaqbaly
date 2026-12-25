@@ -3197,8 +3197,8 @@ app.get("/api/certificate-pdf/:id", requireStudentAuth, (req, res) => {
 
 // 13. المعلم الذكي (Chatbot) - من Backend آمن
 // ========================================
-// لا توجد مفاتيح AI في الـFrontend. إذا وُجد مفتاح AI في متغيرات البيئة
-// (AI_API_KEY / AI_API_URL)، سنستخدمه. وإلا نستخدم رداً محلياً ذكياً.
+// لا توجد مفاتيح AI في الـFrontend. المفتاح الوحيد المستخدم هو GEMINI_API_KEY
+// من متغيرات البيئة. لو مش مضبوط، البوت بيرد من محتوى المنصة (المذكرات/الامتحانات) فقط.
 // يبحث عن دروس/مذكرات حقيقية في قاعدة البيانات لها علاقة بسؤال الطالب
 // عشان رد الشات بوت يكون مبني على محتوى المنصة الفعلي وليس رد عام فاضي
 function findRelatedContent(question, branch) {
@@ -3332,16 +3332,8 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
 
   const userBranch = normalizeBranch(req.body.branch);
   const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
-  const legacyKey = normalizeText(process.env.AI_API_KEY || process.env.OPENAI_API_KEY);
-  const apiKey = legacyKey || geminiKey;
-  const aiUrl = legacyKey
-    ? normalizeText(
-        process.env.AI_API_URL ||
-          `${normalizeText(process.env.OPENAI_API_BASE || "https://api.openai.com/v1").replace(/\/$/, "")}/chat/completions`,
-      )
-    : "";
 
-  if (!apiKey || !aiUrl) {
+  if (!geminiKey) {
     try {
       const found = await retrievePlatformContent(question, userBranch);
       const sources = [
@@ -3390,13 +3382,13 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
             .join("\n")}`
         : "لا يوجد محتوى منشور مطابق مباشرة على المنصة لهذا السؤال.";
 
-    if (geminiKey) {
+    {
       const prompt = `أنت دكتور مستقبلي، معلم مصري خبير للمرحلة الثانوية. فرع الطالب: ${userBranch}.\n\n${contextText}\n\nسؤال الطالب: ${question}\n\nأجب بالعربية ببساطة ودقة. لو استخدمت محتوى من المنصة اذكر اسم المذكرة أو الدرس. لا تخترع مصادر غير موجودة.`;
       const geminiReply = await callGeminiInteractions(geminiKey, prompt);
       if (geminiReply) {
         return res.status(200).json({ success: true, mode: "ai", reply: geminiReply });
       }
-      if (!legacyKey) {
+      {
         const sources = [
           ...related.notes.map((note) => ({ type: "memo", title: note.title, subject: note.subjectName || "", url: note.fileUrl || "" })),
           ...related.exams.map((exam) => ({ type: "exam", title: exam.lessonTitle, subject: exam.subjectName || "", url: "exams.html" })),
@@ -3417,37 +3409,18 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
       }
     }
 
-    const payload = {
-      model: process.env.AI_MODEL || "gpt-5-mini",
-      messages: [
-        {
-          role: "system",
-          content: `أنت دكتور مستقبلي، معلم مصري خبير للمرحلة الثانوية. فرع الطالب هو: ${userBranch}. أجب عن السؤال الحالي فقط من خلال الذكاء الاصطناعي، واشرح ببساطة ودقة وباللغة العربية المناسبة للطالب. لا تخترع مصدراً أو درساً غير موجود. إذا كان السؤال غير واضح فاطلب توضيحه. إذا طلب الطالب محتوى من المنصة فاستخدم السياق المنشور فقط. ${contextText}`,
-        },
-        { role: "user", content: question },
-      ],
-      temperature: 0.4,
-    };
-
-    const data = await callAICompletion(aiUrl, apiKey, payload);
-    if (!data) throw new Error("AI request failed or timed out");
-    const reply =
-      data.choices?.[0]?.message?.content ||
-      data.output_text ||
-      data.output?.[0]?.text ||
-      "";
-
-    if (!normalizeText(reply)) {
-      throw new Error("AI returned an empty reply");
-    }
-
-    return res.status(200).json({ success: true, reply: String(reply).trim() });
+    return res.status(200).json({
+      success: true,
+      mode: "retrieval",
+      reply: "مش قادر أوصل للمعلم الذكي دلوقتي، جرّب تاني بعد شوية.",
+      sources: [],
+    });
   } catch (error) {
-    console.log("تعذر استدعاء خدمة الذكاء الاصطناعي:", error.message);
+    console.log("تعذر استدعاء المعلم الذكي:", error.message);
     return res.status(503).json({
       success: false,
       code: "AI_UNAVAILABLE",
-      message: "تعذر الاتصال بالمعلم الذكي حالياً. لم يتم إنشاء رد تلقائي، حاول مرة أخرى بعد قليل.",
+      message: "تعذر الاتصال بالمعلم الذكي حالياً. حاول مرة أخرى بعد قليل.",
     });
   }
 });
