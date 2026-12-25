@@ -177,6 +177,34 @@
         margin-bottom: 12px;
       }
 
+          /* ===== الهوية الجديدة: صفحة المواد ===== */
+      .container { padding-bottom: 104px !important; }
+      .page-tabs { background: var(--field) !important; border: 1px solid var(--line) !important; border-radius: 14px !important; padding: 4px !important; gap: 4px !important; display: flex; }
+      .page-tab { flex: 1; border: 0 !important; background: transparent !important; color: var(--mut) !important; border-radius: 11px !important; padding: 9px 10px !important; font-size: 11.5px !important; font-weight: 800 !important; font-family: inherit; cursor: pointer; }
+      .page-tab.active { background: var(--card-2) !important; color: var(--ink) !important; border: 1px solid var(--line-2) !important; }
+      .content-filter-panel, .filter-select-row { background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 18px !important; }
+      .filter-caption, .section-title { color: var(--ink) !important; }
+      .content-select { background: var(--field) !important; color: var(--ink) !important; border: 1px solid var(--line-2) !important; border-radius: 12px !important; font-family: inherit; font-size: 11.5px !important; }
+      .cards-grid-4 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+      .pdf-card { background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 18px !important; padding: 12px 13px !important; box-shadow: var(--shadow); }
+      .pdf-card > div:first-child { display: flex; gap: 11px; align-items: flex-start; }
+      .pdf-icon-box { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--pur-soft); color: var(--accent-ink); font-size: 18px; flex: none; }
+      .pdf-info h3 { font-size: 12.5px !important; font-weight: 800 !important; color: var(--ink) !important; margin: 0 0 4px !important; }
+      .pdf-info p { font-size: 10px !important; font-weight: 700 !important; color: var(--mut) !important; margin: 0 0 2px !important; }
+      .note-owner { color: var(--mut) !important; }
+      .pdf-actions { display: flex; gap: 8px; margin-top: 11px; }
+      .btn-action { flex: 1; border-radius: 11px !important; padding: 9px 11px !important; font-size: 11.5px !important; font-weight: 800 !important; font-family: inherit; cursor: pointer; border: 0; }
+      .btn-read { background: var(--grad) !important; color: #fff !important; box-shadow: var(--glow-btn); }
+      .btn-download { background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line-2) !important; flex: 0 0 auto !important; }
+      .empty-state-wide { color: var(--mut) !important; }
+      .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: flex; justify-content: space-around; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); background: var(--tabbar-bg); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+      .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 700; color: var(--tab-idle); text-decoration: none; }
+      .tab.active { color: var(--ink); }
+      .tab .ic-img { width: 24px; height: 24px; object-fit: contain; }
+      #supportWidgetBtn { bottom: 96px !important; }
+      .glow { position: absolute; border-radius: 50%; filter: blur(58px); pointer-events: none; z-index: 0; }
+      .glow.a { width: 220px; height: 220px; background: rgba(118,87,255,.45); top: -60px; right: -60px; }
+      .glow.b { width: 200px; height: 200px; background: rgba(34,211,238,.30); top: 620px; left: -70px; }
     </style>
 </head>
   <body>
@@ -582,5 +610,13 @@
         }
       });
     </script>
-  </body>
+  
+<nav class="tabbar">
+  <a class="tab" href="index.html"><img class="ic-img" src="ic-target.png" alt="" />الرئيسية</a>
+  <a class="tab active" href="notes.html"><img class="ic-img" src="ic-books.png" alt="" />المواد</a>
+  <a class="tab" href="exams.html"><img class="ic-img" src="ic-check.png" alt="" />الامتحانات</a>
+  <a class="tab" href="chat.html"><img class="ic-img" src="ic-bulb.png" alt="" />الشات</a>
+  <a class="tab" href="profile.html"><img class="ic-img" src="ic-cap.png" alt="" />حسابي</a>
+</nav>
+</body>
 </html>
