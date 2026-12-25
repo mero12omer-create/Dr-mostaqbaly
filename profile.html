@@ -202,6 +202,60 @@
       loadCertificates();
     </script>
 
+    <section id="gfProfile" style="max-width:900px;margin:18px auto;padding:0 14px;">
+      <div style="background:var(--card-bg,#fff);border:1px solid var(--border,#e2e8f0);border-radius:16px;padding:16px;">
+        <h3 style="margin:0 0 10px;font-size:18px;">إنجازاتك 🏅</h3>
+        <div id="gfXpRow" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <span style="background:#eef2ff;color:#3730a3;border-radius:12px;padding:8px 12px;font-weight:800;font-size:14px;">XP: <b id="gfXp">—</b></span>
+          <span style="background:#f1f5f9;color:#0f172a;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;">أطول كومبو: <b id="gfBestCombo">—</b></span>
+          <span style="background:#f1f5f9;color:#0f172a;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;">أسئلة محلولة: <b id="gfAnswered">—</b></span>
+          <span style="background:#f1f5f9;color:#0f172a;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;">إجابات صح: <b id="gfCorrect">—</b></span>
+        </div>
+        <div id="gfBadges" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        <div id="gfBadgesMsg" style="font-size:13px;color:var(--text-light,#64748b);margin-top:8px;"></div>
+      </div>
+    </section>
+    <script>
+      (function () {
+        var BADGES = [
+          { key: "first_exam", label: "أول امتحان ✅", hint: "كمّل أي امتحان" },
+          { key: "combo10", label: "١٠ صح ورا بعض 🔥", hint: "جاوب ١٠ صح على التوالي" },
+          { key: "q100", label: "١٠٠ سؤال 💯", hint: "جاوب ١٠٠ سؤال" },
+          { key: "perfect", label: "درجة كاملة 🏆", hint: "جيب الدرجة كلها في امتحان" },
+        ];
+        var token = "";
+        try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) { token = ""; }
+        if (!token) {
+          document.getElementById("gfBadgesMsg").textContent = "سجّل الدخول عشان تشوف إنجازاتك.";
+          return;
+        }
+        fetch("/api/gamification", { headers: { "x-student-token": token } })
+          .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, data: d }; }); })
+          .then(function (result) {
+            if (!result.ok || !result.data.success) throw new Error((result.data && result.data.message) || "تعذر تحميل الإنجازات");
+            var d = result.data;
+            document.getElementById("gfXp").textContent = String(d.xp || 0);
+            document.getElementById("gfBestCombo").textContent = String(d.bestCombo || 0);
+            document.getElementById("gfAnswered").textContent = String(d.totalAnswered || 0);
+            document.getElementById("gfCorrect").textContent = String(d.totalCorrect || 0);
+            var have = {};
+            (d.badges || []).forEach(function (b) { have[b.key] = true; });
+            var wrap = document.getElementById("gfBadges");
+            wrap.innerHTML = BADGES.map(function (b) {
+              var on = !!have[b.key];
+              return '<span style="border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;'
+                + (on ? 'background:#fef3c7;color:#92400e;' : 'background:#f1f5f9;color:#94a3b8;')
+                + '" title="' + b.hint + '">' + (on ? b.label : "🔒 " + b.label) + "</span>";
+            }).join("");
+            document.getElementById("gfBadgesMsg").textContent = (d.badges || []).length
+              ? "الشارات بتتخزن على حسابك وبتفضل بعد أي تحديث للصفحة."
+              : "لسه مفيش شارات — أول امتحان هيفتح أول واحدة.";
+          })
+          .catch(function (err) {
+            document.getElementById("gfBadgesMsg").textContent = err.message || "تعذر تحميل الإنجازات";
+          });
+      })();
+    </script>
     <script src="script.js"></script>
   </body>
 </html>
