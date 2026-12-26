@@ -15,16 +15,16 @@
         el.textContent = text;
       }
       window.onerror = function (msg, url, line, col, error) {
-        showBanner("⚠️ خطأ JS: " + msg + " — سطر " + line + ":" + col + " — ملف: " + url);
+        showBanner(" خطأ JS: " + msg + " — سطر " + line + ":" + col + " — ملف: " + url);
         return false;
       };
       window.addEventListener("unhandledrejection", function (event) {
-        showBanner("⚠️ خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
+        showBanner(" خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
       });
-      showBanner("✅ الصفحة والسكريبتات اتحمّلت لحد هنا (نسخة V3)");
+      showBanner(" الصفحة والسكريبتات اتحمّلت لحد هنا (نسخة V3)");
       setTimeout(function () {
         var el = document.getElementById("statusBanner");
-        if (el && el.textContent.indexOf("✅") === 0) {
+        if (el && el.textContent.indexOf("") === 0) {
           el.style.display = "none";
         }
       }, 4000);
@@ -35,11 +35,11 @@
             if (typeof checkAdminPass === "function") {
               checkAdminPass();
             } else {
-              showBanner("❌ دالة checkAdminPass مش موجودة - فيه مشكلة في تحميل الكود");
+              showBanner(" دالة checkAdminPass مش موجودة - فيه مشكلة في تحميل الكود");
             }
           });
         } else {
-          showBanner("❌ زرار الدخول (adminLoginBtn) مش موجود في الصفحة");
+          showBanner(" زرار الدخول (adminLoginBtn) مش موجود في الصفحة");
         }
         var tabMap = {
           tabBtnExams: "examsTab",
@@ -61,7 +61,7 @@
             if (typeof generateExamQuestions === "function") {
               generateExamQuestions();
             } else {
-              showBanner("❌ دالة generateExamQuestions مش موجودة");
+              showBanner(" دالة generateExamQuestions مش موجودة");
             }
           });
         }
@@ -71,7 +71,7 @@
             if (typeof searchStudent === "function") {
               searchStudent();
             } else {
-              showBanner("❌ دالة searchStudent مش موجودة");
+              showBanner(" دالة searchStudent مش موجودة");
             }
           });
         }
@@ -81,7 +81,7 @@
             if (typeof loadStudents === "function") {
               loadStudents();
             } else {
-              showBanner("❌ دالة loadStudents مش موجودة");
+              showBanner(" دالة loadStudents مش موجودة");
             }
           });
         }
@@ -103,7 +103,7 @@
               if (typeof window[fnName] === "function") {
                 window[fnName]();
               } else {
-                showBanner("❌ دالة " + fnName + " مش موجودة");
+                showBanner(" دالة " + fnName + " مش موجودة");
               }
             });
           }
@@ -488,12 +488,12 @@ button[type="submit"] {
     <div id="statusBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#dc2626; color:#fff; padding:14px; font-size:15px; text-align:center; direction:rtl; word-break:break-word;"></div>
     <div class="login-overlay" id="loginOverlay">
       <div class="login-box">
-        <h3>🔒 لوحة تحكم الأدمن</h3>
+        <h3><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.6 11V8.2a3.4 3.4 0 0 1 6.8 0V11"/></svg></span> لوحة تحكم الأدمن</h3>
         <div class="form-group">
           <input type="password" id="passInput" placeholder="كلمة السر" />
         </div>
         <button id="adminLoginBtn" class="btn-main" style="width: 100%">
-          دخول 🔑 (V2)
+          دخول <span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.4"/><path d="M11.4 12H20"/><path d="M17 12v3M20 12v2.4"/></svg></span> (V2)
         </button>
       </div>
     </div>
@@ -511,35 +511,35 @@ button[type="submit"] {
           margin-bottom: 20px;
         "
       >
-        <h2>⚙️ لوحة إدارة المحتوى</h2>
+        <h2><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.2v2.2M12 18.6v2.2M4.4 7.6l1.9 1.1M17.7 15.3l1.9 1.1M4.4 16.4l1.9-1.1M17.7 8.7l1.9-1.1"/></svg></span> لوحة إدارة المحتوى</h2>
         <div>
           <a href="notes.html" class="btn-outline" style="font-size: 12px"
-            >المذكرات ↗️</a
+            >المذكرات <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13.4 6 6 6-6 6"/></svg></span></a
           >
           <a href="exams.html" class="btn-outline" style="font-size: 12px"
-            >الامتحانات ↗️</a
+            >الامتحانات <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13.4 6 6 6-6 6"/></svg></span></a
           >
         </div>
       </div>
 
       <div class="tabs">
         <button id="tabBtnExams" class="tab-btn active">
-          📝 إدارة الامتحانات
+          <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span> إدارة الامتحانات
         </button>
         <button id="tabBtnNotes" class="tab-btn">
-          📚 إدارة المذكرات (PDF)
+          <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span> إدارة المذكرات (PDF)
         </button>
         <button id="tabBtnAssessments" class="tab-btn">
-          📝 التقييمات الأسبوعية
+          <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span> التقييمات الأسبوعية
         </button>
         <button id="tabBtnStudents" class="tab-btn">
-          👨‍🎓 إدارة الطلاب
+          <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.5"/><path d="M5 20c1.5-3.4 4-5 7-5s5.5 1.6 7 5"/></svg></span><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span> إدارة الطلاب
         </button>
       </div>
 
       <div id="examsTab" class="tab-content">
         <div class="admin-card">
-          <h3>🤖 استخراج أسئلة بالذكاء الاصطناعي من صور/ملفات</h3>
+          <h3><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3.2"/><path d="M12 4.2v3.8"/><circle cx="9.2" cy="13.2" r="1"/><circle cx="14.8" cy="13.2" r="1"/><path d="M9.8 16.2h4.4"/></svg></span> استخراج أسئلة بالذكاء الاصطناعي من صور/ملفات</h3>
           <p style="font-size: 13px; color: gray; margin-bottom: 12px">
             ارفع صورة أو ملف (PDF/صورة) فيه أسئلة اختيار من متعدد، وحدد اسم
             الدرس، وسيقوم النظام باستخراج الأسئلة والاختيارات تلقائياً. راجع
@@ -552,9 +552,9 @@ button[type="submit"] {
           <div class="form-group">
             <label>الفرع:</label>
             <select id="aiExamBranch">
-              <option value="عام">عام 🎓</option>
-              <option value="أزهر">أزهر 🕌</option>
-              <option value="مشترك">مشترك 🔄</option>
+              <option value="عام">عام <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span></option>
+              <option value="أزهر">أزهر <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c1.9 1.9 2.9 3 2.9 4.6H9.1c0-1.6 1-2.7 2.9-4.6z"/><path d="M5.2 21V12a6.8 6.8 0 0 1 13.6 0v9"/><path d="M10.2 21v-3.8a1.8 1.8 0 0 1 3.6 0V21"/></svg></span></option>
+              <option value="مشترك">مشترك <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span></option>
             </select>
           </div>
           <div class="form-group">
@@ -580,7 +580,7 @@ button[type="submit"] {
             />
           </div>
           <button id="generateExamBtn" class="btn-main">
-            استخراج الأسئلة ✨
+            استخراج الأسئلة <span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m11 4 1.5 4.1L16.6 9.6 12.5 11.1 11 15.2 9.5 11.1 5.4 9.6 9.5 8.1z"/><path d="M17.6 14.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></span>
           </button>
           <div
             id="aiExamStatus"
@@ -595,7 +595,7 @@ button[type="submit"] {
                 border-top: 1px solid var(--border);
               "
             />
-            <h4>راجع الأسئلة المستخرجة قبل النشر ✅</h4>
+            <h4>راجع الأسئلة المستخرجة قبل النشر <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.6 4.6 4.6L19 7.4"/></svg></span></h4>
             <p style="font-size: 12px; color: gray">
               تقدر تعدل نص أي سؤال أو اختيار أو تحدد الإجابة الصحيحة وعدد
               النقاط، أو تحذف أي سؤال غلط.
@@ -609,12 +609,12 @@ button[type="submit"] {
               class="btn-main"
               style="margin-top: 12px"
             >
-              🚀 نشر الأسئلة المعتمدة
+              <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c3 2 4.8 5 4.8 8.8l-2.4 2.4H9.6L7.2 12.2c0-3.8 1.8-6.8 4.8-8.8z"/><circle cx="12" cy="9.2" r="1.4"/><path d="M9.6 15.8 8.2 20.6 12 18.8l3.8 1.8-1.4-4.8"/></svg></span> نشر الأسئلة المعتمدة
             </button>
           </div>
         </div>
 
-      <div class="admin-card" style="margin:18px 0"><h3>⚡ إضافة أسئلة جماعية</h3>
+      <div class="admin-card" style="margin:18px 0"><h3><span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 3 6.6 13.2h4.8l-1.2 7.8 7-10.4h-4.9z"/></svg></span> إضافة أسئلة جماعية</h3>
         <p>اختر المادة والفرع واكتب اسم الدرس من نموذج إضافة السؤال اليدوي أعلاه، ثم الصق الأسئلة هنا.</p>
         <textarea id="bulkQuestions" rows="12" style="width:100%;padding:12px" placeholder="س1: نص السؤال&#10;A) الاختيار الأول&#10;B) الاختيار الثاني&#10;C) الاختيار الثالث&#10;D) الاختيار الرابع&#10;ANSWER: B&#10;---&#10;س2: ..."></textarea>
         <button class="btn-main" type="button" data-action="preview-bulk">معاينة الأسئلة</button>
@@ -622,7 +622,7 @@ button[type="submit"] {
         <button id="bulkSave" class="btn-main" type="button" data-action="save-bulk" disabled>حفظ كل الأسئلة المعتمدة</button>
       </div>
         <div class="admin-card">
-          <h3>إضافة درس/سؤال جديد (يدوي) 📝</h3>
+          <h3>إضافة درس/سؤال جديد (يدوي) <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span></h3>
           <div class="form-group">
             <label>اختر المادة:</label>
             <select id="examSubSelect" data-action="load-lessons"></select>
@@ -630,9 +630,9 @@ button[type="submit"] {
           <div class="form-group">
             <label>الفرع:</label>
             <select id="examBranch" data-action="load-lessons">
-              <option value="عام">عام 🎓</option>
-              <option value="أزهر">أزهر 🕌</option>
-              <option value="مشترك">مشترك 🔄</option>
+              <option value="عام">عام <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span></option>
+              <option value="أزهر">أزهر <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c1.9 1.9 2.9 3 2.9 4.6H9.1c0-1.6 1-2.7 2.9-4.6z"/><path d="M5.2 21V12a6.8 6.8 0 0 1 13.6 0v9"/><path d="M10.2 21v-3.8a1.8 1.8 0 0 1 3.6 0V21"/></svg></span></option>
+              <option value="مشترك">مشترك <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span></option>
             </select>
           </div>
           <div class="form-group">
@@ -674,13 +674,13 @@ button[type="submit"] {
             ><textarea id="qExp" rows="2"></textarea>
           </div>
           <button id="addExamContentBtn" class="btn-main">
-            حفظ الدرس والسؤال 💾
+            حفظ الدرس والسؤال <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.4h10.6L19 7.8V19.6H5z"/><path d="M8.2 4.4v5.6h6.8V4.4"/><path d="M8.2 19.6v-5.2h7.6v5.2"/></svg></span>
           </button>
         </div>
         <div class="admin-card" style="margin-top: 18px">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-            <h3>🗂️ الامتحانات المنشورة</h3>
-            <button id="refreshExamsBtn" class="btn-outline" type="button">🔄 تحديث القائمة</button>
+            <h3><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.2A2.2 2.2 0 0 1 6.2 5h3l2 2h6.6A2.2 2.2 0 0 1 20 9.2v9.6A2.2 2.2 0 0 1 17.8 21H6.2A2.2 2.2 0 0 1 4 18.8z"/></svg></span> الامتحانات المنشورة</h3>
+            <button id="refreshExamsBtn" class="btn-outline" type="button"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span> تحديث القائمة</button>
           </div>
           <p style="font-size:13px; color:gray; line-height:1.8">هنا كل الامتحانات اللي نشرتها. تقدر تمسح أي امتحان بضغطة واحدة، وده هيمسح كمان محاولات الطلاب المرتبطة بيه.</p>
           <div id="adminExamsList" class="note-list-grid" style="margin-top:12px"></div>
@@ -689,7 +689,7 @@ button[type="submit"] {
 
       <div id="notesTab" class="tab-content" style="display: none">
         <div class="admin-card">
-          <h3>📚 إضافة مذكرة جديدة</h3>
+          <h3><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span> إضافة مذكرة جديدة</h3>
           <p style="font-size: 13px; color: gray; line-height: 1.8">
             ضع رابط Google Drive للمذكرة. سيتم عرضها للطلاب في بطاقة مرتبة،
             وعند الضغط عليها يقدر الطالب يشاهدها أو يحملها من Drive.
@@ -703,9 +703,9 @@ button[type="submit"] {
               <div class="form-group">
                 <label for="noteBranch">الفرع:</label>
                 <select id="noteBranch">
-                  <option value="عام">عام 🎓</option>
-                  <option value="أزهر">أزهر 🕌</option>
-                  <option value="مشترك">مشترك 🔄</option>
+                  <option value="عام">عام <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span></option>
+                  <option value="أزهر">أزهر <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c1.9 1.9 2.9 3 2.9 4.6H9.1c0-1.6 1-2.7 2.9-4.6z"/><path d="M5.2 21V12a6.8 6.8 0 0 1 13.6 0v9"/><path d="M10.2 21v-3.8a1.8 1.8 0 0 1 3.6 0V21"/></svg></span></option>
+                  <option value="مشترك">مشترك <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span></option>
                 </select>
               </div>
               <div class="form-group">
@@ -718,7 +718,7 @@ button[type="submit"] {
               </div>
               <div class="form-group"><label for="noteLesson">اسم الدرس:</label><input id="noteLesson" type="text" maxlength="180" placeholder="مثال: الجهاز العصبي" /></div>
               <div class="form-group"><label for="noteDriveUrl">رابط Google Drive:</label><input id="noteDriveUrl" type="url" placeholder="https://drive.google.com/file/d/.../view" dir="ltr" /></div>
-              <button id="uploadNoteBtn" class="btn-main">حفظ رابط المذكرة 🔗</button>
+              <button id="uploadNoteBtn" class="btn-main">حفظ رابط المذكرة <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 14.4 14.4 9.6"/><path d="M8.2 11 6.4 12.8a3.6 3.6 0 0 0 5.1 5.1l1.8-1.8"/><path d="M15.8 13l1.8-1.8a3.6 3.6 0 0 0-5.1-5.1L10.7 8"/></svg></span></button>
               <div id="noteUploadStatus" style="font-size: 13px; color: gray; margin-top: 10px"></div>
             </div>
           </div>
@@ -740,7 +740,7 @@ button[type="submit"] {
 
       <div id="assessmentsTab" class="tab-content" style="display: none">
         <div class="admin-card">
-          <h3>📝 إضافة تقييم أسبوعي جديد</h3>
+          <h3><span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span> إضافة تقييم أسبوعي جديد</h3>
           <p style="font-size:13px; color:gray; line-height:1.8">ضع رابط Google Drive للتقييم الأسبوعي. سيظهر للطلاب في تبويب التقييمات الأسبوعية جوه صفحة المذكرات.</p>
           <div class="note-manager-layout">
             <div class="note-panel">
@@ -751,9 +751,9 @@ button[type="submit"] {
               <div class="form-group">
                 <label for="assessBranch">الفرع:</label>
                 <select id="assessBranch">
-                  <option value="عام">عام 🎓</option>
-                  <option value="أزهر">أزهر 🕌</option>
-                  <option value="مشترك">مشترك 🔄</option>
+                  <option value="عام">عام <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span></option>
+                  <option value="أزهر">أزهر <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c1.9 1.9 2.9 3 2.9 4.6H9.1c0-1.6 1-2.7 2.9-4.6z"/><path d="M5.2 21V12a6.8 6.8 0 0 1 13.6 0v9"/><path d="M10.2 21v-3.8a1.8 1.8 0 0 1 3.6 0V21"/></svg></span></option>
+                  <option value="مشترك">مشترك <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span></option>
                 </select>
               </div>
               <div class="form-group">
@@ -772,14 +772,14 @@ button[type="submit"] {
                 <label for="assessDriveUrl">رابط Google Drive:</label>
                 <input id="assessDriveUrl" type="url" dir="ltr" placeholder="https://drive.google.com/file/d/.../view" />
               </div>
-              <button id="uploadAssessmentBtn" class="btn-main">حفظ رابط التقييم 🔗</button>
+              <button id="uploadAssessmentBtn" class="btn-main">حفظ رابط التقييم <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 14.4 14.4 9.6"/><path d="M8.2 11 6.4 12.8a3.6 3.6 0 0 0 5.1 5.1l1.8-1.8"/><path d="M15.8 13l1.8-1.8a3.6 3.6 0 0 0-5.1-5.1L10.7 8"/></svg></span></button>
               <div id="assessUploadStatus" style="font-size:13px; color:gray; margin-top:10px"></div>
             </div>
           </div>
           <hr style="border:0; border-top:1px solid var(--border); margin:24px 0" />
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <h4 style="margin-bottom:10px">التقييمات المنشورة</h4>
-            <button id="refreshAssessmentsBtn" class="btn-outline" type="button">🔄 تحديث القائمة</button>
+            <button id="refreshAssessmentsBtn" class="btn-outline" type="button"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span> تحديث القائمة</button>
           </div>
           <div class="admin-filter-row" style="margin-bottom:12px">
             <select id="adminAssessBranchFilter" class="admin-filter-select">
@@ -796,9 +796,9 @@ button[type="submit"] {
       </div>
 
       <div id="studentsTab" class="tab-content" style="display: none">
-        <button class="btn-main" type="button" data-action="download-results" style="margin:12px 0">📊 تنزيل جدول كل الطلاب ودرجات الامتحانات (Excel/CSV)</button>
+        <button class="btn-main" type="button" data-action="download-results" style="margin:12px 0"><span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 4.4V19.6h15.2"/><path d="M8.4 16v-4.2M12.2 16V8.4M16 16v-6.2"/></svg></span> تنزيل جدول كل الطلاب ودرجات الامتحانات (Excel/CSV)</button>
         <div class="admin-card">
-          <h3>👨‍🎓 إدارة حساب طالب</h3>
+          <h3><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.5"/><path d="M5 20c1.5-3.4 4-5 7-5s5.5 1.6 7 5"/></svg></span><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span> إدارة حساب طالب</h3>
           <div class="form-group">
             <label>رقم هاتف الطالب:</label>
             <div style="display: flex; gap: 8px">
@@ -808,7 +808,7 @@ button[type="submit"] {
                 placeholder="01xxxxxxxxx"
                 style="flex: 1"
               />
-              <button id="studentSearchBtn" class="btn-main">بحث 🔍</button>
+              <button id="studentSearchBtn" class="btn-main">بحث <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m15.6 15.6 4 4"/></svg></span></button>
             </div>
           </div>
 
@@ -839,7 +839,7 @@ button[type="submit"] {
         class="btn-outline"
         style="width: 100%; color: red; border-color: red"
       >
-        ⚠️ إعادة تعيين كل البيانات (حذف الكل)
+        <span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2 3.4 19.8h17.2z"/><path d="M12 10v4.1M12 17.1v.1"/></svg></span> إعادة تعيين كل البيانات (حذف الكل)
       </button>
     </div>
 
@@ -881,12 +881,12 @@ button[type="submit"] {
       let adminToken = localStorage.getItem("adminToken") || "";
 
       async function checkAdminPass() {
-        showBanner("👆 تم الضغط على الزرار، جاري إرسال الطلب...");
+        showBanner(" تم الضغط على الزرار، جاري إرسال الطلب...");
         const pass = document.getElementById("passInput").value;
         const btn = document.querySelector(".login-box .btn-main");
         if (btn) {
           btn.disabled = true;
-          btn.textContent = "جاري التحقق... ⏳";
+          btn.textContent = "جاري التحقق... ";
         }
         try {
           const res = await fetch("/api/admin-login", {
@@ -894,7 +894,7 @@ button[type="submit"] {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ password: pass }),
           });
-          showBanner("📡 وصل رد من السيرفر، كود: " + res.status);
+          showBanner(" وصل رد من السيرفر، كود: " + res.status);
           const data = await res.json();
           if (data.success && data.token) {
             adminToken = data.token;
@@ -908,14 +908,14 @@ button[type="submit"] {
             loadAssessments();
             loadStudents();
           } else {
-            showBanner("❌ فشل الدخول: " + (data.message || "كلمة السر غير صحيحة!"));
+            showBanner(" فشل الدخول: " + (data.message || "كلمة السر غير صحيحة!"));
           }
         } catch (err) {
-          showBanner("❌ تعذر الاتصال بالخادم: " + (err && err.message ? err.message : err));
+          showBanner(" تعذر الاتصال بالخادم: " + (err && err.message ? err.message : err));
         }
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "دخول 🔑";
+          btn.textContent = "دخول ";
         }
       }
 
@@ -929,7 +929,7 @@ button[type="submit"] {
             .forEach((b) => b.classList.remove("active"));
           const target = document.getElementById(id);
           if (!target) {
-            showBanner("❌ عنصر التاب '" + id + "' مش موجود في الصفحة");
+            showBanner(" عنصر التاب '" + id + "' مش موجود في الصفحة");
             return;
           }
           target.style.display = "block";
@@ -942,7 +942,7 @@ button[type="submit"] {
             loadAdminExams();
           }
         } catch (e) {
-          showBanner("❌ خطأ أثناء تبديل التاب: " + (e && e.message ? e.message : e));
+          showBanner(" خطأ أثناء تبديل التاب: " + (e && e.message ? e.message : e));
         }
       }
 
@@ -993,7 +993,7 @@ button[type="submit"] {
           formData.append("sourceFiles", f),
         );
 
-        statusBox.textContent = "⏳ جاري تحليل الملفات واستخراج الأسئلة...";
+        statusBox.textContent = " جاري تحليل الملفات واستخراج الأسئلة...";
         document.getElementById("aiExamReview").style.display = "none";
 
         try {
@@ -1010,7 +1010,7 @@ button[type="submit"] {
           }
 
           statusBox.textContent =
-            data.message || "تم الاستخراج، راجع الأسئلة تحت 👇";
+            data.message || "تم الاستخراج، راجع الأسئلة تحت ";
           currentExamDraft = {
             draftId: data.draftId,
             subjectKey,
@@ -1057,13 +1057,13 @@ button[type="submit"] {
                 <div style="display:flex; justify-content:space-between; gap:10px;">
                   <strong>سؤال ${qIdx + 1}</strong>
                   <button class="btn-outline" style="padding:4px 10px; font-size:12px; color:red; border-color:red;"
-                    data-action="remove-ai-q" data-q="${qIdx}">حذف السؤال 🗑️</button>
+                    data-action="remove-ai-q" data-q="${qIdx}">حذف السؤال </button>
                 </div>
                 <textarea rows="2" style="margin:8px 0; width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text);"
                   data-action="question-text" data-q="${qIdx}">${escapeAdminHtml(q.q || "")}</textarea>
                 <label style="font-size:12px; color:gray;">الاختيارات (حدد دائرة الإجابة الصحيحة):</label>
                 ${optionsHtml}
-                <div style="font-size:12px; color:#166534; margin:8px 0;">✅ الإجابة الحالية: ${optionLetters[q.correct] || (q.correct + 1)}</div>
+                <div style="font-size:12px; color:#166534; margin:8px 0;"> الإجابة الحالية: ${optionLetters[q.correct] || (q.correct + 1)}</div>
                 <label style="font-size:12px; color:gray;">الشرح (اختياري):</label>
                 <input type="text" value="${escapeAdminHtml(q.exp || "")}"
                   data-action="exp-text" data-q="${qIdx}"
@@ -1118,7 +1118,7 @@ button[type="submit"] {
             alert(data.message || "تعذر نشر الأسئلة");
             return;
           }
-          alert("تم نشر الأسئلة بنجاح ✅");
+          alert("تم نشر الأسئلة بنجاح ");
           currentExamDraft = null;
           document.getElementById("aiExamReview").style.display = "none";
           document.getElementById("aiExamStatus").textContent = "";
@@ -1227,27 +1227,27 @@ button[type="submit"] {
           <div class="note-list-item" style="flex-direction:column; align-items:stretch; gap:12px;">
             <div>
               <strong>${escapeAdminHtml(user.name || "طالب")}</strong>
-              <div style="font-size:13px; color:gray;">📱 ${escapeAdminHtml(user.phone)} • ✉️ ${escapeAdminHtml(user.email || "-")}</div>
-              <div style="font-size:13px; color:gray; margin-top:4px;">النظام: ${escapeAdminHtml(user.branch || "عام")} • النقاط: ${escapeAdminHtml(user.points)} • الحالة: ${user.disabled ? "🔴 معطل" : "🟢 نشط"}</div>
+              <div style="font-size:13px; color:gray;"> ${escapeAdminHtml(user.phone)} •  ${escapeAdminHtml(user.email || "-")}</div>
+              <div style="font-size:13px; color:gray; margin-top:4px;">النظام: ${escapeAdminHtml(user.branch || "عام")} • النقاط: ${escapeAdminHtml(user.points)} • الحالة: ${user.disabled ? " معطل" : " نشط"}</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 0; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border);">
               <label style="font-size:13px; color:gray;">تعديل النقاط:</label>
               <input type="number" id="pointsAdjustInput" value="${Number(user.points) || 0}" min="0" style="width:120px; padding:8px;" />
-              <button class="btn-outline" type="button" data-points="delta" data-delta="10">➕ 10</button>
-              <button class="btn-outline" type="button" data-points="delta" data-delta="-10">➖ 10</button>
-              <button class="btn-outline" type="button" data-points="delta" data-delta="50">➕ 50</button>
-              <button class="btn-outline" type="button" data-points="delta" data-delta="-50">➖ 50</button>
-              <button class="btn-main" type="button" data-points="set" style="padding:8px 14px;">💾 حفظ القيمة</button>
+              <button class="btn-outline" type="button" data-points="delta" data-delta="10"> 10</button>
+              <button class="btn-outline" type="button" data-points="delta" data-delta="-10"> 10</button>
+              <button class="btn-outline" type="button" data-points="delta" data-delta="50"> 50</button>
+              <button class="btn-outline" type="button" data-points="delta" data-delta="-50"> 50</button>
+              <button class="btn-main" type="button" data-points="set" style="padding:8px 14px;"> حفظ القيمة</button>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button class="btn-outline" type="button" data-action="toggle">
-                ${user.disabled ? "تفعيل الحساب ✅" : "تعطيل الحساب 🚫"}
+                ${user.disabled ? "تفعيل الحساب " : "تعطيل الحساب "}
               </button>
               <button class="btn-outline" type="button" data-action="reset">
-                🔑 إعادة تعيين كلمة السر
+                 إعادة تعيين كلمة السر
               </button>
               <button class="btn-outline" type="button" data-action="delete" style="color:red; border-color:red;">
-                🗑️ حذف الحساب نهائياً
+                 حذف الحساب نهائياً
               </button>
             </div>
           </div>`;
@@ -1329,7 +1329,7 @@ button[type="submit"] {
             return;
           }
           alert(
-            `تم تغيير كلمة السر بنجاح ✅\nكلمة السر الجديدة: ${data.newPassword}\n(بلّغ الطالب بيها الآن، مش هتظهر تاني)`,
+            `تم تغيير كلمة السر بنجاح \nكلمة السر الجديدة: ${data.newPassword}\n(بلّغ الطالب بيها الآن، مش هتظهر تاني)`,
           );
         } catch (err) {
           alert("تعذر الاتصال بالسيرفر");
@@ -1366,7 +1366,7 @@ button[type="submit"] {
           if (!parsedBulkQuestions.length) throw Error("الصق سؤالاً واحداً على الأقل");
           box.textContent = parsedBulkQuestions.map((q,i)=>`${i+1}. ${q.q}\n${q.options.map((o,j)=>`${"ABCD"[j]}) ${o}`).join("\n")}\nالإجابة: ${"ABCD"[q.correct]}`).join("\n\n");
           document.getElementById("bulkSave").disabled = false;
-        } catch(e) { box.textContent = "⚠️ " + e.message; }
+        } catch(e) { box.textContent = " " + e.message; }
       }
       async function saveBulkQuestions() {
         const subjectKey = document.getElementById("examSubSelect").value;
@@ -1434,7 +1434,7 @@ button[type="submit"] {
             }),
           });
           if (res.ok) {
-            alert("تم حفظ الدرس والسؤال في السيرفر بنجاح! 💾");
+            alert("تم حفظ الدرس والسؤال في السيرفر بنجاح! ");
           } else {
             alert("تم الحفظ محلياً فقط (السيرفر غير متصل)");
           }
@@ -1514,7 +1514,7 @@ button[type="submit"] {
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <span class="note-chip">${escapeAdminHtml(note.isDraft ? "مسودة" : "منشورة")}</span>
               <a href="${escapeAdminHtml(note.fileUrl || "#")}" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding: 6px 10px; font-size: 12px;">فتح الملف</a>
-              <button type="button" class="btn-outline" data-delete-note="${Number(note.id)}" style="padding: 6px 10px; font-size: 12px; color: #dc2626; border-color: #dc2626;">🗑️ حذف</button>
+              <button type="button" class="btn-outline" data-delete-note="${Number(note.id)}" style="padding: 6px 10px; font-size: 12px; color: #dc2626; border-color: #dc2626;"> حذف</button>
             </div>
           </div>`).join("");
       }
@@ -1646,7 +1646,7 @@ button[type="submit"] {
               <div style="font-size:12px; color:gray; margin-top:4px;">عدد الأسئلة: ${Number(exam.questionCount) || 0}</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn-outline" data-delete-exam="${Number(exam.id)}" style="padding:6px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;">🗑️ حذف الامتحان</button>
+              <button type="button" class="btn-outline" data-delete-exam="${Number(exam.id)}" style="padding:6px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;"> حذف الامتحان</button>
             </div>
           </div>`).join("");
       }
@@ -1757,7 +1757,7 @@ button[type="submit"] {
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <a href="${escapeAdminHtml(a.fileUrl || "#")}" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding:6px 10px; font-size:12px;">فتح الملف</a>
-              <button type="button" class="btn-outline" data-delete-assess="${Number(a.id)}" style="padding:6px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;">🗑️ حذف</button>
+              <button type="button" class="btn-outline" data-delete-assess="${Number(a.id)}" style="padding:6px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;"> حذف</button>
             </div>
           </div>`).join("");
       }
@@ -1893,7 +1893,7 @@ button[type="submit"] {
             .join("");
           if (hint) {
             hint.textContent = titles.length
-              ? "💡 فيه " + titles.length + " درس محفوظ في المادة دي بالفعل — اختار من الاقتراحات أو اكتب اسم جديد."
+              ? " فيه " + titles.length + " درس محفوظ في المادة دي بالفعل — اختار من الاقتراحات أو اكتب اسم جديد."
               : "مفيش دروس محفوظة للمادة دي لسه — اكتب اسم الدرس الجديد.";
           }
         } catch (err) {
@@ -2014,5 +2014,39 @@ button[type="submit"] {
     }, 500);
   })();
   </script>
+<!--AR-DIGITS-->
+<script>
+(function () {
+  var M = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, CODE: 1, PRE: 1 };
+  function conv(t) { return t.replace(/[0-9]/g, function (d) { return M[d]; }); }
+  function walk(n) {
+    if (n.nodeType === 3) {
+      var p = n.parentNode;
+      if (p && SKIP[p.nodeName]) return;
+      var v = n.nodeValue;
+      if (v && /[0-9]/.test(v)) { var nv = conv(v); if (nv !== v) n.nodeValue = nv; }
+      return;
+    }
+    if (n.nodeType !== 1 || SKIP[n.nodeName]) return;
+    for (var i = 0; i < n.childNodes.length; i++) walk(n.childNodes[i]);
+  }
+  function run() { if (document.body) walk(document.body); }
+  if (document.readyState !== "loading") run(); else document.addEventListener("DOMContentLoaded", run);
+  window.addEventListener("load", function () {
+    run();
+    try {
+      var mo = new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var m = ms[i];
+          if (m.type === "characterData") { if (m.target.parentNode) walk(m.target.parentNode); }
+          else { for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]); }
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>

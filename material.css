@@ -594,3 +594,36 @@ input, textarea, select, .search-panel input {
 .stats-grid .stat-box small { font-size: 12px !important; }
 
 body > nav.tabbar { position: fixed !important; z-index: 60 !important; }
+
+/* ---------- Material line-icon chips (replace emoji) ---------- */
+.mi{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:11px;flex:0 0 auto;vertical-align:-9px;margin-inline-end:8px;background:#F1F1F6;color:#5B5B6E;font-size:15px;font-weight:800;line-height:1}
+.mi svg{width:18px;height:18px;display:block}
+.mi-purple{background:#EFEAFE;color:#6D4AFF}
+.mi-green{background:#E4F6EC;color:#1F9D55}
+.mi-gold{background:#FDF1DA;color:#B98A16}
+.mi-pink{background:#FDE9F1;color:#D4467F}
+.mi-neutral{background:#F1F1F6;color:#5B5B6E}
+.mi-red{background:#FDE7E7;color:#D64545}
+.icon-btn .mi,.tb-btn .mi,.nav-actions .mi{background:transparent;width:auto;height:auto;margin:0;border-radius:0}
+.icon-btn .mi svg,.tb-btn .mi svg,.nav-actions .mi svg{width:21px;height:21px}
+.subj .mi{width:30px;height:30px;border-radius:10px;margin:0}
+.subj .mi svg{width:17px;height:17px}
+.subj-card .mi{width:34px;height:34px;border-radius:11px;margin:0 auto 6px}
+.subj-card .mi svg{width:19px;height:19px}
+.tabbar .mi,.bottom-nav .mi{background:transparent;width:auto;height:auto;margin:0}
+.tabbar .mi svg{width:22px;height:22px}
+.tabbar .tab.active .mi{color:#6D4AFF}
+h2>.mi,h3>.mi,h4>.mi{margin-inline-end:9px;vertical-align:-8px}
+.tabbar img,.bottom-nav img,.tab .ic-img{width:22px!important;height:22px!important;object-fit:contain}
+.hdr-more{position:relative;display:inline-block}
+.hdr-more>summary{list-style:none;cursor:pointer}
+.hdr-more>summary::-webkit-details-marker{display:none}
+.hdr-more-list{position:absolute;inset-inline-end:0;top:calc(100% + 8px);background:#fff;border-radius:16px;box-shadow:0 18px 40px -18px rgba(30,20,80,.35);border:1px solid var(--line,#ECEAF6);padding:8px;min-width:170px;z-index:80;display:flex;flex-direction:column;gap:2px}
+.hdr-more-list a{display:block;padding:10px 12px;border-radius:11px;font-size:13px;font-weight:700;color:var(--ink,#1B1B33);text-decoration:none}
+.hdr-more-list a:hover{background:#F6F3FF;color:#6D4AFF}
+
+/* subject chips: keep 6 columns from overflowing on narrow screens */
+.subjects-row{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important}
+.subj{min-width:0!important;padding:9px 2px 8px!important}
+.subj span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8.5px!important}
+.subj .subj-count{top:3px;left:3px;font-size:11px}

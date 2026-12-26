@@ -288,8 +288,8 @@ button[type="submit"] {
 <body>
 
 <header class="topbar">
-  <button class="tb-btn primary" type="button" data-action="toggle-search" title="بحث" aria-label="بحث">🔍</button>
-  <button class="tb-btn" id="menuBtn" type="button" title="القائمة" aria-label="القائمة">☰<span class="dot"></span></button>
+  <button class="tb-btn primary" type="button" data-action="toggle-search" title="بحث" aria-label="بحث"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m15.6 15.6 4 4"/></svg></span></button>
+  <button class="tb-btn" id="menuBtn" type="button" title="القائمة" aria-label="القائمة"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="dot"></span></button>
   <div class="who">
     <h1>دكتور مستقبلي</h1>
     <p>أولى ثانوي · <span id="branchInfoText">عام</span></p>
@@ -297,18 +297,18 @@ button[type="submit"] {
 </header>
 
 <div class="search-panel" id="searchBox">
-  <input type="text" id="searchInput" placeholder="🔍 ابحث عن مذكرة أو درس…" autocomplete="off" />
+  <input type="text" id="searchInput" placeholder=" ابحث عن مذكرة أو درس…" autocomplete="off" />
   <div id="searchResults"></div>
 </div>
 
 <nav class="dropdown-menu" id="navLinks" style="display:none">
   <a href="index.html">الرئيسية</a>
-  <a href="notes.html">📚 المذكرات</a>
-  <a href="exams.html">📝 الامتحانات</a>
-  <a href="leaderboard.html">🏆 الصدارة</a>
-  <a href="study.html">⏱️ ابدأ مذاكرة</a>
-  <a href="chat.html">🤖 الشات بوت AI</a>
-  <a href="planner.html">🗓️ مخططي الأسبوعي</a>
+  <a href="notes.html"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span> المذكرات</a>
+  <a href="exams.html"><span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span> الامتحانات</a>
+  <a href="leaderboard.html"><span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.2H5a3 3 0 0 0 3 4"/><path d="M16 5.2h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8.5 20h7"/></svg></span> الصدارة</a>
+  <a href="study.html"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.2l3 1.8"/></svg></span> ابدأ مذاكرة</a>
+  <a href="chat.html"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3.2"/><path d="M12 4.2v3.8"/><circle cx="9.2" cy="13.2" r="1"/><circle cx="14.8" cy="13.2" r="1"/><path d="M9.8 16.2h4.4"/></svg></span> الشات بوت AI</a>
+  <a href="planner.html"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="2.4"/><path d="M8 3.6V7M16 3.6V7M4 10.6h16"/></svg></span> مخططي الأسبوعي</a>
   <a href="profile.html">الملف الشخصي</a>
 </nav>
 
@@ -323,12 +323,12 @@ button[type="submit"] {
   </section>
 
   <div class="subjects-row">
-    <a class="subj" href="exams.html?subject=arabic" data-subj="arabic"><img src="ic-book.png" alt="" /><span>عربي</span><b class="subj-count" data-count="arabic"></b></a>
-    <a class="subj" href="exams.html?subject=english" data-subj="english"><img src="ic-globe.png" alt="" /><span>الإنجليزية</span><b class="subj-count" data-count="english"></b></a>
-    <a class="subj" href="exams.html?subject=math" data-subj="math"><img src="ic-chart.png" alt="" /><span>رياضة</span><b class="subj-count" data-count="math"></b></a>
-    <a class="subj" href="exams.html?subject=science" data-subj="science"><img src="ic-lab.png" alt="" /><span>علوم</span><b class="subj-count" data-count="science"></b></a>
-    <a class="subj" href="exams.html?subject=history" data-subj="history"><img src="ic-scroll.png" alt="" /><span>تاريخ</span><b class="subj-count" data-count="history"></b></a>
-    <a class="subj" href="exams.html?subject=philosophy" data-subj="philosophy"><img src="ic-bulb.png" alt="" /><span>فلسفة</span><b class="subj-count" data-count="philosophy"></b></a>
+    <a class="subj" href="exams.html?subject=arabic" data-subj="arabic"><span class="mi mi-purple subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span><span>عربي</span><b class="subj-count" data-count="arabic"></b></a>
+    <a class="subj" href="exams.html?subject=english" data-subj="english"><span class="mi mi-green subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><path d="M12 4c2.4 2.6 2.4 13.4 0 16M12 4c-2.4 2.6-2.4 13.4 0 16"/></svg></span><span>الإنجليزية</span><b class="subj-count" data-count="english"></b></a>
+    <a class="subj" href="exams.html?subject=math" data-subj="math"><span class="mi mi-green subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 4.4V19.6h15.2"/><path d="M8.4 16v-4.2M12.2 16V8.4M16 16v-6.2"/></svg></span><span>رياضة</span><b class="subj-count" data-count="math"></b></a>
+    <a class="subj" href="exams.html?subject=science" data-subj="science"><span class="mi mi-green subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 4h5.2"/><path d="M10.2 4v5l-3.8 7.6A2 2 0 0 0 8.2 19.6h7.6a2 2 0 0 0 1.8-3l-3.8-7.6V4"/></svg></span><span>علوم</span><b class="subj-count" data-count="science"></b></a>
+    <a class="subj" href="exams.html?subject=history" data-subj="history"><span class="mi mi-gold subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6.6L18 8v12.5H7z"/><path d="M13.4 3.6V8H18"/><path d="M10 13h5M10 16.5h3.4"/></svg></span><span>تاريخ</span><b class="subj-count" data-count="history"></b></a>
+    <a class="subj" href="exams.html?subject=philosophy" data-subj="philosophy"><span class="mi mi-gold subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 18.4h5.2M10.4 21h3.2"/><path d="M12 3a6 6 0 0 0-3.4 10.9c.5.4.8 1.1.8 1.9h5.2c0-.8.3-1.5.8-1.9A6 6 0 0 0 12 3z"/></svg></span><span>فلسفة</span><b class="subj-count" data-count="philosophy"></b></a>
   </div>
 
   <a class="continue" href="exams.html">
@@ -387,7 +387,7 @@ button[type="submit"] {
   </div>
 
   <div class="support-strip">
-    <span style="font-size:18px">💬</span>
+    <span style="font-size:18px"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg></span></span>
     <div>
       <h4>حاجة مش واضحة؟</h4>
       <p>ابعت للإدارة وهنرد عليك.</p>
@@ -405,19 +405,19 @@ button[type="submit"] {
 </main>
 
 <nav class="tabbar">
-  <a class="tab active" href="index.html"><img class="ic-img" src="ic-target.png" alt="" />الرئيسية</a>
-  <a class="tab" href="notes.html"><img class="ic-img" src="ic-books.png" alt="" />المواد</a>
-  <a class="tab" href="exams.html"><img class="ic-img" src="ic-check.png" alt="" />الامتحانات</a>
-  <a class="tab" href="chat.html"><img class="ic-img" src="ic-bulb.png" alt="" />الشات</a>
-  <a class="tab" href="profile.html"><img class="ic-img" src="ic-cap.png" alt="" />حسابي</a>
+  <a class="tab active" href="index.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>الرئيسية</a>
+  <a class="tab" href="notes.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span>المواد</a>
+  <a class="tab" href="exams.html"><span class="mi mi-green tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span>الامتحانات</a>
+  <a class="tab" href="chat.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg></span>الشات</a>
+  <a class="tab" href="profile.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.5"/><path d="M5 20c1.5-3.4 4-5 7-5s5.5 1.6 7 5"/></svg></span>حسابي</a>
 </nav>
 
 <div id="winBanner" class="win-banner" style="display: none;">
   <div class="win-content">
-    <span class="win-icon">🎉</span>
+    <span class="win-icon"><span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m11 4 1.5 4.1L16.6 9.6 12.5 11.1 11 15.2 9.5 11.1 5.4 9.6 9.5 8.1z"/><path d="M17.6 14.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></span></span>
     <p id="winMessage">مبروك يا دكتور! فزت بلقب جديد وشهادة تقدير!</p>
-    <button type="button" data-action="view-certificate" class="win-btn">استلم الشهادة 📜</button>
-    <button type="button" data-action="close-banner" class="close-banner" title="إغلاق">✕</button>
+    <button type="button" data-action="view-certificate" class="win-btn">استلم الشهادة <span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6.6L18 8v12.5H7z"/><path d="M13.4 3.6V8H18"/><path d="M10 13h5M10 16.5h3.4"/></svg></span></button>
+    <button type="button" data-action="close-banner" class="close-banner" title="إغلاق"><span class="mi mi-red" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 6.4 17.6 17.6M17.6 6.4 6.4 17.6"/></svg></span></button>
   </div>
 </div>
 
@@ -474,17 +474,7 @@ button[type="submit"] {
       document.getElementById("heroCta").textContent = "شوف المواد ‹";
       document.getElementById("heroCta").href = "notes.html";
       var statsBox = document.querySelector(".stats");
-      if (statsBox) {
-        var guestCard = document.createElement("a");
-        guestCard.className = "guest-card";
-        guestCard.href = "login.html?next=index.html";
-        guestCard.innerHTML =
-          '<span class="gc-ic">🔐</span>' +
-          '<div class="gc-txt"><b>سجّل دخولك عشان نحفظ نقاطك</b>' +
-          '<span>من غير حساب مفيش نقاط ولا ترتيب — الدخول بيحفظ تقدمك.</span></div>' +
-          '<span class="gc-go">دخول ‹</span>';
-        statsBox.parentNode.replaceChild(guestCard, statsBox);
-      }
+      if (statsBox) statsBox.remove();
       return;
     }
     document.getElementById("heroHint").textContent = "كمّل من اللي وقفت عنده، وكل خطوة بتقربك لحلمك.";
@@ -633,5 +623,39 @@ button[type="submit"] {
 })();
 
   </script>
+<!--AR-DIGITS-->
+<script>
+(function () {
+  var M = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, CODE: 1, PRE: 1 };
+  function conv(t) { return t.replace(/[0-9]/g, function (d) { return M[d]; }); }
+  function walk(n) {
+    if (n.nodeType === 3) {
+      var p = n.parentNode;
+      if (p && SKIP[p.nodeName]) return;
+      var v = n.nodeValue;
+      if (v && /[0-9]/.test(v)) { var nv = conv(v); if (nv !== v) n.nodeValue = nv; }
+      return;
+    }
+    if (n.nodeType !== 1 || SKIP[n.nodeName]) return;
+    for (var i = 0; i < n.childNodes.length; i++) walk(n.childNodes[i]);
+  }
+  function run() { if (document.body) walk(document.body); }
+  if (document.readyState !== "loading") run(); else document.addEventListener("DOMContentLoaded", run);
+  window.addEventListener("load", function () {
+    run();
+    try {
+      var mo = new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var m = ms[i];
+          if (m.type === "characterData") { if (m.target.parentNode) walk(m.target.parentNode); }
+          else { for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]); }
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>

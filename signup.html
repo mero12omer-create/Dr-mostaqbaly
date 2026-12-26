@@ -12,16 +12,16 @@
         el.textContent = text;
       }
       window.onerror = function (msg, url, line, col, error) {
-        showBanner("⚠️ خطأ JS: " + msg + " — سطر " + line + ":" + col);
+        showBanner(" خطأ JS: " + msg + " — سطر " + line + ":" + col);
         return false;
       };
       window.addEventListener("unhandledrejection", function (event) {
-        showBanner("⚠️ خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
+        showBanner(" خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
       });
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>إنشاء حساب - دكتور مستقبلي 🩺</title>
+    <title>إنشاء حساب - دكتور مستقبلي </title>
   <meta name="description" content="أنشئ حسابك مجاناً في منصة دكتور مستقبلي وابدأ رحلة التفوق." />
   <meta name="theme-color" content="#0b1020" />
   <meta property="og:type" content="website" />
@@ -40,7 +40,7 @@
     <div id="statusBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#dc2626; color:#fff; padding:14px; font-size:15px; text-align:center; direction:rtl; word-break:break-word;"></div>
     <main class="container">
       <div class="login-box">
-        <h2>إنشاء حساب جديد 🩺</h2>
+        <h2>إنشاء حساب جديد <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v4.6a4 4 0 0 0 8 0V4"/><path d="M12 12.6v3.2a3.2 3.2 0 0 0 3.2 3.2"/><circle cx="17.4" cy="17.2" r="1.9"/></svg></span></h2>
         <p>انضم لطلاب الثانوية وابدأ رحلتك الآن</p>
 
         <form id="signupForm">
@@ -58,8 +58,8 @@
           <div class="form-group">
             <label for="branch">النظام التعليمي</label>
             <select id="branch" required>
-              <option value="عام">عام 🎓</option>
-              <option value="أزهر">أزهر 🕌</option>
+              <option value="عام">عام <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span></option>
+              <option value="أزهر">أزهر <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c1.9 1.9 2.9 3 2.9 4.6H9.1c0-1.6 1-2.7 2.9-4.6z"/><path d="M5.2 21V12a6.8 6.8 0 0 1 13.6 0v9"/><path d="M10.2 21v-3.8a1.8 1.8 0 0 1 3.6 0V21"/></svg></span></option>
             </select>
             <span
               class="small-text"
@@ -111,5 +111,39 @@
     </main>
 
     <script src="script.js"></script>
-  </body>
+  <!--AR-DIGITS-->
+<script>
+(function () {
+  var M = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, CODE: 1, PRE: 1 };
+  function conv(t) { return t.replace(/[0-9]/g, function (d) { return M[d]; }); }
+  function walk(n) {
+    if (n.nodeType === 3) {
+      var p = n.parentNode;
+      if (p && SKIP[p.nodeName]) return;
+      var v = n.nodeValue;
+      if (v && /[0-9]/.test(v)) { var nv = conv(v); if (nv !== v) n.nodeValue = nv; }
+      return;
+    }
+    if (n.nodeType !== 1 || SKIP[n.nodeName]) return;
+    for (var i = 0; i < n.childNodes.length; i++) walk(n.childNodes[i]);
+  }
+  function run() { if (document.body) walk(document.body); }
+  if (document.readyState !== "loading") run(); else document.addEventListener("DOMContentLoaded", run);
+  window.addEventListener("load", function () {
+    run();
+    try {
+      var mo = new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var m = ms[i];
+          if (m.type === "characterData") { if (m.target.parentNode) walk(m.target.parentNode); }
+          else { for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]); }
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  });
+})();
+</script>
+</body>
 </html>

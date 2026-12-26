@@ -16,11 +16,11 @@
         bannerTimer = setTimeout(function () { el.style.display = "none"; }, 7000);
       }
       window.onerror = function (msg, url, line, col, error) {
-        showBanner("⚠️ خطأ JS: " + msg + " — سطر " + line + ":" + col);
+        showBanner(" خطأ JS: " + msg + " — سطر " + line + ":" + col);
         return false;
       };
       window.addEventListener("unhandledrejection", function (event) {
-        showBanner("⚠️ خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
+        showBanner(" خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
       });
     </script>
     <meta charset="UTF-8" />
@@ -167,8 +167,8 @@
       <div class="navbar">
         <h2 class="logo">دكتور مستقبلي</h2>
         <div class="nav-actions">
-          <a href="index.html" class="icon-btn" title="الرئيسية">🏠</a>
-          <button class="icon-btn" id="themeToggle" title="تغيير المظهر">🌙</button>
+          <a href="index.html" class="icon-btn" title="الرئيسية"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span></a>
+          <button class="icon-btn" id="themeToggle" title="تغيير المظهر"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4 8.6 8.6 0 1 0 20 14.6z"/></svg></span></button>
         </div>
       </div>
     </header>
@@ -176,12 +176,12 @@
     <main class="study-shell">
       <section class="study-hero">
         <div class="study-content">
-          <div class="study-topline"><span class="study-kicker">جلسة رقم <b id="sessionNumber" style="margin:0 .3em">3</b> اليوم</span><span aria-hidden="true">📚</span></div>
+          <div class="study-topline"><span class="study-kicker">جلسة رقم <b id="sessionNumber" style="margin:0 .3em">3</b> اليوم</span><span aria-hidden="true"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span></span></div>
           <h1 class="study-title">ابدأ مذاكرة</h1>
           <div class="subject-strip" id="subjectStrip" aria-label="اختيار المادة"></div>
 
           <div id="studyGoalView" class="goal-panel">
-            <h3>🎯 حدد هدفك اليومي</h3>
+            <h3><span class="mi mi-pink" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r=".7"/></svg></span> حدد هدفك اليومي</h3>
             <p class="study-sub">اختار الوقت اللي عايز توصله النهارده</p>
             <div class="study-presets" id="studyPresets"></div>
             <div class="study-adjuster"><button type="button" id="goalMinus" aria-label="أقل">−</button><div class="study-goal-value"><div class="num" id="goalValue">2</div><div class="unit" id="goalUnit">ساعة</div></div><button type="button" id="goalPlus" aria-label="أكثر">+</button></div>
@@ -192,10 +192,10 @@
           <div id="studyTimerView">
             <div class="focus-row"><button class="focus-chip" data-focus="15">15 دقيقة</button><button class="focus-chip active" data-focus="25">تركيز 25 / راحة 5</button><button class="focus-chip" data-focus="45">45 دقيقة</button></div>
             <div class="timer-ring"><svg viewBox="0 0 230 230"><circle cx="115" cy="115" r="100" stroke="rgba(255,255,255,.25)" stroke-width="10" fill="none"/><circle id="timerProgress" cx="115" cy="115" r="100" stroke="#ffb52e" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="628" stroke-dashoffset="628"/></svg><div class="timer-center"><div class="timer-display" id="timerDisplay">25:00</div><div class="timer-goal-label" id="timerPercent">0% من الجلسة</div></div></div>
-            <div class="timer-status" id="timerStatus">جاهز تبدأ؟ يلا بينا 💪</div>
-            <div class="timer-actions"><button type="button" class="timer-start" id="startPauseBtn">▶️ ابدأ</button><button type="button" class="timer-finish" id="finishBtn">إنهاء</button><button type="button" class="timer-change" id="changeGoalBtn">✏️ تغيير الهدف اليومي</button></div>
+            <div class="timer-status" id="timerStatus">جاهز تبدأ؟ يلا بينا <span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 3 6.6 13.2h4.8l-1.2 7.8 7-10.4h-4.9z"/></svg></span></div>
+            <div class="timer-actions"><button type="button" class="timer-start" id="startPauseBtn">▶ ابدأ</button><button type="button" class="timer-finish" id="finishBtn">إنهاء</button><button type="button" class="timer-change" id="changeGoalBtn"><span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="m13.6 5.4 4 4"/></svg></span> تغيير الهدف اليومي</button></div>
             <div class="study-success" id="studySuccess"></div>
-            <div class="study-progress"><div class="progress-head"><span>هدف اليوم</span><span id="dailyGoalLabel">1 س 40 د من 3 س</span></div><div class="progress-track"><div class="progress-fill" id="dailyProgressFill"></div></div><div class="progress-line"><span id="dailyProgressText">فاضل ساعة و20 دقيقة وتحقق هدفك</span><span>🔥</span></div><div class="study-stats"><span><b id="statToday">0</b>اليوم</span><span><b id="statWeek">0</b>هذا الأسبوع</span><span><b id="statStreak">6</b>أيام الالتزام</span></div></div>
+            <div class="study-progress"><div class="progress-head"><span>هدف اليوم</span><span id="dailyGoalLabel">1 س 40 د من 3 س</span></div><div class="progress-track"><div class="progress-fill" id="dailyProgressFill"></div></div><div class="progress-line"><span id="dailyProgressText">فاضل ساعة و20 دقيقة وتحقق هدفك</span><span><span class="mi mi-pink" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c3 3.9 5 6 5 8.9a5 5 0 0 1-10 0c0-1.5.6-2.7 1.7-3.9C9.5 9.7 12 6.7 12 3.2z"/></svg></span></span></div><div class="study-stats"><span><b id="statToday">0</b>اليوم</span><span><b id="statWeek">0</b>هذا الأسبوع</span><span><b id="statStreak">6</b>أيام الالتزام</span></div></div>
           </div>
         </div>
       </section>
@@ -214,9 +214,9 @@
           <div class="focus-meta"><span id="nextTask">المهمة القادمة: —</span><span id="nextTime">—</span></div>
         </div>
         <div class="plan-stats">
-          <div class="stat-card"><span class="stat-icon">✓</span><div><small>المهام المكتملة</small><strong id="completedCount">٠ / ٠</strong></div></div>
+          <div class="stat-card"><span class="stat-icon"><span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.6 4.6 4.6L19 7.4"/></svg></span></span><div><small>المهام المكتملة</small><strong id="completedCount">٠ / ٠</strong></div></div>
           <div class="stat-card"><span class="stat-icon">◷</span><div><small>وقت مذاكرة النهارده</small><strong id="todayMinutes">—</strong></div></div>
-          <div class="stat-card"><span class="stat-icon">↗</span><div><small>إنجاز الأسبوع</small><strong id="completionPercent">٠٪</strong><span class="weekly-progress"><i id="weeklyProgressBar"></i></span></div></div>
+          <div class="stat-card"><span class="stat-icon"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13.4 6 6 6-6 6"/></svg></span></span><div><small>إنجاز الأسبوع</small><strong id="completionPercent">٠٪</strong><span class="weekly-progress"><i id="weeklyProgressBar"></i></span></div></div>
         </div>
       </section>
 
@@ -229,8 +229,8 @@
       </section>
 
       <section class="bottom-grid">
-        <div class="notice-card"><div class="notice-symbol">↳</div><div><h3>ملاحظة الأسبوع</h3><p>الجيم: السبت ٤:٣٠، الاثنين ٦، الأربعاء ٤، والجمعة ٤:٣٠. الأحد بعد ٦ نحو، والجمعة إنجليزي إجباري من ٢ إلى ٤.</p></div></div>
-        <div class="quick-card"><div><p class="kicker">ماذا بعد؟</p><h3>اختار مهمة وابدأ</h3></div><button id="resetTasks" class="text-button">تصفير الإنجاز ↺</button></div>
+        <div class="notice-card"><div class="notice-symbol"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13.4 6 6 6-6 6"/></svg></span></div><div><h3>ملاحظة الأسبوع</h3><p>الجيم: السبت ٤:٣٠، الاثنين ٦، الأربعاء ٤، والجمعة ٤:٣٠. الأحد بعد ٦ نحو، والجمعة إنجليزي إجباري من ٢ إلى ٤.</p></div></div>
+        <div class="quick-card"><div><p class="kicker">ماذا بعد؟</p><h3>اختار مهمة وابدأ</h3></div><button id="resetTasks" class="text-button">تصفير الإنجاز <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span></button></div>
       </section>
     </main>
     <script src="script.js"></script>
@@ -256,7 +256,7 @@
       let focusCompleting = false;
       let focusDurationMinutes = Number(localStorage.getItem("studyFocusMinutes")) || 25;
       let selectedStudySubject = localStorage.getItem("studySubject") || "history";
-      const studySubjects = [{key:"science",label:"العلوم المتكاملة 🔬"},{key:"history",label:"التاريخ 📜"},{key:"arabic",label:"العربي 📖"},{key:"english",label:"الإنجليزية 🔤"},{key:"philosophy",label:"الفلسفة 🧠"},{key:"math",label:"الرياضيات 📐"}];
+      const studySubjects = [{key:"science",label:"العلوم المتكاملة "},{key:"history",label:"التاريخ "},{key:"arabic",label:"العربي "},{key:"english",label:"الإنجليزية "},{key:"philosophy",label:"الفلسفة "},{key:"math",label:"الرياضيات "}];
       let studyTickHandle = null;
 
       function saveStudyState() {
@@ -375,11 +375,11 @@
         const ring = document.getElementById("timerProgress");
         if (ring) { const circumference = 2 * Math.PI * 100; ring.style.strokeDashoffset = String(circumference - (pct / 100) * circumference); ring.style.stroke = pct >= 100 ? "#22c55e" : "#ffb52e"; }
         const btn = document.getElementById("startPauseBtn");
-        if (btn) btn.textContent = studyTimerRunning ? "⏸️ إيقاف" : (elapsed > 0 ? "▶️ استكمال" : "▶️ ابدأ");
+        if (btn) btn.textContent = studyTimerRunning ? " إيقاف" : (elapsed > 0 ? "▶ استكمال" : "▶ ابدأ");
         const status = document.getElementById("timerStatus");
         if (status) status.textContent = studyTimerRunning
-          ? (studyLocalOnlyMode ? "شغّال دلوقتي… وقتك محفوظ على جهازك 📚" : "شغّال دلوقتي… ركّز وذاكر 📚")
-          : (elapsed > 0 ? "متوقف مؤقتًا — كمّل لما تجهز" : "جاهز تبدأ؟ يلا بينا 💪");
+          ? (studyLocalOnlyMode ? "شغّال دلوقتي… وقتك محفوظ على جهازك " : "شغّال دلوقتي… ركّز وذاكر ")
+          : (elapsed > 0 ? "متوقف مؤقتًا — كمّل لما تجهز" : "جاهز تبدأ؟ يلا بينا ");
         document.querySelectorAll(".focus-chip").forEach((chip) => chip.classList.toggle("active", Number(chip.dataset.focus) === focusDurationMinutes));
       }
 
@@ -395,7 +395,7 @@
         saveStudyState();
         updateTimerUI();
         try { if (navigator.vibrate) navigator.vibrate([250, 120, 250]); } catch (e) { /* تجاهل */ }
-        showBanner("خلّصت جولة التركيز ✅ خد راحة 5 دقايق وارجع كمّل", "ok");
+        showBanner("خلّصت جولة التركيز  خد راحة 5 دقايق وارجع كمّل", "ok");
         const token = localStorage.getItem("studentAuthToken");
         if (token) {
           try {
@@ -518,8 +518,8 @@
             showBanner(
               (attempt.message ? attempt.message + " — " : "") +
                 (wasRunning
-                  ? "⏸️ وقفنا التايمر على جهازك، وهنحاول نزامن وقتك مع السيرفر تاني."
-                  : "⚠️ إنت مذاكرتك شغالة عادي دلوقتي، وهنحاول نحفظ وقتك على السيرفر تاني."),
+                  ? " وقفنا التايمر على جهازك، وهنحاول نزامن وقتك مع السيرفر تاني."
+                  : " إنت مذاكرتك شغالة عادي دلوقتي، وهنحاول نحفظ وقتك على السيرفر تاني."),
               "warn"
             );
           }
@@ -543,7 +543,7 @@
           const res = await postStudyApi("/api/study/session", {});
           if (res.ok) {
             localStorage.removeItem(pendingKey);
-            showBanner("✅ اتزامن وقت مذاكرتك القديم مع السيرفر", "ok");
+            showBanner(" اتزامن وقت مذاكرتك القديم مع السيرفر", "ok");
             refreshStudyStats();
           }
         } catch (e) { /* نحاول تاني بعدين */ }
@@ -553,7 +553,7 @@
         const elapsed = studyCurrentElapsed();
         const minutes = Math.floor(elapsed / 60);
         if (minutes < 1) {
-          showBanner("لسه مذاكرتش دقيقة كاملة، كمّل شوية كمان 💪");
+          showBanner("لسه مذاكرتش دقيقة كاملة، كمّل شوية كمان ");
           return;
         }
         if (!window.confirm(`هتحفظ جلسة مدتها تقريبًا ${minutesLabel(minutes)}؟`)) return;
@@ -580,7 +580,7 @@
           const success = document.getElementById("studySuccess");
           if (success) {
             success.style.display = "block";
-            success.textContent = `🎉 عاش يا دكتور! سجّلنا ${minutesLabel(minutes)} مذاكرة. كمّل كده وابقى الأول في لوحة الصدارة!`;
+            success.textContent = ` عاش يا دكتور! سجّلنا ${minutesLabel(minutes)} مذاكرة. كمّل كده وابقى الأول في لوحة الصدارة!`;
           }
           refreshStudyStats();
         } catch (error) {
@@ -593,7 +593,7 @@
           localStorage.setItem("studyPendingSyncMinutes", String(Math.max(1, minutes)));
           showBanner(
             (error.message ? error.message + " — " : "") +
-              "⏳ وقت مذاكرتك محفوظ على جهازك، وهنحاول نزامنه مع السيرفر تاني (بدون ما توقف مذاكرة).",
+              " وقت مذاكرتك محفوظ على جهازك، وهنحاول نزامنه مع السيرفر تاني (بدون ما توقف مذاكرة).",
             "warn"
           );
           refreshStudyStats();
@@ -631,7 +631,7 @@
          ربط الأحداث عند التحميل
       ===================================================== */
       function renderStudySubjects() { const box=document.getElementById("subjectStrip"); if(!box) return; box.innerHTML=studySubjects.map(s=>`<button type="button" class="subject-pill ${s.key===selectedStudySubject?"active":""}" data-subject="${s.key}">${s.label}</button>`).join(""); }
-      function updateDailyProgress() { const goal=Math.max(1,studyGoalMinutes); const today=Number(document.getElementById("statToday")?.dataset.minutes||0); const pct=Math.min(100,Math.round(today/goal*100)); const fill=document.getElementById("dailyProgressFill"); if(fill) fill.style.width=pct+"%"; const label=document.getElementById("dailyGoalLabel"); if(label) label.textContent=`${minutesLabel(today)} من ${minutesLabel(goal)}`; const text=document.getElementById("dailyProgressText"); if(text) text.textContent=today>=goal?"أحسنت! حققت هدفك اليوم 🎉":"فاضل "+minutesLabel(Math.max(0,goal-today))+" وتحقق هدفك"; }
+      function updateDailyProgress() { const goal=Math.max(1,studyGoalMinutes); const today=Number(document.getElementById("statToday")?.dataset.minutes||0); const pct=Math.min(100,Math.round(today/goal*100)); const fill=document.getElementById("dailyProgressFill"); if(fill) fill.style.width=pct+"%"; const label=document.getElementById("dailyGoalLabel"); if(label) label.textContent=`${minutesLabel(today)} من ${minutesLabel(goal)}`; const text=document.getElementById("dailyProgressText"); if(text) text.textContent=today>=goal?"أحسنت! حققت هدفك اليوم ":"فاضل "+minutesLabel(Math.max(0,goal-today))+" وتحقق هدفك"; }
       function setFocusDuration(minutes) { focusDurationMinutes=Math.max(5,Number(minutes)||25); localStorage.setItem("studyFocusMinutes",String(focusDurationMinutes)); updateTimerUI(); }
       window.addEventListener("DOMContentLoaded", () => {
         document.getElementById("studyPresets")?.addEventListener("click", (event) => {
@@ -668,11 +668,45 @@
     </script>
   
     <nav class="tabbar">
-      <a class="tab" href="index.html"><img class="ic-img" src="ic-target.png" alt="" />الرئيسية</a>
-      <a class="tab" href="notes.html"><img class="ic-img" src="ic-books.png" alt="" />المواد</a>
-      <a class="tab" href="exams.html"><img class="ic-img" src="ic-check.png" alt="" />الامتحانات</a>
-      <a class="tab" href="chat.html"><img class="ic-img" src="ic-bulb.png" alt="" />الشات</a>
-      <a class="tab" href="profile.html"><img class="ic-img" src="ic-cap.png" alt="" />حسابي</a>
+      <a class="tab" href="index.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>الرئيسية</a>
+      <a class="tab" href="notes.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span>المواد</a>
+      <a class="tab" href="exams.html"><span class="mi mi-green tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span>الامتحانات</a>
+      <a class="tab" href="chat.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg></span>الشات</a>
+      <a class="tab" href="profile.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.5"/><path d="M5 20c1.5-3.4 4-5 7-5s5.5 1.6 7 5"/></svg></span>حسابي</a>
     </nav>
-  </body>
+  <!--AR-DIGITS-->
+<script>
+(function () {
+  var M = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, CODE: 1, PRE: 1 };
+  function conv(t) { return t.replace(/[0-9]/g, function (d) { return M[d]; }); }
+  function walk(n) {
+    if (n.nodeType === 3) {
+      var p = n.parentNode;
+      if (p && SKIP[p.nodeName]) return;
+      var v = n.nodeValue;
+      if (v && /[0-9]/.test(v)) { var nv = conv(v); if (nv !== v) n.nodeValue = nv; }
+      return;
+    }
+    if (n.nodeType !== 1 || SKIP[n.nodeName]) return;
+    for (var i = 0; i < n.childNodes.length; i++) walk(n.childNodes[i]);
+  }
+  function run() { if (document.body) walk(document.body); }
+  if (document.readyState !== "loading") run(); else document.addEventListener("DOMContentLoaded", run);
+  window.addEventListener("load", function () {
+    run();
+    try {
+      var mo = new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var m = ms[i];
+          if (m.type === "characterData") { if (m.target.parentNode) walk(m.target.parentNode); }
+          else { for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]); }
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  });
+})();
+</script>
+</body>
 </html>

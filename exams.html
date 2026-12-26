@@ -12,18 +12,18 @@
         el.textContent = text;
       }
       window.onerror = function (msg, url, line, col, error) {
-        showBanner("⚠️ خطأ JS: " + msg + " — سطر " + line + ":" + col);
+        showBanner(" خطأ JS: " + msg + " — سطر " + line + ":" + col);
         return false;
       };
       window.addEventListener("unhandledrejection", function (event) {
-        showBanner("⚠️ خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
+        showBanner(" خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
       });
       function showExamModal(options) {
         options = options || {};
         var overlay = document.getElementById("examModalOverlay");
         if (!overlay) { alert(options.message || ""); return; }
         var type = options.type || "info";
-        var icons = { success: "✅", error: "❌", warning: "⚠️", info: "ℹ️" };
+        var icons = { success: "", error: "", warning: "", info: "ℹ" };
         overlay.className = "exam-modal-overlay active " + type;
         document.getElementById("examModalIcon").textContent = options.icon || icons[type] || icons.info;
         document.getElementById("examModalTitle").textContent = options.title || "";
@@ -50,7 +50,7 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>الامتحانات - دكتور مستقبلي 🩺</title>
+    <title>الامتحانات - دكتور مستقبلي </title>
   <meta name="description" content="امتحانات تفاعلية على كل درس مع تصحيح فوري وشرح، في منصة دكتور مستقبلي." />
   <meta name="theme-color" content="#F6F3FE" />
   <meta property="og:type" content="website" />
@@ -502,7 +502,7 @@ button[type="submit"] {
   <body>
     <div class="exam-modal-overlay" id="examModalOverlay">
       <div class="exam-modal-box" role="dialog" aria-modal="true">
-        <div class="exam-modal-icon" id="examModalIcon">ℹ️</div>
+        <div class="exam-modal-icon" id="examModalIcon">ℹ</div>
         <h3 class="exam-modal-title" id="examModalTitle"></h3>
         <p class="exam-modal-msg" id="examModalMsg"></p>
         <button class="exam-modal-btn" id="examModalBtn" type="button">تمام</button>
@@ -513,19 +513,25 @@ button[type="submit"] {
       <div class="navbar">
         <h2 class="logo">دكتور مستقبلي</h2>
         <div class="nav-actions">
-          <a href="index.html" class="icon-btn" title="الرئيسية">🏠</a>
-          <a href="notes.html" class="icon-btn" title="المذكرات">📚</a>
-          <a href="leaderboard.html" class="icon-btn" title="الصدارة">🏆</a>
-          <a href="study.html" class="icon-btn" title="مذاكرة">⏱️</a>
-          <a href="chat.html" class="icon-btn" title="الشات بوت">🤖</a>
-          <a href="profile.html" class="icon-btn" title="الملف الشخصي">👤</a>
+          <a href="index.html" class="icon-btn" title="الرئيسية"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span></a>
+          <a href="notes.html" class="icon-btn" title="المذكرات"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span></a>
+          <a href="leaderboard.html" class="icon-btn" title="الصدارة"><span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.2H5a3 3 0 0 0 3 4"/><path d="M16 5.2h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8.5 20h7"/></svg></span></a>
+          <details class="hdr-more">
+            <summary class="icon-btn" title="المزيد"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></summary>
+            <div class="hdr-more-list">
+              <a href="study.html">مذاكرة</a>
+              <a href="chat.html">الشات بوت</a>
+              <a href="profile.html">الملف الشخصي</a>
+              <a href="index.html">الرئيسية</a>
+            </div>
+          </details>
         </div>
       </div>
     </header>
 
     <main class="container">
       <section id="subjectSelection">
-        <h2 class="section-title">اختر المادة 📚</h2>
+        <h2 class="section-title">اختر المادة <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span></h2>
         <div
           style="
             margin-bottom: 16px;
@@ -543,8 +549,8 @@ button[type="submit"] {
           <div class="filter-select-row">
             <label for="examBranchFilter">النظام الدراسي</label>
             <select id="examBranchFilter" class="content-select">
-              <option value="عام">عام 🎓</option>
-              <option value="أزهر">أزهر 🕌</option>
+              <option value="عام">عام <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span></option>
+              <option value="أزهر">أزهر <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c1.9 1.9 2.9 3 2.9 4.6H9.1c0-1.6 1-2.7 2.9-4.6z"/><path d="M5.2 21V12a6.8 6.8 0 0 1 13.6 0v9"/><path d="M10.2 21v-3.8a1.8 1.8 0 0 1 3.6 0V21"/></svg></span></option>
             </select>
           </div>
           <div class="filter-caption">اختر المجموعة ثم المادة</div>
@@ -565,10 +571,10 @@ button[type="submit"] {
           "
         >
           <h2 class="section-title" id="subjectTitle" style="margin: 0">
-            الدروس المتاحة 📖
+            الدروس المتاحة <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span>
           </h2>
           <button id="backToSubjectsBtn" class="btn-outline">
-            رجوع للمواد ↩️
+            رجوع للمواد <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span>
           </button>
         </div>
         <div class="cards-grid-4" id="lessonsGrid"></div>
@@ -577,7 +583,7 @@ button[type="submit"] {
       <section id="examChallengeBox" style="display: none"></section>
     
       <div class="support-strip">
-        <span style="font-size:18px">💬</span>
+        <span style="font-size:18px"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg></span></span>
         <div>
           <h4>حاجة مش واضحة؟</h4>
           <p>ابعت للإدارة وهنرد عليك.</p>
@@ -681,18 +687,18 @@ button[type="submit"] {
 
       // الجمل التحفيزية
       const correctQuotes = [
-        "عاش يا دكتور! كمل يا بطل 🩺✨",
-        "الله ينور عليك! إجابة ممتازة 🔥",
-        "أسطورة والله! استمر كده 💪",
-        "إيه الشطارة دي! برافو عليك 🏆",
-        "الله عليك يا دكتور المستقبل 🎉",
+        "عاش يا دكتور! كمل يا بطل ",
+        "الله ينور عليك! إجابة ممتازة ",
+        "أسطورة والله! استمر كده ",
+        "إيه الشطارة دي! برافو عليك ",
+        "الله عليك يا دكتور المستقبل ",
       ];
 
       const wrongQuotes = [
-        "ولا يهمك يا بطل! عادي سؤال ومش آخر الدنيا، المهم نتعلم منه 💪",
-        "جل من لا يسهو! ركز في التوضيح وحلها صح المرة الجاية 💡",
-        "ولا تزعل نفسك، الوقعة دي هي اللي هتعلمك صح 😉",
-        "عادي جداً! المهم عرفت الصح دلوقتي عشان متغلطش فيه في الامتحان 🚀",
+        "ولا يهمك يا بطل! عادي سؤال ومش آخر الدنيا، المهم نتعلم منه ",
+        "جل من لا يسهو! ركز في التوضيح وحلها صح المرة الجاية ",
+        "ولا تزعل نفسك، الوقعة دي هي اللي هتعلمك صح ",
+        "عادي جداً! المهم عرفت الصح دلوقتي عشان متغلطش فيه في الامتحان ",
       ];
 
       function getRandomQuote(arr) {
@@ -740,7 +746,7 @@ button[type="submit"] {
       let activeLessonId = null;
       let activeExamId = null;
       let selectedAnswers = [];
-      // منع التسليم المزدوج: idle → submitting → done (النتيجة اللي اتسجلت فعلاً على السيرفر)
+      // منع التسليم المزدوج: idle  submitting  done (النتيجة اللي اتسجلت فعلاً على السيرفر)
       let examSubmitState = "idle";
       let lastExamResult = null;
 
@@ -850,7 +856,7 @@ button[type="submit"] {
 
         if (lessons.length === 0) {
           lessonsGrid.innerHTML =
-            '<p style="grid-column: 1/-1; text-align: center; color: gray; padding: 40px;">لا توجد دروس مضافة حالياً لهذه المادة 📖</p>';
+            '<p style="grid-column: 1/-1; text-align: center; color: gray; padding: 40px;">لا توجد دروس مضافة حالياً لهذه المادة </p>';
           return;
         }
 
@@ -861,7 +867,7 @@ button[type="submit"] {
           card.innerHTML = `
           <h3>${escapeExamHtml(l.title || "درس")}</h3>
         <p>عدد الأسئلة: ${Array.isArray(l.questions) ? l.questions.length : 0}</p>
-        <button class="btn-main">ابدأ التحدي 📝</button>
+        <button class="btn-main">ابدأ التحدي </button>
       `;
           lessonsGrid.appendChild(card);
         });
@@ -886,7 +892,7 @@ button[type="submit"] {
           showExamModal({
             type: "warning",
             title: "سجّل دخولك الأول",
-            message: "الامتحانات بتتصحح على السيرفر عشان نضمن درجتك ونقاطك. سجّل دخولك وارجع لصفحة الامتحانات. 💪",
+            message: "الامتحانات بتتصحح على السيرفر عشان نضمن درجتك ونقاطك. سجّل دخولك وارجع لصفحة الامتحانات. ",
             buttonText: "تسجيل الدخول",
             onClose: () => { window.location.href = "login.html?next=exams.html&reason=exam"; },
           });
@@ -899,8 +905,8 @@ button[type="submit"] {
         if (completed.includes(lessonId)) {
           showExamModal({
             type: "warning",
-            title: "⚠️ أدّيت الامتحان قبل كده",
-            message: "لقد أدّيت هذا الامتحان من قبل يا بطل! راجع الدرس وخُذ فرصة جديدة في امتحان آخر. 💪",
+            title: " أدّيت الامتحان قبل كده",
+            message: "لقد أدّيت هذا الامتحان من قبل يا بطل! راجع الدرس وخُذ فرصة جديدة في امتحان آخر. ",
           });
           return;
         }
@@ -934,16 +940,16 @@ button[type="submit"] {
       <div class="quiz-card-modern">
         <div class="quiz-top-bar">
           <span class="score-badge">${escapeExamHtml(lessonTitle)}</span>
-          <span class="score-badge">النقاط الحالية: <strong id="userScore">${earnedScore}</strong> ⭐</span>
+          <span class="score-badge">النقاط الحالية: <strong id="userScore">${earnedScore}</strong> </span>
           <span class="score-badge gf-combo-badge" id="gfComboBadge" style="display:none;"></span>
-          <button class="score-badge gf-mute" id="gfMuteBtn" type="button" title="تشغيل/كتم الصوت">🔇</button>
+          <button class="score-badge gf-mute" id="gfMuteBtn" type="button" title="تشغيل/كتم الصوت"></button>
         </div>
         <div class="progress-bar-bg" style="margin-bottom: 20px;">
           <div class="progress-bar-fill" style="width: ${pct}%;"></div>
         </div>
         <div class="coach">
           <img src="mascot-explain.png" alt="" />
-          <div class="coach-bubble">يلا نجاوب السؤال ده مع بعض 👇</div>
+          <div class="coach-bubble">يلا نجاوب السؤال ده مع بعض </div>
         </div>
         <h3 class="q-text">${currentQIdx + 1}. ${escapeExamHtml(qData.q)}</h3>
         <div class="options-container">${optionsHtml}</div>
@@ -952,7 +958,7 @@ button[type="submit"] {
           <span id="explanationText"></span>
         </div>
         <div style="margin-top: 25px; display: flex; justify-content: space-between; align-items: center;">
-          <button class="btn-outline" id="examExitBtn" type="button">إنهاء الامتحان ❌</button>
+          <button class="btn-outline" id="examExitBtn" type="button">إنهاء الامتحان </button>
           <button class="btn-main" id="nextQBtn" type="button" style="display: none;">السؤال التالي ⟵</button>
         </div>
       </div>
@@ -1075,7 +1081,7 @@ button[type="submit"] {
         if (!badge) return;
         if (gfCombo >= 2) {
           badge.style.display = "inline-block";
-          badge.textContent = "🔥 كومبو ×" + gfCombo;
+          badge.textContent = " كومبو ×" + gfCombo;
           badge.classList.toggle("gf-hot", gfCombo >= 5);
         } else {
           badge.style.display = "none";
@@ -1087,11 +1093,11 @@ button[type="submit"] {
         const btn = document.getElementById("gfMuteBtn");
         if (!btn || btn.dataset.bound === "1") return;
         btn.dataset.bound = "1";
-        btn.textContent = gfMuted ? "🔇" : "🔊";
+        btn.textContent = gfMuted ? "" : "";
         btn.addEventListener("click", () => {
           gfMuted = !gfMuted;
           try { localStorage.setItem("gfMuted", gfMuted ? "1" : "0"); } catch (e) {}
-          btn.textContent = gfMuted ? "🔇" : "🔊";
+          btn.textContent = gfMuted ? "" : "";
           if (!gfMuted) gfPlayCorrect();
         });
       }
@@ -1105,38 +1111,38 @@ button[type="submit"] {
         const speedBonus = Number(data.speedBonus || 0);
         const pct = total ? Math.round((score / total) * 100) : 0;
         const badgeNames = {
-          first_exam: "أول امتحان ✅",
-          combo10: "١٠ صح ورا بعض 🔥",
-          q100: "١٠٠ سؤال 💯",
-          perfect: "درجة كاملة 🏆",
+          first_exam: "أول امتحان ",
+          combo10: "١٠ صح ورا بعض ",
+          q100: "١٠٠ سؤال ",
+          perfect: "درجة كاملة ",
         };
         const earned = (data.badges || []).map((b) => badgeNames[b] || b);
         const revise = (data.wrongNumbers || []).slice(0, 10).map((n) => "س" + n).join("، ");
         const line = pct >= 90
-          ? "مستوى ممتاز، كمّل بنفس الروح 🚀"
+          ? "مستوى ممتاز، كمّل بنفس الروح "
           : pct >= 70
-            ? "شغل حلو، وفاضل شوية تركيز 💪"
+            ? "شغل حلو، وفاضل شوية تركيز "
             : pct >= 50
-              ? "أساس كويس، راجع اللي غلطت فيه وهتلاقي فرق كبير 🌱"
-              : "كل غلطة درس. ابدأ باللي غلطت فيه وهتلاقي نفسك أحسن 💙";
+              ? "أساس كويس، راجع اللي غلطت فيه وهتلاقي فرق كبير "
+              : "كل غلطة درس. ابدأ باللي غلطت فيه وهتلاقي نفسك أحسن ";
         const overlay = document.createElement("div");
         overlay.id = "gfResultOverlay";
         overlay.innerHTML = `
           <div id="gfResultCard" role="dialog" aria-modal="true">
             <div class="res-hero"><img src="reward-gold.png" alt="كأس" /></div>
-            <h3>عاش يا دكتور! 🎉</h3>
+            <h3>عاش يا دكتور! </h3>
             <div style="font-size:13px;color:var(--text-light,#64748b)">${escapeExamHtml(lessonTitle || "")}</div>
             <div class="gf-score">${score} / ${total}</div>
             <div style="font-size:13px;color:var(--text-light,#64748b)">${pct}% من الدرجة</div>
             <div class="gf-chips">
-              <span class="gf-chip">صح <b>${right} ✅</b></span>
-              <span class="gf-chip">غلط <b>${wrong} ✖️</b></span>
-              <span class="gf-chip">XP <b>+${xpEarned} ⚡</b></span>
-              ${speedBonus ? `<span class="gf-chip">مكافأة سرعة <b>+${speedBonus} 🚀</b></span>` : ""}
+              <span class="gf-chip">صح <b>${right} </b></span>
+              <span class="gf-chip">غلط <b>${wrong} </b></span>
+              <span class="gf-chip">XP <b>+${xpEarned} </b></span>
+              ${speedBonus ? `<span class="gf-chip">مكافأة سرعة <b>+${speedBonus} </b></span>` : ""}
             </div>
             ${earned.length ? `<div class="gf-badges">${earned.map((b) => `<span class="gf-badge">${escapeExamHtml(b)}</span>`).join("")}</div>` : ""}
             <div class="gf-line">${escapeExamHtml(line)}</div>
-            ${revise ? `<div class="gf-revise"><strong>راجع من ${escapeExamHtml(lessonTitle || "الدرس")}:</strong> ${escapeExamHtml(revise)}</div>` : `<div class="gf-revise">مفيش حاجة تغلط فيها هنا 👏</div>`}
+            ${revise ? `<div class="gf-revise"><strong>راجع من ${escapeExamHtml(lessonTitle || "الدرس")}:</strong> ${escapeExamHtml(revise)}</div>` : `<div class="gf-revise">مفيش حاجة تغلط فيها هنا </div>`}
             <div class="res-rewards">
               <div class="res-reward"><img src="reward-gem.png" alt="" /><div><strong>جوهرة XP</strong><span>نقاطك زادت</span></div></div>
               <div class="res-reward"><img src="reward-cert.png" alt="" /><div><strong>شهادة تقدير</strong><span>تنزل باسمك</span></div></div>
@@ -1180,7 +1186,7 @@ button[type="submit"] {
             });
             const data = await res.json();
             if (!res.ok || !data.success) {
-              feedback.innerHTML = "⚠️ " + escapeExamHtml(data.message || "تعذر تصحيح الإجابة");
+              feedback.innerHTML = " " + escapeExamHtml(data.message || "تعذر تصحيح الإجابة");
               feedback.style.color = "#991b1b";
               feedback.style.display = "block";
               if (nextBtn) nextBtn.style.display = "inline-block";
@@ -1192,7 +1198,7 @@ button[type="submit"] {
             points = Number(data.points || points);
             serverSpeedBonus = Number(data.speedBonus || 0);
           } catch (error) {
-            feedback.innerHTML = "⚠️ تعذر الاتصال بالخادم لتصحيح الإجابة";
+            feedback.innerHTML = " تعذر الاتصال بالخادم لتصحيح الإجابة";
             feedback.style.color = "#991b1b";
             feedback.style.display = "block";
             if (nextBtn) nextBtn.style.display = "inline-block";
@@ -1209,24 +1215,24 @@ button[type="submit"] {
           gfConfetti(gfCombo >= 5 ? 22 : 14);
           gfAnimateScore(earnedScore);
           gfUpdateCombo();
-          if (gfCombo === 5) gfBurst("كومبو ×5 🔥");
+          if (gfCombo === 5) gfBurst("كومبو ×5 ");
           const quote = getRandomQuote(correctQuotes);
-          const comboText = gfCombo >= 2 ? ` <span class="gf-combo-badge">🔥 ×${gfCombo}</span>` : "";
-          const speedText = serverSpeedBonus > 0 ? ` <span class="gf-speed">+${serverSpeedBonus} سرعة ⚡</span>` : "";
-          feedback.innerHTML = `✅ إجابة صحيحة — أحسنت!${speedText}${comboText}`;
+          const comboText = gfCombo >= 2 ? ` <span class="gf-combo-badge"> ×${gfCombo}</span>` : "";
+          const speedText = serverSpeedBonus > 0 ? ` <span class="gf-speed">+${serverSpeedBonus} سرعة </span>` : "";
+          feedback.innerHTML = ` إجابة صحيحة — أحسنت!${speedText}${comboText}`;
           feedback.style.color = "#166534";
-          expText.innerHTML = `<span style="color: #22c55e; font-weight: bold; display: block; margin-bottom: 5px;">${escapeExamHtml(quote)}</span>💡 <strong>السبب من الكتاب:</strong> ${escapeExamHtml(exp || "إجابة صحيحة!")}`;
+          expText.innerHTML = `<span style="color: #22c55e; font-weight: bold; display: block; margin-bottom: 5px;">${escapeExamHtml(quote)}</span> <strong>السبب من الكتاب:</strong> ${escapeExamHtml(exp || "إجابة صحيحة!")}`;
         } else {
           gfCombo = 0;
           gfUpdateCombo();
           selectedBtn.classList.add("wrong");
           if (Number.isInteger(correctIdx) && allBtns[correctIdx]) allBtns[correctIdx].classList.add("correct");
-          feedback.innerHTML = "الإجابة الصح اتعلّمت بالأخضر — ولا يهمك، ده جزء من التعلم 🤍";
+          feedback.innerHTML = "الإجابة الصح اتعلّمت بالأخضر — ولا يهمك، ده جزء من التعلم ";
           feedback.style.color = "#334155";
           const hint = exp
             ? "جرّب تربط السبب اللي فوق بالفكرة الأساسية في الدرس."
             : "راجع الإجابة الصحيحة أعلاه وحاول تعرف ليه هي الصح.";
-          expText.innerHTML = `💡 <strong>السبب من الكتاب:</strong> ${escapeExamHtml(exp || "راجع الإجابة الصحيحة أعلاه.")}<span class="gf-hint">${escapeExamHtml(hint)}</span>`;
+          expText.innerHTML = ` <strong>السبب من الكتاب:</strong> ${escapeExamHtml(exp || "راجع الإجابة الصحيحة أعلاه.")}<span class="gf-hint">${escapeExamHtml(hint)}</span>`;
         }
 
         feedback.style.display = "block";
@@ -1459,5 +1465,39 @@ button[type="submit"] {
     setTimeout(hideBubble, 2000);
   })();
   </script>
+<!--AR-DIGITS-->
+<script>
+(function () {
+  var M = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, CODE: 1, PRE: 1 };
+  function conv(t) { return t.replace(/[0-9]/g, function (d) { return M[d]; }); }
+  function walk(n) {
+    if (n.nodeType === 3) {
+      var p = n.parentNode;
+      if (p && SKIP[p.nodeName]) return;
+      var v = n.nodeValue;
+      if (v && /[0-9]/.test(v)) { var nv = conv(v); if (nv !== v) n.nodeValue = nv; }
+      return;
+    }
+    if (n.nodeType !== 1 || SKIP[n.nodeName]) return;
+    for (var i = 0; i < n.childNodes.length; i++) walk(n.childNodes[i]);
+  }
+  function run() { if (document.body) walk(document.body); }
+  if (document.readyState !== "loading") run(); else document.addEventListener("DOMContentLoaded", run);
+  window.addEventListener("load", function () {
+    run();
+    try {
+      var mo = new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var m = ms[i];
+          if (m.type === "characterData") { if (m.target.parentNode) walk(m.target.parentNode); }
+          else { for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]); }
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>
