@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تقييمات العلوم التفاعلية - دكتور مستقبلي</title>
+    <meta name="description" content="تقييمات العلوم الأسبوعية للصف الأول الثانوي: ٤٠٥ سؤال من أسئلة الوزارة، اختيار من متعدد بتصحيح فوري ونقاط، ومقالي بإجابة نموذجية، مع حفظ تقدمك." />
+    <meta name="theme-color" content="#F6F3FE" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="material.css" />
+    <style>
+      :root {
+        --sci-pur: #7657ff;
+        --sci-blue: #397bff;
+        --sci-grad: linear-gradient(135deg, #7657ff 0%, #397bff 100%);
+        --sci-soft: #f1edff;
+      }
+      body {
+        font-family: "Cairo", system-ui, -apple-system, sans-serif;
+      }
+      .sci-wrap {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 18px 14px 120px;
+      }
+      .sci-loading {
+        text-align: center;
+        color: var(--mut);
+        padding: 60px 0;
+        font-weight: 700;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .sci-card {
+        background: var(--card, #fff);
+        border: 1px solid var(--line, rgba(28, 24, 66, 0.08));
+        border-radius: 22px;
+        box-shadow: 0 18px 34px -28px rgba(35, 25, 90, 0.5);
+        padding: 18px;
+      }
+      /* ============ الرئيسية ============ */
+      .sci-hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 26px;
+        padding: 22px 20px;
+        color: #fff;
+        background: var(--sci-grad);
+        box-shadow: 0 22px 40px -26px rgba(118, 87, 255, 0.75);
+        margin-bottom: 18px;
+      }
+      .sci-hero h1 {
+        margin: 0 0 6px;
+        font-size: 23px;
+        font-weight: 800;
+      }
+      .sci-hero p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.92);
+      }
+      .sci-hero-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .sci-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .sci-units {
+        display: grid;
+        gap: 14px;
+      }
+      .sci-unit {
+        display: block;
+      }
+      .sci-unit-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .sci-unit-head h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--ink, #1b1b33);
+      }
+      .sci-unit-head span {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--mut, #6b6b8a);
+        background: var(--sci-soft);
+        border-radius: 999px;
+        padding: 4px 10px;
+        white-space: nowrap;
+      }
+      .sci-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .sci-chip {
+        font-size: 12px;
+        font-weight: 700;
+        color: #4b3f8f;
+        background: #f4f1ff;
+        border: 1px solid #e3dcff;
+        border-radius: 10px;
+        padding: 5px 10px;
+      }
+      .sci-bar {
+        height: 10px;
+        border-radius: 999px;
+        background: #ece7fb;
+        overflow: hidden;
+      }
+      .sci-bar > i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: var(--sci-grad);
+        transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .sci-unit-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+      .sci-unit-foot small {
+        color: var(--mut, #6b6b8a);
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+      .sci-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 0;
+        border-radius: 14px;
+        padding: 12px 20px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        background: var(--sci-grad);
+        color: #fff;
+        box-shadow: 0 14px 26px -16px rgba(118, 87, 255, 0.85);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .sci-btn:hover {
+        transform: translateY(-2px);
+      }
+      .sci-btn.ghost {
+        background: #f4f1ff;
+        color: #4b3f8f;
+        box-shadow: none;
+        border: 1px solid #e3dcff;
+      }
+      .sci-btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+        transform: none;
+      }
+      /* ============ الشاشة أثناء الحل ============ */
+      .sci-topbar {
+        position: sticky;
+        top: 66px;
+        z-index: 20;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+        box-shadow: 0 14px 26px -24px rgba(35, 25, 90, 0.6);
+      }
+      .sci-topbar-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .sci-topbar-row strong {
+        font-size: 13.5px;
+        color: var(--ink);
+      }
+      .sci-points {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        font-weight: 800;
+        color: #7a4a00;
+        background: #fdf3d8;
+        border: 1px solid #f2dda8;
+        border-radius: 999px;
+        padding: 4px 10px;
+        white-space: nowrap;
+      }
+      .sci-week {
+        margin: 0 2px 10px;
+        padding: 10px 14px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #f3efff, #eaf1ff);
+        border: 1px solid #e3dcff;
+      }
+      .sci-week b {
+        display: block;
+        font-size: 14px;
+        color: #4b3f8f;
+      }
+      .sci-week span {
+        display: block;
+        font-size: 12.5px;
+        color: #6b6b8a;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+      .sci-q-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .sci-q-num {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #fff;
+        background: var(--sci-grad);
+        border-radius: 10px;
+        padding: 4px 10px;
+      }
+      .sci-q-type {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #4b3f8f;
+        background: var(--sci-soft);
+        border-radius: 10px;
+        padding: 4px 10px;
+      }
+      .sci-q-text {
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.9;
+        color: var(--ink, #1b1b33);
+        margin: 0 0 14px;
+        white-space: pre-wrap;
+      }
+      .sci-options {
+        display: grid;
+        gap: 10px;
+      }
+      .sci-opt {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        width: 100%;
+        text-align: right;
+        background: #fbfaff;
+        border: 1.5px solid #e8e3fa;
+        border-radius: 16px;
+        padding: 12px 14px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.7;
+        color: #2b2b48;
+        cursor: pointer;
+        transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+      }
+      .sci-opt:hover:not(:disabled) {
+        border-color: #b9a6ff;
+        background: #f6f2ff;
+      }
+      .sci-opt:disabled {
+        cursor: default;
+      }
+      .sci-opt .key {
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 800;
+        background: #efeaff;
+        color: #4b3f8f;
+      }
+      .sci-opt.is-correct {
+        border-color: #17a398;
+        background: #e6f8f5;
+      }
+      .sci-opt.is-correct .key {
+        background: #17a398;
+        color: #fff;
+      }
+      .sci-opt.is-wrong {
+        border-color: #e8608a;
+        background: #fdeaf1;
+      }
+      .sci-opt.is-wrong .key {
+        background: #e8608a;
+        color: #fff;
+      }
+      .sci-opt.is-picked {
+        box-shadow: inset 0 0 0 2px rgba(118, 87, 255, 0.35);
+      }
+      .sci-feedback {
+        margin-top: 14px;
+        border-radius: 16px;
+        padding: 12px 14px;
+        font-size: 14.5px;
+        font-weight: 700;
+        line-height: 1.7;
+      }
+      .sci-feedback.ok {
+        background: #e6f8f5;
+        border: 1px solid #b9e7e1;
+        color: #0f6b62;
+      }
+      .sci-feedback.no {
+        background: #fdeaf1;
+        border: 1px solid #f6c6d6;
+        color: #9c2c53;
+      }
+      .sci-essay-box {
+        display: grid;
+        gap: 10px;
+      }
+      .sci-essay-box textarea {
+        width: 100%;
+        min-height: 110px;
+        border-radius: 16px;
+        border: 1.5px solid #e8e3fa;
+        background: #fbfaff;
+        padding: 12px 14px;
+        font-family: inherit;
+        font-size: 15px;
+        line-height: 1.8;
+        color: #2b2b48;
+        resize: vertical;
+      }
+      .sci-model {
+        margin-top: 12px;
+        border-radius: 16px;
+        padding: 14px;
+        background: #f4f1ff;
+        border: 1px dashed #cfc2ff;
+        font-size: 14.5px;
+        line-height: 1.9;
+        color: #33285e;
+        white-space: pre-wrap;
+      }
+      .sci-model b {
+        display: block;
+        margin-bottom: 6px;
+        color: #4b3f8f;
+        font-size: 13px;
+      }
+      .sci-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+        flex-wrap: wrap;
+      }
+      .sci-pause {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 30;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        background: transparent;
+        pointer-events: none;
+        display: flex;
+        justify-content: center;
+      }
+      .sci-pause button {
+        pointer-events: auto;
+        width: 100%;
+        max-width: 560px;
+        border-radius: 16px;
+        border: 1.5px solid #d9cefb;
+        background: #fff;
+        color: #4b3f8f;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 800;
+        padding: 13px 18px;
+        cursor: pointer;
+        box-shadow: 0 12px 24px -18px rgba(35, 25, 90, 0.6);
+      }
+      /* ============ التشجيع ============ */
+      .sci-cheer {
+        position: fixed;
+        z-index: 60;
+        top: 150px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-16px);
+        opacity: 0;
+        pointer-events: none;
+        background: var(--sci-grad);
+        color: #fff;
+        border-radius: 18px;
+        padding: 12px 20px;
+        font-weight: 800;
+        font-size: 15px;
+        box-shadow: 0 20px 40px -20px rgba(118, 87, 255, 0.9);
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        max-width: 92vw;
+        text-align: center;
+      }
+      .sci-cheer.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      .sci-spark {
+        position: fixed;
+        z-index: 59;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        pointer-events: none;
+        animation: sciFly 0.9s ease-out forwards;
+      }
+      @keyframes sciFly {
+        0% {
+          transform: translate(0, 0) scale(1);
+          opacity: 1;
+        }
+        100% {
+          transform: translate(var(--dx), var(--dy)) scale(0.2);
+          opacity: 0;
+        }
+      }
+      .sci-pop {
+        animation: sciPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes sciPop {
+        0% {
+          transform: scale(0.96);
+          opacity: 0.4;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sci-cheer,
+        .sci-spark,
+        .sci-pop,
+        .sci-bar > i {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+      /* ============ المودال ============ */
+      .sci-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        background: rgba(20, 16, 45, 0.55);
+        display: grid;
+        place-items: center;
+        padding: 18px;
+      }
+      .sci-modal-box {
+        background: #fff;
+        border-radius: 24px;
+        padding: 22px;
+        max-width: 460px;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 30px 60px -30px rgba(20, 16, 45, 0.7);
+      }
+      .sci-modal-box .ic {
+        font-size: 40px;
+        line-height: 1;
+        margin-bottom: 8px;
+      }
+      .sci-modal-box h3 {
+        margin: 0 0 8px;
+        font-size: 19px;
+        font-weight: 800;
+        color: var(--ink);
+      }
+      .sci-modal-box p {
+        margin: 0 0 16px;
+        font-size: 14.5px;
+        line-height: 1.8;
+        color: var(--mut);
+      }
+      .sci-modal-box .sci-actions {
+        justify-content: center;
+        margin-top: 0;
+      }
+      .sci-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 4px 0 16px;
+      }
+      .sci-stats div {
+        background: #f6f3ff;
+        border-radius: 14px;
+        padding: 10px 6px;
+      }
+      .sci-stats b {
+        display: block;
+        font-size: 18px;
+        color: #4b3f8f;
+      }
+      .sci-stats span {
+        font-size: 11.5px;
+        color: var(--mut);
+        font-weight: 700;
+      }
+      @media (max-width: 420px) {
+        .sci-wrap {
+          padding: 14px 12px 140px;
+        }
+        .sci-hero h1 {
+          font-size: 20px;
+        }
+        .sci-q-text {
+          font-size: 16px;
+        }
+        .sci-topbar {
+          top: 60px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="fixed-header">
+      <div class="navbar">
+        <h2 class="logo">دكتور مستقبلي</h2>
+        <div class="nav-actions">
+          <a href="index.html" class="icon-btn" title="الرئيسية">⌂</a>
+          <a href="exams.html" class="icon-btn" title="الامتحانات">✓</a>
+          <a href="leaderboard.html" class="icon-btn" title="الصدارة">🏆</a>
+          <a href="profile.html" class="icon-btn" title="ملفي">👤</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="sci-wrap">
+      <div id="sciLoading" class="sci-loading">لحظة… بنجهّز تقييمات العلوم</div>
+
+      <section id="sciGate" class="sci-card" hidden>
+        <h2 style="margin: 0 0 8px; font-size: 19px">سجّل دخولك الأول</h2>
+        <p style="margin: 0 0 16px; color: var(--mut); line-height: 1.8">
+          عشان نحفظ إجاباتك ونقاطك وتكمّل من مكانك في أي وقت، لازم تدخل بحسابك.
+        </p>
+        <a class="sci-btn" href="login.html?next=science.html">تسجيل الدخول</a>
+      </section>
+
+      <section id="sciHome" hidden>
+        <div class="sci-hero">
+          <h1>تقييمات العلوم التفاعلية</h1>
+          <p>أسئلة تقييمات الوزارة الأسبوعية — الصف الأول الثانوي، الترم الأول. اختيار من متعدد بتصحيح فوري ونقاط، ومقالي بإجابة نموذجية، وتقدمك محفوظ خطوة بخطوة.</p>
+          <div class="sci-hero-row">
+            <span class="sci-pill" id="sciHeroTotal">٤٠٥ سؤال</span>
+            <span class="sci-pill" id="sciHeroPoints">نقاطك: —</span>
+          </div>
+        </div>
+        <div id="sciUnits" class="sci-units"></div>
+        <p style="margin: 16px 2px 0; font-size: 12.5px; color: var(--mut); line-height: 1.8">
+          كل إجابة صح في الاختيار من متعدد بتضيف نقطتين لحسابك على المنصة. المقالي بيتعرض بإجابته النموذجية من غير تصحيح آلي.
+        </p>
+      </section>
+
+      <section id="sciPlayer" hidden>
+        <div class="sci-topbar">
+          <div class="sci-topbar-row">
+            <strong id="sciUnitLabel">الوحدة</strong>
+            <span class="sci-points" id="sciPointsChip">★ ٠</span>
+          </div>
+          <div class="sci-bar"><i id="sciBarFill"></i></div>
+          <div style="display: flex; justify-content: space-between; margin-top: 6px">
+            <small id="sciProgressText" style="font-size: 12px; font-weight: 700; color: var(--mut)"></small>
+            <small id="sciStreakText" style="font-size: 12px; font-weight: 700; color: #b26a00"></small>
+          </div>
+        </div>
+        <div id="sciWeekHeader" class="sci-week" hidden></div>
+        <article id="sciQuestion" class="sci-card sci-q"></article>
+        <div id="sciFeedback" class="sci-feedback" hidden></div>
+        <div class="sci-actions">
+          <button id="sciNext" class="sci-btn" hidden>السؤال التالي ←</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="sciPauseBar" class="sci-pause" hidden>
+      <button id="sciPause" type="button">كفاية كده، هكمّل بعدين</button>
+    </div>
+
+    <div id="sciCheer" class="sci-cheer" role="status" aria-live="polite"></div>
+    <div id="sciModal" class="sci-modal" hidden>
+      <div class="sci-modal-box" role="dialog" aria-modal="true">
+        <div class="ic" id="sciModalIcon">✅</div>
+        <h3 id="sciModalTitle"></h3>
+        <p id="sciModalText"></p>
+        <div id="sciModalStats" class="sci-stats" hidden></div>
+        <div class="sci-actions" id="sciModalActions"></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        "use strict";
+        var TOKEN = localStorage.getItem("studentAuthToken") || "";
+        var state = {
+          overview: null,
+          unit: null,
+          questions: [],
+          progress: {},
+          index: 0,
+          points: null,
+          streak: 0,
+          bestStreak: 0,
+          busy: false,
+        };
+
+        var el = function (id) {
+          return document.getElementById(id);
+        };
+        function ar(n) {
+          var value = Number(n);
+          if (!isFinite(value)) return "—";
+          return value.toLocaleString("ar-EG", { useGrouping: false });
+        }
+        function esc(text) {
+          return String(text == null ? "" : text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+        function api(path, options) {
+          options = options || {};
+          options.headers = Object.assign(
+            { "x-student-token": TOKEN },
+            options.body ? { "Content-Type": "application/json" } : {},
+            options.headers || {},
+          );
+          return fetch(path, options).then(function (res) {
+            return res.json().then(function (data) {
+              data.__status = res.status;
+              return data;
+            });
+          });
+        }
+        function show(view) {
+          el("sciLoading").hidden = view !== "loading";
+          el("sciGate").hidden = view !== "gate";
+          el("sciHome").hidden = view !== "home";
+          el("sciPlayer").hidden = view !== "player";
+          el("sciPauseBar").hidden = view !== "player";
+        }
+
+        /* ================= التشجيع ================= */
+        var PRAISE = [
+          "برافو! إجابة صح 👏",
+          "عاش يا بطل! 💪",
+          "تمام كده، كمّل 🔥",
+          "إجابة دقيقة ✨",
+          "شغل نضيف! 🎯",
+          "أنت ماشي صح 🚀",
+          "كده بالظبط 👌",
+          "ممتاز! ⭐",
+          "دماغك شغالة 🧠",
+          "جاوبت زي المحترفين 🎉",
+        ];
+        var cheerTimer = null;
+        function cheer(text, tone) {
+          var box = el("sciCheer");
+          box.textContent = text;
+          box.style.background =
+            tone === "hot"
+              ? "linear-gradient(135deg,#ff8a3d,#f5476b)"
+              : "linear-gradient(135deg,#7657ff,#397bff)";
+          box.classList.add("show");
+          if (cheerTimer) clearTimeout(cheerTimer);
+          cheerTimer = setTimeout(function () {
+            box.classList.remove("show");
+          }, 1900);
+        }
+        function sparks() {
+          var colors = ["#7657ff", "#397bff", "#ffb020", "#17a398", "#e8608a"];
+          var cx = window.innerWidth / 2;
+          var cy = 120;
+          for (var i = 0; i < 14; i++) {
+            var dot = document.createElement("span");
+            dot.className = "sci-spark";
+            var angle = (Math.PI * 2 * i) / 14;
+            var dist = 60 + Math.random() * 90;
+            dot.style.left = cx + "px";
+            dot.style.top = cy + "px";
+            dot.style.background = colors[i % colors.length];
+            dot.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+            dot.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+            document.body.appendChild(dot);
+            (function (node) {
+              setTimeout(function () {
+                node.remove();
+              }, 1000);
+            })(dot);
+          }
+        }
+
+        /* ================= الرئيسية ================= */
+        function boot() {
+          if (!TOKEN) {
+            show("gate");
+            return;
+          }
+          show("loading");
+          api("/api/science/overview")
+            .then(function (data) {
+              if (!data.success) {
+                if (data.__status === 401 || data.__status === 403) {
+                  show("gate");
+                  return;
+                }
+                el("sciLoading").textContent = data.message || "تعذر تحميل التقييمات، جرّب تحديث الصفحة.";
+                return;
+              }
+              state.overview = data;
+              state.points = data.points;
+              renderHome();
+              show("home");
+            })
+            .catch(function () {
+              el("sciLoading").textContent = "في مشكلة في الاتصال، جرّب تحديث الصفحة.";
+            });
+        }
+
+        function renderHome() {
+          var units = state.overview.units || [];
+          var total = units.reduce(function (sum, unit) {
+            return sum + unit.total;
+          }, 0);
+          el("sciHeroTotal").textContent = ar(total) + " سؤال";
+          el("sciHeroPoints").textContent = "نقاطك: " + (state.points === null ? "—" : ar(state.points));
+
+          el("sciUnits").innerHTML = units
+            .map(function (unit) {
+              var pct = unit.total ? Math.round((unit.answered / unit.total) * 100) : 0;
+              var label;
+              if (unit.answered === 0) label = "ابدأ الوحدة";
+              else if (unit.finished) label = "راجع من الأول";
+              else label = "كمّل من سؤال " + ar(unit.resumeNumber);
+              return (
+                '<div class="sci-card sci-unit" data-unit="' + unit.unit + '">' +
+                '<div class="sci-unit-head"><h2>' + esc(unit.title) + "</h2><span>" + esc(unit.weeks) + "</span></div>" +
+                '<div class="sci-chips">' +
+                '<span class="sci-chip">' + ar(unit.mcq) + " اختيار من متعدد</span>" +
+                '<span class="sci-chip">' + ar(unit.essay) + " مقالي</span>" +
+                '<span class="sci-chip">' + ar(unit.total) + " سؤال</span>" +
+                "</div>" +
+                '<div class="sci-bar"><i style="width:' + pct + '%"></i></div>' +
+                '<div class="sci-unit-foot">' +
+                "<small>" + ar(unit.answered) + " / " + ar(unit.total) + " خلصتهم · " + ar(unit.correct) + " إجابة صح · " + pct + "%</small>" +
+                '<button class="sci-btn" type="button" data-open="' + unit.unit + '">' + label + " ←</button>" +
+                "</div></div>"
+              );
+            })
+            .join("");
+
+          Array.prototype.forEach.call(document.querySelectorAll("[data-open]"), function (btn) {
+            btn.addEventListener("click", function () {
+              openUnit(Number(btn.getAttribute("data-open")));
+            });
+          });
+        }
+
+        /* ================= الوحدة والحل ================= */
+        function openUnit(unit) {
+          show("loading");
+          el("sciLoading").textContent = "بنجهّز أسئلة الوحدة…";
+          api("/api/science/unit/" + unit)
+            .then(function (data) {
+              if (!data.success) {
+                el("sciLoading").textContent = data.message || "تعذر تحميل الوحدة.";
+                return;
+              }
+              state.unit = data.unit;
+              state.questions = data.questions || [];
+              state.progress = data.progress || {};
+              state.streak = 0;
+              state.index = firstUnanswered();
+              if (state.index === -1) {
+                state.index = 0;
+                show("player");
+                renderCurrent();
+                showComplete();
+                return;
+              }
+              show("player");
+              renderCurrent();
+              window.scrollTo({ top: 0, behavior: "auto" });
+            })
+            .catch(function () {
+              el("sciLoading").textContent = "في مشكلة في الاتصال، جرّب تاني.";
+            });
+        }
+
+        function firstUnanswered() {
+          for (var i = 0; i < state.questions.length; i++) {
+            if (!state.progress[String(state.questions[i].n)]) return i;
+          }
+          return -1;
+        }
+
+        function answeredCount() {
+          return Object.keys(state.progress).length;
+        }
+
+        function renderTopbar() {
+          var total = state.questions.length;
+          var done = answeredCount();
+          el("sciUnitLabel").textContent = "تقييمات العلوم — الوحدة " + ar(state.unit);
+          el("sciProgressText").textContent = "خلصت " + ar(done) + " من " + ar(total) + " سؤال";
+          el("sciPointsChip").textContent = "★ " + (state.points === null ? "—" : ar(state.points)) + " نقطة";
+          el("sciBarFill").style.width = (total ? Math.round((done / total) * 100) : 0) + "%";
+          el("sciStreakText").textContent =
+            state.streak >= 2 ? "🔥 " + ar(state.streak) + " صح على التوالي" : "";
+        }
+
+        function renderCurrent() {
+          var q = state.questions[state.index];
+          if (!q) return;
+          renderTopbar();
+
+          var weekBox = el("sciWeekHeader");
+          var previous = state.questions[state.index - 1];
+          if (!previous || previous.week !== q.week || previous.lesson !== q.lesson) {
+            weekBox.hidden = false;
+            weekBox.innerHTML =
+              "<b>الأسبوع " + ar(q.week) + "</b><span>" + esc(q.lesson) + "</span>";
+          } else {
+            weekBox.hidden = true;
+          }
+
+          var record = state.progress[String(q.n)] || null;
+          var card = el("sciQuestion");
+          card.classList.remove("sci-pop");
+          void card.offsetWidth;
+          card.classList.add("sci-pop");
+
+          var head =
+            '<div class="sci-q-meta">' +
+            '<span class="sci-q-num">سؤال ' + ar(q.n) + "</span>" +
+            '<span class="sci-q-type">' + (q.type === "mcq" ? "اختيار من متعدد" : "سؤال مقالي") + "</span>" +
+            "</div>" +
+            '<p class="sci-q-text">' + esc(q.text) + "</p>";
+
+          var body = "";
+          var feedback = el("sciFeedback");
+          feedback.hidden = true;
+          feedback.className = "sci-feedback";
+          el("sciNext").hidden = true;
+
+          if (q.type === "mcq") {
+            var keys = Object.keys(q.options || {});
+            body = '<div class="sci-options">' + keys
+              .map(function (key) {
+                return (
+                  '<button class="sci-opt" type="button" data-key="' + esc(key) + '">' +
+                  '<span class="key">' + esc(key) + "</span><span>" + esc(q.options[key]) + "</span></button>"
+                );
+              })
+              .join("") + "</div>";
+            card.innerHTML = head + body;
+            Array.prototype.forEach.call(card.querySelectorAll(".sci-opt"), function (btn) {
+              btn.addEventListener("click", function () {
+                pickOption(q, btn.getAttribute("data-key"));
+              });
+            });
+            if (record) {
+              paintRecorded(q, record);
+            }
+          } else {
+            var draft = localStorage.getItem("sciEssay:" + state.unit + ":" + q.n) || "";
+            body =
+              '<div class="sci-essay-box">' +
+              '<textarea id="sciEssayInput" placeholder="اكتب إجابتك هنا… (اختياري)">' + esc(draft) + "</textarea>" +
+              '<div><button class="sci-btn ghost" type="button" id="sciReveal">شوف الإجابة النموذجية</button></div>' +
+              "</div>" +
+              '<div id="sciModelBox"></div>';
+            card.innerHTML = head + (q.note ? '<p style="font-size:12.5px;color:#9c2c53;font-weight:700;margin:-6px 0 10px">' + esc(q.note) + "</p>" : "") + body;
+            var input = el("sciEssayInput");
+            input.addEventListener("input", function () {
+              localStorage.setItem("sciEssay:" + state.unit + ":" + q.n, input.value);
+            });
+            el("sciReveal").addEventListener("click", function () {
+              revealEssay(q);
+            });
+            if (record) {
+              if (record.text) input.value = record.text;
+              renderModel(q);
+              el("sciNext").hidden = false;
+              el("sciReveal").disabled = true;
+            }
+          }
+        }
+
+        function paintRecorded(q, record) {
+          var card = el("sciQuestion");
+          Array.prototype.forEach.call(card.querySelectorAll(".sci-opt"), function (btn) {
+            var key = btn.getAttribute("data-key");
+            btn.disabled = true;
+            if (key === record.selected) btn.classList.add("is-picked");
+          });
+          var feedback = el("sciFeedback");
+          feedback.hidden = false;
+          feedback.className = "sci-feedback " + (record.correct ? "ok" : "no");
+          feedback.textContent = record.correct
+            ? "إجابة محفوظة وصح ✓"
+            : "إجابة محفوظة. الإجابة الصح كانت: " + (record.correctKey || "");
+          if (!record.correct) markCorrect(q);
+          el("sciNext").hidden = false;
+        }
+
+        function markCorrect(q) {
+          Array.prototype.forEach.call(el("sciQuestion").querySelectorAll(".sci-opt"), function (btn) {
+            if (btn.getAttribute("data-key") === q.correctKey) btn.classList.add("is-correct");
+          });
+        }
+
+        function pickOption(q, key) {
+          if (state.busy) return;
+          var existing = state.progress[String(q.n)];
+          if (existing) return;
+          state.busy = true;
+          var card = el("sciQuestion");
+          Array.prototype.forEach.call(card.querySelectorAll(".sci-opt"), function (btn) {
+            btn.disabled = true;
+          });
+          var picked = card.querySelector('.sci-opt[data-key="' + key + '"]');
+          if (picked) picked.classList.add("is-picked");
+
+          api("/api/science/answer", {
+            method: "POST",
+            body: JSON.stringify({ unit: state.unit, number: q.n, choice: key }),
+          })
+            .then(function (data) {
+              state.busy = false;
+              if (!data.success) {
+                cheer("في مشكلة في حفظ الإجابة، جرّب تاني", "hot");
+                Array.prototype.forEach.call(card.querySelectorAll(".sci-opt"), function (btn) {
+                  btn.disabled = false;
+                });
+                if (picked) picked.classList.remove("is-picked");
+                return;
+              }
+              state.progress[String(q.n)] = {
+                selected: data.selected || key,
+                correct: !!data.correct,
+                correctKey: data.correctKey,
+              };
+              if (typeof data.newPoints === "number") state.points = data.newPoints;
+
+              var feedback = el("sciFeedback");
+              feedback.hidden = false;
+              if (data.correct) {
+                state.streak += 1;
+                if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+                if (picked) picked.classList.add("is-correct");
+                feedback.className = "sci-feedback ok";
+                feedback.textContent =
+                  "إجابة صح! +" + ar(data.pointsAwarded || 2) + " نقطة" +
+                  (data.pointsAwarded ? "" : " (الإجابة كانت متسجلة قبل كده)");
+                var message = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+                if (state.streak === 3) message = "٣ صح على التوالي! 🔥 كمّل كده";
+                else if (state.streak === 5) message = "٥ على التوالي! أنت مولّع 🔥🔥";
+                else if (state.streak === 10) message = "١٠ صح ورا بعض! ده مستوى تاني 🏆";
+                else if (state.streak === 15) message = "١٥ على التوالي! مفيش حد بيوقفك 🚀";
+                if (state.streak >= 3) {
+                  message += " (+" + ar(data.pointsAwarded || 0) + " نقطة)";
+                }
+                cheer(message, state.streak >= 5 ? "hot" : "cool");
+                sparks();
+              } else {
+                state.streak = 0;
+                if (picked) picked.classList.add("is-wrong");
+                markCorrect(q);
+                feedback.className = "sci-feedback no";
+                feedback.textContent = "الإجابة الصح: (" + (data.correctKey || "") + ") " + (q.options[data.correctKey] || "") + " — بص عليها وكمّل، مش مشكلة 💡";
+                cheer("مش مشكلة، دي فرصة تتعلم 💡", "cool");
+              }
+              renderTopbar();
+              el("sciNext").hidden = false;
+            })
+            .catch(function () {
+              state.busy = false;
+              cheer("في مشكلة في الاتصال، جرّب تاني", "hot");
+              Array.prototype.forEach.call(card.querySelectorAll(".sci-opt"), function (btn) {
+                btn.disabled = false;
+              });
+            });
+        }
+
+        function renderModel(q) {
+          var box = el("sciModelBox");
+          if (!box) return;
+          if (q.answer) {
+            box.innerHTML = '<div class="sci-model"><b>الإجابة النموذجية</b>' + esc(q.answer) + "</div>";
+          } else {
+            box.innerHTML = '<div class="sci-model"><b>الإجابة النموذجية</b>غير متاحة في الملف الأصلي — راجع معلمك في السؤال ده.</div>';
+          }
+        }
+
+        function revealEssay(q) {
+          if (state.busy) return;
+          state.busy = true;
+          var input = el("sciEssayInput");
+          var text = input ? input.value : "";
+          api("/api/science/answer", {
+            method: "POST",
+            body: JSON.stringify({ unit: state.unit, number: q.n, choice: null, text: text }),
+          })
+            .then(function (data) {
+              state.busy = false;
+              if (!data.success) {
+                cheer("في مشكلة في الاتصال، جرّب تاني", "hot");
+                return;
+              }
+              state.progress[String(q.n)] = {
+                selected: null,
+                correct: false,
+                text: text,
+              };
+              renderModel(q);
+              var btn = el("sciReveal");
+              if (btn) btn.disabled = true;
+              el("sciNext").hidden = false;
+              renderTopbar();
+              if (state.index === state.questions.length - 1) return;
+              cheer("قارن إجابتك بالنموذجية ✍️", "cool");
+            })
+            .catch(function () {
+              state.busy = false;
+              cheer("في مشكلة في الاتصال، جرّب تاني", "hot");
+            });
+        }
+
+        function next() {
+          if (state.index >= state.questions.length - 1) {
+            showComplete();
+            return;
+          }
+          state.index += 1;
+          renderCurrent();
+          var top = el("sciPlayer").offsetTop - 80;
+          window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+        }
+
+        function unitStats() {
+          var done = answeredCount();
+          var correct = 0;
+          Object.keys(state.progress).forEach(function (key) {
+            if (state.progress[key] && state.progress[key].correct) correct += 1;
+          });
+          return { done: done, correct: correct, total: state.questions.length };
+        }
+
+        function showComplete() {
+          var stats = unitStats();
+          var pct = stats.done ? Math.round((stats.correct / stats.done) * 100) : 0;
+          openModal({
+            icon: "🏆",
+            title: "خلصت الوحدة " + ar(state.unit) + "!",
+            text: "شغل كبير. تقدر ترجع تراجع أي وقت، وإجاباتك محفوظة.",
+            stats: [
+              { v: ar(stats.done) + " / " + ar(stats.total), l: "أسئلة خلصتها" },
+              { v: ar(stats.correct), l: "إجابة صح" },
+              { v: pct + "%", l: "دقة الإجابات" },
+            ],
+            actions: [
+              {
+                label: "رجوع للتقييمات",
+                ghost: false,
+                onClick: function () {
+                  closeModal();
+                  boot();
+                  show("home");
+                },
+              },
+              {
+                label: "راجع الوحدة من الأول",
+                ghost: true,
+                onClick: function () {
+                  closeModal();
+                  state.index = 0;
+                  show("player");
+                  renderCurrent();
+                },
+              },
+            ],
+          });
+        }
+
+        /* ================= المودال والإيقاف ================= */
+        function openModal(config) {
+          el("sciModalIcon").textContent = config.icon || "✅";
+          el("sciModalTitle").textContent = config.title || "";
+          el("sciModalText").textContent = config.text || "";
+          var stats = el("sciModalStats");
+          if (config.stats && config.stats.length) {
+            stats.hidden = false;
+            stats.innerHTML = config.stats
+              .map(function (item) {
+                return "<div><b>" + item.v + "</b><span>" + item.l + "</span></div>";
+              })
+              .join("");
+          } else {
+            stats.hidden = true;
+            stats.innerHTML = "";
+          }
+          var actions = el("sciModalActions");
+          actions.innerHTML = "";
+          (config.actions || []).forEach(function (action) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "sci-btn" + (action.ghost ? " ghost" : "");
+            btn.textContent = action.label;
+            btn.addEventListener("click", action.onClick);
+            actions.appendChild(btn);
+          });
+          el("sciModal").hidden = false;
+        }
+        function closeModal() {
+          el("sciModal").hidden = true;
+        }
+
+        function pause() {
+          var q = state.questions[state.index];
+          var number = q ? q.n : 1;
+          var stats = unitStats();
+          el("sciPause").disabled = true;
+          api("/api/science/pause", {
+            method: "POST",
+            body: JSON.stringify({ unit: state.unit, number: number }),
+          })
+            .then(function (data) {
+              el("sciPause").disabled = false;
+              var saved = data && data.saved ? data.saved : { answered: stats.done, correct: stats.correct };
+              openModal({
+                icon: "💾",
+                title: "حفظنا مكانك",
+                text: "إجاباتك ومكانك محفوظين. لما ترجع هتكمّل من سؤال " + ar(number) + " بالظبط.",
+                stats: [
+                  { v: ar(saved.answered), l: "سؤال خلصته" },
+                  { v: ar(saved.correct), l: "إجابة صح" },
+                  { v: ar(state.points === null ? 0 : state.points), l: "نقاطك" },
+                ],
+                actions: [
+                  {
+                    label: "تمام، رجّعني",
+                    onClick: function () {
+                      closeModal();
+                      boot();
+                      show("home");
+                    },
+                  },
+                  {
+                    label: "كمّل شوية كمان",
+                    ghost: true,
+                    onClick: function () {
+                      closeModal();
+                      show("player");
+                    },
+                  },
+                ],
+              });
+            })
+            .catch(function () {
+              el("sciPause").disabled = false;
+              cheer("مش قادرين نحفظ دلوقتي، جرّب تاني", "hot");
+            });
+        }
+
+        el("sciNext").addEventListener("click", next);
+        el("sciPause").addEventListener("click", pause);
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" && !el("sciNext").hidden && el("sciModal").hidden) {
+            var tag = (event.target && event.target.tagName) || "";
+            if (tag === "TEXTAREA") return;
+            next();
+          }
+        });
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>
