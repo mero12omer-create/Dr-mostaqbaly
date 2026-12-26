@@ -849,6 +849,19 @@ button[type="submit"] {
         const lessonsGrid = document.getElementById("lessonsGrid");
         lessonsGrid.innerHTML = "";
 
+        // قسم العلوم: كارت تقييمات العلوم التفاعلية (الوحدة الأولى والثانية)
+        if (key === "science") {
+          const scienceCard = document.createElement("div");
+          scienceCard.className = "card-item quiz-card";
+          scienceCard.style.borderColor = "#c9b8ff";
+          scienceCard.innerHTML = `
+          <h3>تقييمات العلوم التفاعلية — الوحدة الأولى والثانية</h3>
+          <p>أسئلة الوزارة الأسبوعية: اختيار من متعدد بتصحيح فوري ونقاط، ومقالي بإجابة نموذجية، وتقدمك محفوظ.</p>
+          <a class="btn-main" href="science.html">افتح التقييمات</a>
+        `;
+          lessonsGrid.appendChild(scienceCard);
+        }
+
         const lessons =
           coursesData[key] && coursesData[key].lessons
             ? coursesData[key].lessons

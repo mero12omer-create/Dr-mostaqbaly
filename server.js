@@ -728,6 +728,36 @@ async function initializeDatabase() {
       earned_at TIMESTAMP DEFAULT NOW(),
       PRIMARY KEY (phone, badge)
     )`,
+    `CREATE TABLE IF NOT EXISTS science_questions (
+      unit INTEGER NOT NULL,
+      number INTEGER NOT NULL,
+      week INTEGER,
+      lesson TEXT,
+      type TEXT NOT NULL DEFAULT 'mcq',
+      text TEXT,
+      options JSONB,
+      correct TEXT,
+      answer TEXT,
+      note TEXT,
+      PRIMARY KEY (unit, number)
+    )`,
+    `CREATE TABLE IF NOT EXISTS science_progress (
+      phone TEXT NOT NULL,
+      unit INTEGER NOT NULL,
+      number INTEGER NOT NULL,
+      selected TEXT,
+      is_correct BOOLEAN,
+      essay_text TEXT,
+      answered_at TIMESTAMP DEFAULT NOW(),
+      PRIMARY KEY (phone, unit, number)
+    )`,
+    `CREATE TABLE IF NOT EXISTS science_state (
+      phone TEXT NOT NULL,
+      unit INTEGER NOT NULL,
+      last_number INTEGER DEFAULT 1,
+      updated_at TIMESTAMP DEFAULT NOW(),
+      PRIMARY KEY (phone, unit)
+    )`,
     `CREATE TABLE IF NOT EXISTS support_messages (
       id SERIAL PRIMARY KEY,
       name TEXT,
@@ -3636,6 +3666,306 @@ app.post("/api/admin/support/status", requireAdmin, (req, res) => {
     if (err) return res.status(500).json({ success: false, message: "تعذر تحديث الرسالة" });
     res.status(200).json({ success: true });
   });
+});
+
+
+// ============================================================
+// تقييمات العلوم التفاعلية (الوحدة الأولى والثانية)
+// جدول الأسئلة: science_questions / تقدم الطالب: science_progress
+// آخر مكان وقف عنده: science_state
+// ============================================================
+const scienceAnswerLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 400,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "طلبات كثيرة جداً، استنى شوية وجرّب تاني" },
+});
+
+const SCIENCE_UNITS = {
+  1: { title: "الوحدة الأولى", weeks: "الأسابيع ١ – ٩" },
+  2: { title: "الوحدة الثانية", weeks: "الأسابيع ١٠ – ١٣" },
+};
+const SCIENCE_POINTS_PER_CORRECT = 2;
+
+function scienceUnitLabel(unit) {
+  return SCIENCE_UNITS[unit] ? SCIENCE_UNITS[unit].title : "وحدة " + unit;
+}
+
+function isScienceMcq(question) {
+  const options = question && question.options;
+  const keys = options && typeof options === "object" ? Object.keys(options) : [];
+  return question && question.type === "mcq" && keys.length >= 2;
+}
+
+// الأسئلة اللي السيرفر بيبعتها للمتصفح: من غير الإجابة الصحيحة للاختيار.
+function scienceQuestionForClient(question) {
+  const mcq = isScienceMcq(question);
+  return {
+    n: Number(question.number),
+    week: question.week === null || question.week === undefined ? null : Number(question.week),
+    lesson: question.lesson || "",
+    type: mcq ? "mcq" : "essay",
+    text: question.text || "",
+    options: mcq ? question.options : null,
+    note: question.note || "",
+    answer: mcq ? null : question.answer || "",
+  };
+}
+
+app.get("/api/science/overview", requireStudentAuth, (req, res) => {
+  const phone = req.studentPhone;
+  db.all(
+    `SELECT unit, number, type, options FROM science_questions ORDER BY unit, number`,
+    [],
+    (qErr, questionRows) => {
+      if (qErr) {
+        return res.status(500).json({ success: false, message: "تعذر تحميل تقييمات العلوم" });
+      }
+      db.all(
+        `SELECT unit, number, selected, is_correct FROM science_progress WHERE phone = ? ORDER BY unit, number`,
+        [phone],
+        (pErr, progressRows) => {
+          if (pErr) {
+            return res.status(500).json({ success: false, message: "تعذر تحميل تقدمك في تقييمات العلوم" });
+          }
+          db.all(
+            `SELECT unit, last_number FROM science_state WHERE phone = ?`,
+            [phone],
+            (sErr, stateRows) => {
+              const states = sErr ? [] : stateRows || [];
+              db.get(`SELECT points FROM users WHERE phone = ?`, [phone], (uErr, user) => {
+                const answeredByUnit = new Map();
+                (progressRows || []).forEach((row) => {
+                  const unit = Number(row.unit);
+                  if (!answeredByUnit.has(unit)) answeredByUnit.set(unit, new Map());
+                  answeredByUnit.get(unit).set(Number(row.number), row);
+                });
+
+                const units = Object.keys(SCIENCE_UNITS).map((key) => {
+                  const unit = Number(key);
+                  const rows = (questionRows || []).filter((row) => Number(row.unit) === unit);
+                  const answered = answeredByUnit.get(unit) || new Map();
+                  let mcq = 0;
+                  let essay = 0;
+                  let correct = 0;
+                  let firstUnanswered = null;
+                  rows.forEach((row) => {
+                    if (isScienceMcq(row)) mcq += 1;
+                    else essay += 1;
+                    const record = answered.get(Number(row.number));
+                    if (record) {
+                      if (record.is_correct === true) correct += 1;
+                    } else if (firstUnanswered === null) {
+                      firstUnanswered = Number(row.number);
+                    }
+                  });
+                  const saved = states.find((state) => Number(state.unit) === unit);
+                  return {
+                    unit,
+                    title: SCIENCE_UNITS[unit].title,
+                    weeks: SCIENCE_UNITS[unit].weeks,
+                    total: rows.length,
+                    mcq,
+                    essay,
+                    answered: answered.size,
+                    correct,
+                    resumeNumber: firstUnanswered,
+                    finished: rows.length > 0 && firstUnanswered === null,
+                    lastNumber: saved ? Number(saved.last_number) : null,
+                  };
+                });
+
+                res.status(200).json({
+                  success: true,
+                  points: uErr || !user ? null : Number(user.points),
+                  pointsPerCorrect: SCIENCE_POINTS_PER_CORRECT,
+                  units,
+                });
+              });
+            },
+          );
+        },
+      );
+    },
+  );
+});
+
+app.get("/api/science/unit/:unit", requireStudentAuth, (req, res) => {
+  const unit = Number(req.params.unit);
+  if (!SCIENCE_UNITS[unit]) {
+    return res.status(404).json({ success: false, message: "الوحدة غير موجودة" });
+  }
+  db.all(
+    `SELECT unit, number, week, lesson, type, text, options, correct, answer, note FROM science_questions WHERE unit = ? ORDER BY number`,
+    [unit],
+    (qErr, rows) => {
+      if (qErr) {
+        return res.status(500).json({ success: false, message: "تعذر تحميل أسئلة الوحدة" });
+      }
+      db.all(
+        `SELECT number, selected, is_correct, essay_text FROM science_progress WHERE phone = ? AND unit = ? ORDER BY number`,
+        [req.studentPhone, unit],
+        (pErr, progressRows) => {
+          if (pErr) {
+            return res.status(500).json({ success: false, message: "تعذر تحميل تقدمك في الوحدة" });
+          }
+          const progress = {};
+          (progressRows || []).forEach((row) => {
+            progress[String(row.number)] = {
+              selected: row.selected === null || row.selected === undefined ? null : String(row.selected),
+              correct: row.is_correct === true,
+              text: row.essay_text || "",
+            };
+          });
+          res.status(200).json({
+            success: true,
+            unit,
+            title: SCIENCE_UNITS[unit].title,
+            weeks: SCIENCE_UNITS[unit].weeks,
+            pointsPerCorrect: SCIENCE_POINTS_PER_CORRECT,
+            questions: (rows || []).map(scienceQuestionForClient),
+            progress,
+          });
+        },
+      );
+    },
+  );
+});
+
+app.post("/api/science/answer", requireStudentAuth, scienceAnswerLimiter, (req, res) => {
+  const phone = req.studentPhone;
+  const unit = Number(req.body && req.body.unit);
+  const number = Number(req.body && req.body.number);
+  const rawChoice = req.body && req.body.choice;
+  const choice = rawChoice === null || rawChoice === undefined || rawChoice === "" ? null : String(rawChoice);
+  if (!SCIENCE_UNITS[unit] || !Number.isInteger(number) || number <= 0) {
+    return res.status(400).json({ success: false, message: "بيانات السؤال غير صالحة" });
+  }
+  db.get(
+    `SELECT unit, number, type, text, options, correct, answer FROM science_questions WHERE unit = ? AND number = ?`,
+    [unit, number],
+    (qErr, question) => {
+      if (qErr) {
+        return res.status(500).json({ success: false, message: "تعذر تحميل السؤال" });
+      }
+      if (!question || !String(question.text || "").trim()) {
+        return res.status(404).json({ success: false, message: "السؤال غير متاح" });
+      }
+      const mcq = isScienceMcq(question);
+      const touchState = () => {
+        db.run(
+          `INSERT INTO science_state (phone, unit, last_number, updated_at) VALUES (?, ?, ?, NOW()) ON CONFLICT (phone, unit) DO UPDATE SET last_number = EXCLUDED.last_number, updated_at = NOW()`,
+          [phone, unit, number],
+          () => {},
+        );
+      };
+
+      if (!mcq) {
+        const essayText =
+          req.body && typeof req.body.text === "string" ? req.body.text.slice(0, 4000) : "";
+        db.run(
+          `INSERT INTO science_progress (phone, unit, number, selected, is_correct, essay_text) VALUES (?, ?, ?, NULL, NULL, ?) ON CONFLICT (phone, unit, number) DO UPDATE SET essay_text = COALESCE(NULLIF(EXCLUDED.essay_text, ''), science_progress.essay_text)`,
+          [phone, unit, number, essayText],
+          function (insertErr) {
+            if (insertErr) {
+              return res.status(500).json({ success: false, message: "تعذر تسجيل الإجابة" });
+            }
+            touchState();
+            res.status(200).json({
+              success: true,
+              kind: "essay",
+              correct: null,
+              answer: question.answer || "",
+              firstTime: this.changes === 1,
+            });
+          },
+        );
+        return;
+      }
+
+      const optionKeys = Object.keys(question.options || {});
+      if (!choice || !optionKeys.includes(choice)) {
+        return res.status(400).json({ success: false, message: "اختر إجابة من الاختيارات المتاحة" });
+      }
+      db.run(
+        `INSERT INTO science_progress (phone, unit, number, selected, is_correct) VALUES (?, ?, ?, ?, ?) ON CONFLICT (phone, unit, number) DO NOTHING`,
+        [phone, unit, number, choice, choice === question.correct],
+        function (insertErr) {
+          if (insertErr) {
+            return res.status(500).json({ success: false, message: "تعذر تسجيل الإجابة" });
+          }
+          const firstTime = this.changes === 1;
+          touchState();
+          db.get(
+            `SELECT selected, is_correct FROM science_progress WHERE phone = ? AND unit = ? AND number = ?`,
+            [phone, unit, number],
+            (readErr, record) => {
+              if (readErr || !record) {
+                return res.status(500).json({ success: false, message: "تعذر تسجيل الإجابة" });
+              }
+              const recorded = record.selected === null || record.selected === undefined ? null : String(record.selected);
+              const correct = record.is_correct === true;
+              const payload = {
+                success: true,
+                kind: "mcq",
+                correct,
+                correctKey: String(question.correct || ""),
+                selected: recorded,
+                firstTime,
+                pointsAwarded: 0,
+                newPoints: null,
+              };
+              if (!firstTime || !correct) {
+                return res.status(200).json(payload);
+              }
+              db.get(
+                `UPDATE users SET points = COALESCE(points, 0) + ? WHERE phone = ? RETURNING points`,
+                [SCIENCE_POINTS_PER_CORRECT, phone],
+                (updateErr, updated) => {
+                  payload.pointsAwarded = SCIENCE_POINTS_PER_CORRECT;
+                  payload.newPoints = updateErr || !updated ? null : Number(updated.points);
+                  res.status(200).json(payload);
+                },
+              );
+            },
+          );
+        },
+      );
+    },
+  );
+});
+
+app.post("/api/science/pause", requireStudentAuth, (req, res) => {
+  const phone = req.studentPhone;
+  const unit = Number(req.body && req.body.unit);
+  const number = Number(req.body && req.body.number);
+  if (!SCIENCE_UNITS[unit]) {
+    return res.status(400).json({ success: false, message: "الوحدة غير صالحة" });
+  }
+  const lastNumber = Number.isInteger(number) && number > 0 ? number : 1;
+  db.run(
+    `INSERT INTO science_state (phone, unit, last_number, updated_at) VALUES (?, ?, ?, NOW()) ON CONFLICT (phone, unit) DO UPDATE SET last_number = EXCLUDED.last_number, updated_at = NOW()`,
+    [phone, unit, lastNumber],
+    (stateErr) => {
+      if (stateErr) {
+        return res.status(500).json({ success: false, message: "تعذر حفظ مكانك" });
+      }
+      db.get(
+        `SELECT count(*)::int AS answered, count(*) FILTER (WHERE is_correct)::int AS correct FROM science_progress WHERE phone = ? AND unit = ?`,
+        [phone, unit],
+        (statsErr, stats) => {
+          if (statsErr || !stats) {
+            return res.status(200).json({ success: true, saved: { answered: null, correct: null } });
+          }
+          res.status(200).json({
+            success: true,
+            saved: { answered: Number(stats.answered), correct: Number(stats.correct) },
+          });
+        },
+      );
+    },
+  );
 });
 
 // التقاط أي أخطاء غير متوقعة في أي راوت (مثل ملفات كبيرة جداً عبر multer)
