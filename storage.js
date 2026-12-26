@@ -10,7 +10,7 @@ if (typeof globalThis.WebSocket === "undefined") {
   try {
     globalThis.WebSocket = require("ws");
   } catch (error) {
-    console.warn("⚠️ WebSocket fallback غير متاح؛ سيتم تعطيله إن لم تحتجه Supabase.");
+ console.warn(" WebSocket fallback غير متاح؛ سيتم تعطيله إن لم تحتجه Supabase.");
   }
 }
 const { createClient } = require("@supabase/supabase-js");
@@ -23,7 +23,7 @@ if (process.env.SUPABASE_URL && SUPABASE_SERVICE_KEY) {
   supabase = createClient(process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY);
 } else {
   console.warn(
-    "⚠️ تحذير: SUPABASE_URL أو SUPABASE_SERVICE_KEY غير موجودين في .env — رفع الملفات لن يعمل.",
+" تحذير: SUPABASE_URL أو SUPABASE_SERVICE_KEY غير موجودين في .env — رفع الملفات لن يعمل.",
   );
 }
 

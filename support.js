@@ -57,7 +57,7 @@
     var adminLink = document.createElement("a");
     adminLink.id = "supportAdminLink";
     adminLink.href = "/admin-support.html";
-    adminLink.textContent = "📨 رسائل الدعم";
+ adminLink.textContent =" رسائل الدعم";
     document.body.appendChild(adminLink);
     return;
   }
@@ -69,7 +69,7 @@
     var inlineLink = document.createElement("button");
     inlineLink.type = "button";
     inlineLink.id = "supportInlineLink";
-    inlineLink.textContent = "الإجابة مش واضحة؟ كلّم الدعم 💬";
+ inlineLink.textContent ="الإجابة مش واضحة؟ كلّم الدعم";
     inlineLink.addEventListener("click", openModal);
     composer.parentNode.insertBefore(inlineLink, composer);
     return;
@@ -79,7 +79,7 @@
   btn.id = "supportWidgetBtn";
   btn.type = "button";
   btn.setAttribute("aria-label", "كلّم الدعم");
-  btn.innerHTML = '<span class="support-emoji">💬</span><span class="support-label">كلّم الدعم</span>';
+ btn.innerHTML ='<span class="support-emoji"></span><span class="support-label">كلّم الدعم</span>';
   document.body.appendChild(btn);
 
   // على الموبايل الزرار بيبقى دايرة صغيرة، وبيطلع فوق أي شريط إدخال ثابت
@@ -104,7 +104,7 @@
     overlay.id = "supportOverlay";
     overlay.innerHTML = [
       '<div id="supportCard" role="dialog" aria-modal="true" aria-labelledby="supportTitle">',
-      '<h3 id="supportTitle">كلّم الدعم 💬</h3>',
+'<h3 id="supportTitle">كلّم الدعم </h3>',
       '<p class="supportHint">اكتب اسمك وإيه اللي حصل أو إيه اللي محتاج يتحسن، والرسالة بتوصل لإدارة المنصة.</p>',
       '<label class="supportField"><span>اسمك</span><input id="supportName" type="text" maxlength="80" autocomplete="name"></label>',
       '<label class="supportField"><span>الرسالة</span><textarea id="supportMessage" maxlength="2000" placeholder="إيه المشكلة أو الاقتراح؟"></textarea></label>',
@@ -159,7 +159,7 @@
         }
         overlay.querySelector("#supportMessage").value = "";
         overlay.querySelector("#supportContact").value = "";
-        setStatus("وصلت الرسالة، شكراً لك ✅", "ok");
+ setStatus("وصلت الرسالة، شكراً لك","ok");
         setTimeout(closeModal, 1800);
       })
       .catch(function (error) {

@@ -200,7 +200,7 @@ const chatLimiter = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: "استخدام كثيف جداً، هدّي شوية وارجع 🙏" },
+ message: { success: false, message:"استخدام كثيف جداً، هدّي شوية وارجع" },
 });
 
 const pointsLimiter = rateLimit({
@@ -227,7 +227,7 @@ function hashString(str) {
 // كلمة سر الأدمن لازم تيجي من متغيرات البيئة (.env) وليس مكتوبة في الكود
 if (!process.env.ADMIN_PASSWORD) {
   console.warn(
-    "⚠️ تحذير أمان: لم يتم تعيين ADMIN_PASSWORD في ملف .env — لن تتمكن من تسجيل الدخول كأدمن حتى تضيفها.",
+" تحذير أمان: لم يتم تعيين ADMIN_PASSWORD في ملف .env — لن تتمكن من تسجيل الدخول كأدمن حتى تضيفها.",
   );
 }
 const ADMIN_PASS_HASH = hashString(
@@ -391,10 +391,10 @@ function escapeHtmlServer(value) {
 
 function getRankTitle(points) {
   const value = Number(points) || 0;
-  if (value >= 1000) return "دكتور مستقبلي 🩺";
-  if (value >= 600) return "طالب متفوق 🌟";
-  if (value >= 300) return "طالب متميز 🏅";
-  if (value >= 100) return "طالب مجتهد 📚";
+ if (value >= 1000) return"دكتور مستقبلي";
+ if (value >= 600) return"طالب متفوق";
+ if (value >= 300) return"طالب متميز";
+ if (value >= 100) return"طالب مجتهد";
   return "طالب جديد";
 }
 
@@ -562,7 +562,7 @@ function buildOtpHtml(code) {
   return `
     <div style="font-family: 'Segoe UI', Tahoma, sans-serif; direction: rtl; text-align: center; background: #f8fafc; padding: 30px;">
       <div style="max-width: 450px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 30px; border-top: 5px solid #2563eb;">
-        <h2 style="color: #2563eb; margin-top: 0;">منصة دكتور مستقبلي 🩺</h2>
+ <h2 style="color: #2563eb; margin-top: 0;">منصة دكتور مستقبلي </h2>
         <p style="font-size: 15px; color: #333;">استخدم الرمز التالي لإكمال إنشاء حسابك:</p>
         <div style="font-size: 36px; font-weight: 800; color: #2563eb; letter-spacing: 8px; background: #eff6ff; padding: 15px; border-radius: 12px; margin: 20px 0;">${code}</div>
         <p style="font-size: 13px; color: #64748b;">الرمز صالح لمدة 5 دقائق فقط.</p>
@@ -575,7 +575,7 @@ function sendOtpEmail(email, code) {
     const otpMailOptions = {
       from: "dr.mostaqbaly@gmail.com",
       to: email,
-      subject: "🔐 رمز التحقق الخاص بك - منصة دكتور مستقبلي",
+ subject:" رمز التحقق الخاص بك - منصة دكتور مستقبلي",
       html: buildOtpHtml(code),
     };
 
@@ -765,11 +765,11 @@ const otpStore = {};
 const verifiedOtpEmails = {}; // email -> expiry after successful OTP verification
 
 // إعدادات إيميل المنصة (Nodemailer)
-// ⚠️ لازم تحط EMAIL_USER و EMAIL_PASS في ملف .env (راجع .env.example)
+// لازم تحط EMAIL_USER و EMAIL_PASS في ملف .env (راجع .env.example)
 // لا تكتب كلمة السر هنا أبداً حتى لا تتسرب مع الكود
 if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
   console.warn(
-    "⚠️ تحذير: لم يتم ضبط EMAIL_USER / EMAIL_PASS في .env — لن يعمل إرسال الإيميلات (OTP والشهادات) حتى تضبطهما.",
+" تحذير: لم يتم ضبط EMAIL_USER / EMAIL_PASS في .env — لن يعمل إرسال الإيميلات (OTP والشهادات) حتى تضبطهما.",
   );
 }
 const transporter = nodemailer.createTransport({
@@ -881,28 +881,28 @@ app.post("/api/register", authLimiter, async (req, res) => {
           const welcomeMailOptions = {
             from: "dr.mostaqbaly@gmail.com",
             to: email,
-            subject: "🎉 أهلاً بك يا بطل في منصة دكتور مستقبلي",
+ subject:" أهلاً بك يا بطل في منصة دكتور مستقبلي",
             html: `
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; direction: rtl; text-align: right; background-color: #f8fafc; padding: 30px; color: #0f172a;">
                     <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-top: 5px solid #2563eb;">
-                        <h2 style="color: #2563eb; margin-top: 0;">أهلاً بك يا دكتور ${name} في عائلة دكتور مستقبلي! 🩺🎓</h2>
+ <h2 style="color: #2563eb; margin-top: 0;">أهلاً بك يا دكتور ${name} في عائلة دكتور مستقبلي! </h2>
                         <p style="font-size: 16px; line-height: 1.6;">بكل حب وفخر، بنرحب بيك في المنصة التعليمية الأولى المصممة خصيصاً عشان تاخد بيديك وتوصلك لهدفك في الثانوية العامة.</p>
                         <div style="background: #eff6ff; border-right: 4px solid #2563eb; padding: 15px; margin: 20px 0; border-radius: 8px;">
-                            <p style="margin: 0; font-weight: bold; color: #1e40af;">🎁 هدية الترحيب الخاصة بك:</p>
+ <p style="margin: 0; font-weight: bold; color: #1e40af;"> هدية الترحيب الخاصة بك:</p>
                             <p style="margin: 5px 0 0 0; font-size: 15px;">تم إضافة <strong>10 نقاط مجانية</strong> لحسابك فور التسجيل! ابدأ حل الامتحانات واجمع النقاط عشان توصل للقب <strong>"دكتور مستقبلي"</strong> عند جمع 500 نقطة.</p>
                         </div>
                         <h3 style="color: #0f172a; margin-top: 25px;">إيه اللي مستنيك جوه المنصة؟</h3>
                         <ul style="line-height: 1.8; font-size: 15px;">
-                            <li>📚 <strong>بنك المذكرات:</strong> ملخصات وشروحات لكل الدروس بصيغة PDF.</li>
-                            <li>📝 <strong>الامتحانات التفاعلية:</strong> امتحن وجرب نفسك واعرف مستواك فوراً مع تصحيح وتوضيح لكل إجابة.</li>
-                            <li>🤖 <strong>دكتور AI:</strong> المعلم الذكي المتاح 24 ساعة للرد على كل أسئلتك وشرح المناهج.</li>
-                            <li>🏆 <strong>لوحة الصدارة:</strong> نافس زمايلك وكن في المركز الأول دائماً!</li>
+ <li> <strong>بنك المذكرات:</strong> ملخصات وشروحات لكل الدروس بصيغة PDF.</li>
+ <li> <strong>الامتحانات التفاعلية:</strong> امتحن وجرب نفسك واعرف مستواك فوراً مع تصحيح وتوضيح لكل إجابة.</li>
+ <li> <strong>دكتور AI:</strong> المعلم الذكي المتاح 24 ساعة للرد على كل أسئلتك وشرح المناهج.</li>
+ <li> <strong>لوحة الصدارة:</strong> نافس زمايلك وكن في المركز الأول دائماً!</li>
                         </ul>
                         <div style="text-align: center; margin-top: 30px;">
-                            <a href="http://localhost:3000" style="background: #2563eb; color: white; padding: 12px 25px; border-radius: 10px; text-decoration: none; font-weight: bold; display: inline-block;">اضغط هنا للدخول للمنصة 🚀</a>
+ <a href="http://localhost:3000" style="background: #2563eb; color: white; padding: 12px 25px; border-radius: 10px; text-decoration: none; font-weight: bold; display: inline-block;">اضغط هنا للدخول للمنصة </a>
                         </div>
                         <p style="margin-top: 30px; font-size: 14px; color: #64748b; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 15px;">
-                            مع تحيات فريق عمل منصة دكتور مستقبلي 🩺<br>
+ مع تحيات فريق عمل منصة دكتور مستقبلي <br>
                             إذا واجهتك أي مشكلة، تواصل معنا فوراً!
                         </p>
                     </div>
@@ -922,7 +922,7 @@ app.post("/api/register", authLimiter, async (req, res) => {
             token: studentToken,
             user: { name, email, phone, points: initialPoints, branch: userBranch },
             message:
-              "🎉 أهلاً بك يا دكتور! حصلت على 10 نقاط هدية التسجيل وتم إرسال تفاصيل الحساب إلى بريدك الإلكتروني.",
+" أهلاً بك يا دكتور! حصلت على 10 نقاط هدية التسجيل وتم إرسال تفاصيل الحساب إلى بريدك الإلكتروني.",
           });
         },
       );
@@ -1366,13 +1366,13 @@ app.post("/api/update-points", requireStudentAuth, pointsLimiter, (req, res) => 
 
         let rank = "طالب عادي";
         if (newPoints >= 500) {
-          rank = "دكتور مستقبلي 🩺";
+ rank ="دكتور مستقبلي";
 
           const mailOptions = {
             from: "dr.mostaqbaly@gmail.com",
             to: "dr.mostaqbaly@gmail.com",
-            subject: `🚨 مبروك يا دكتور! طالب جديد وصل لقب "دكتور مستقبلي"`,
-            text: `البطل / ${user.name}\nرقم الهاتف: ${user.phone}\nوصل إلى ${newPoints} نقطة وحصل رسمياً على لقب "دكتور مستقبلي"! 🎓🔥`,
+ subject:` مبروك يا دكتور! طالب جديد وصل لقب"دكتور مستقبلي"`,
+ text:`البطل / ${user.name}\nرقم الهاتف: ${user.phone}\nوصل إلى ${newPoints} نقطة وحصل رسمياً على لقب"دكتور مستقبلي"!`,
           };
 
           transporter.sendMail(mailOptions, (mailErr) => {
@@ -1380,11 +1380,11 @@ app.post("/api/update-points", requireStudentAuth, pointsLimiter, (req, res) => 
             else console.log("تم إرسال إيميل اللقب بنجاح!");
           });
         } else if (newPoints >= 200) {
-          rank = "طالب عبقري 💡";
+ rank ="طالب عبقري";
         } else if (newPoints >= 100) {
-          rank = "طالب مميز 🏅";
+ rank ="طالب مميز";
         } else if (newPoints >= 50) {
-          rank = "طالب متفوق 🌟";
+ rank ="طالب متفوق";
         }
 
         // التحقق من الشهادات وإصدارها تلقائياً عند الوصول للنقاط التالية
@@ -1404,10 +1404,10 @@ app.post("/api/update-points", requireStudentAuth, pointsLimiter, (req, res) => 
 // دالة إصدار الشهادات تلقائياً عند الوصول للنقاط التالية: 100 - 300 - 600 - 1000
 function checkAndIssueCertificates(phone, user, newPoints) {
   const milestones = [
-    { points: 100, title: "طالب مجتهد 📚" },
-    { points: 300, title: "طالب متميز 🏅" },
-    { points: 600, title: "طالب متفوق 🌟" },
-    { points: 1000, title: "دكتور مستقبلي 🩺" },
+ { points: 100, title:"طالب مجتهد" },
+ { points: 300, title:"طالب متميز" },
+ { points: 600, title:"طالب متفوق" },
+ { points: 1000, title:"دكتور مستقبلي" },
   ];
 
   milestones.forEach((m) => {
@@ -1427,7 +1427,7 @@ function checkAndIssueCertificates(phone, user, newPoints) {
               function (ierr) {
                 if (!ierr && this.changes > 0) {
                   console.log(
-                    `تم إصدار شهادة "${m.title}" للطالب ${user.name} 🎓`,
+`تم إصدار شهادة"${m.title}" للطالب ${user.name}`,
                   );
                   // إرسال الشهادة إلى البريد الإلكتروني
                   sendCertificateEmail(
@@ -1453,14 +1453,14 @@ function sendCertificateEmail(toEmail, name, certNumber, points, title) {
   const mailOptions = {
     from: "dr.mostaqbaly@gmail.com",
     to: toEmail,
-    subject: `🎓 مبروك يا دكتور ${name}! حصلت على شهادة "${title}"`,
+ subject:` مبروك يا دكتور ${name}! حصلت على شهادة"${title}"`,
     html: `
       <div style="font-family: 'Segoe UI', Tahoma, sans-serif; direction: rtl; text-align: center; background: #f8fafc; padding: 30px;">
         <div style="max-width: 500px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 30px; border-top: 5px solid #f59e0b;">
-          <h2 style="color: #2563eb; margin-top: 0;">🏆 مبروك يا دكتور ${name}!</h2>
+ <h2 style="color: #2563eb; margin-top: 0;"> مبروك يا دكتور ${name}!</h2>
           <p style="font-size: 16px; color: #333;">حصلت على شهادة <strong>"${title}"</strong> بإجمالي ${points} نقطة.</p>
           <p style="font-size: 14px; color: #64748b;">رقم الشهادة: ${certNumber}</p>
-          <p style="font-size: 13px; color: #64748b;">استمر في التقدم والوصول لأعلى الألقاب! 🚀</p>
+ <p style="font-size: 13px; color: #64748b;">استمر في التقدم والوصول لأعلى الألقاب! </p>
         </div>
       </div>`,
   };
@@ -1572,7 +1572,7 @@ app.post("/api/study/session", requireStudentAuth, pointsLimiter, (req, res) => 
         if (insertErr) return res.status(500).json({ success: false, message: "تعذر حفظ جلسة المذاكرة" });
         db.run(`DELETE FROM active_study_sessions WHERE phone = ?`, [req.studentPhone], (deleteErr) => {
           if (deleteErr) return res.status(500).json({ success: false, message: "تم حفظ الجلسة لكن تعذر إنهاء حالتها" });
-          res.json({ success: true, minutes, message: "تم تسجيل وقت المذاكرة ✅" });
+ res.json({ success: true, minutes, message:"تم تسجيل وقت المذاكرة" });
         });
       });
     });
@@ -1772,7 +1772,7 @@ function createNoteDraftFromContent(
 ) {
   const intro = content && content.trim() ? content.trim().slice(0, 2200) : "";
   const warning = intro
-    ? "\n\n⚠️ ملاحظة: تم إنشاء هذه المذكرة بناءً على المصدر المرفوع، مع الحفاظ على الدقة والالتزام بالمواد الموجودة فقط. إذا وجدت معلومة غير واضحة، راجع المصدر الأصلي قبل الاعتماد النهائي."
+ ?"\n\n ملاحظة: تم إنشاء هذه المذكرة بناءً على المصدر المرفوع، مع الحفاظ على الدقة والالتزام بالمواد الموجودة فقط. إذا وجدت معلومة غير واضحة، راجع المصدر الأصلي قبل الاعتماد النهائي."
     : "";
   return {
     title,
@@ -2567,7 +2567,7 @@ app.post("/api/admin/exams/publish", requireAdmin, (req, res) => {
       res.status(200).json({
         success: true,
         id: this.lastID,
-        message: "تم نشر الأسئلة بنجاح ✅",
+ message:"تم نشر الأسئلة بنجاح",
       });
     },
   );
@@ -3297,15 +3297,15 @@ app.get("/api/certificate-pdf/:id", requireStudentAuth, (req, res) => {
 </head>
 <body>
   <div class="certificate">
-    <div class="platform">🩺 منصة دكتور مستقبلي</div>
+ <div class="platform"> منصة دكتور مستقبلي</div>
     <div class="title">شهادة تقدير</div>
     <div class="sub">تُمنح هذه الشهادة إلى</div>
     <div class="name">${escapeHtmlServer(cert.name)}</div>
-    <div class="rank">🏆 ${escapeHtmlServer(cert.rank_title)}</div>
-    <div class="points">بإجمالي نقاط: <strong>${escapeHtmlServer(cert.points)}</strong> ⭐</div>
+ <div class="rank"> ${escapeHtmlServer(cert.rank_title)}</div>
+ <div class="points">بإجمالي نقاط: <strong>${escapeHtmlServer(cert.points)}</strong> </div>
     <div class="footer">
       <div>تاريخ الإصدار: ${escapeHtmlServer(issuedDate)}</div>
-      <div>دكتور مستقبلي 🩺</div>
+ <div>دكتور مستقبلي </div>
     </div>
     <div class="cert-num">رقم الشهادة: ${escapeHtmlServer(cert.cert_number)}</div>
   </div>
@@ -3658,7 +3658,7 @@ if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, "0.0.0.0", () => {
     console.log(
-      `السيرفر شغال بتميز على البورت ${PORT} 🚀 http://localhost:${PORT}`,
+`السيرفر شغال بتميز على البورت ${PORT} http://localhost:${PORT}`,
     );
   });
 }

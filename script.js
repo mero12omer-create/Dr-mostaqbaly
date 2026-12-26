@@ -1,4 +1,4 @@
-// ===================================// دكتور مستقبلي 🩺 - Script.js المطور
+// ===================================// دكتور مستقبلي - Script.js المطور
 // ===================================
 document.addEventListener("DOMContentLoaded", function () {
   // ------------------------------------------
@@ -8,13 +8,13 @@ document.addEventListener("DOMContentLoaded", function () {
   if (themeToggle) {
     if (localStorage.getItem("theme") === "dark") {
       document.body.classList.add("dark");
-      themeToggle.textContent = "☀️";
+ themeToggle.textContent ="";
     }
     themeToggle.addEventListener("click", function () {
       document.body.classList.toggle("dark");
       const isDark = document.body.classList.contains("dark");
       localStorage.setItem("theme", isDark ? "dark" : "light");
-      themeToggle.textContent = isDark ? "☀️" : "🌙";
+ themeToggle.textContent = isDark ?"" :"";
     });
   }
 
@@ -68,7 +68,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // ------------------------------------------
-  // 3. توجيه أزرار "ابدأ الآن مجاناً" 🚀
+ // 3. توجيه أزرار"ابدأ الآن مجاناً" 
   // ------------------------------------------
   // بنربط الأزرار دي بحيث لو الطالب مسجل يروح للرئيسية، ولو مش مسجل يروح لإنشاء حساب
   const startBtns = document.querySelectorAll(".btn-start-now, #startNowBtn");
@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
     signupForm.addEventListener("submit", async function (e) {
-      // 🛑 يمنع المتصفح من عمل ريفرش ومسح البيانات
+ // يمنع المتصفح من عمل ريفرش ومسح البيانات
       e.preventDefault();
 
       const nameInput = document.getElementById("name");
@@ -341,18 +341,18 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!("speechSynthesis" in window)) return;
       if (window.speechSynthesis.speaking && speakingBtn === btn) {
         window.speechSynthesis.cancel();
-        btn.textContent = "🔊 اسمع الشرح";
+ btn.textContent =" اسمع الشرح";
         speakingBtn = null;
         return;
       }
       window.speechSynthesis.cancel();
-      if (speakingBtn) { speakingBtn.textContent = "🔊 اسمع الشرح"; }
+ if (speakingBtn) { speakingBtn.textContent =" اسمع الشرح"; }
       var u = new SpeechSynthesisUtterance(text);
       u.lang = "ar-EG";
       u.rate = 0.95;
-      u.onend = function () { btn.textContent = "🔊 اسمع الشرح"; speakingBtn = null; };
+ u.onend = function () { btn.textContent =" اسمع الشرح"; speakingBtn = null; };
       speakingBtn = btn;
-      btn.textContent = "⏹ إيقاف";
+ btn.textContent =" إيقاف";
       window.speechSynthesis.speak(u);
     }
     function attachChatActions(div, content) {
@@ -366,22 +366,22 @@ document.addEventListener("DOMContentLoaded", function () {
       var speakBtn = document.createElement("button");
       speakBtn.type = "button";
       speakBtn.className = "msg-action";
-      speakBtn.textContent = "🔊 اسمع الشرح";
+ speakBtn.textContent =" اسمع الشرح";
       speakBtn.addEventListener("click", function () { speakText(plain, speakBtn); });
       row.appendChild(speakBtn);
 
       var saveBtn = document.createElement("button");
       saveBtn.type = "button";
       saveBtn.className = "msg-action";
-      saveBtn.textContent = "⭐ احفظ";
+ saveBtn.textContent =" احفظ";
       saveBtn.addEventListener("click", function () {
         var list = getSavedQuestions();
         var exists = list.some(function (it) { return it.a === plain; });
-        if (exists) { saveBtn.textContent = "⭐ محفوظ"; return; }
+ if (exists) { saveBtn.textContent =" محفوظ"; return; }
         list.push({ q: lastUserQuestion || "", a: plain, ts: Date.now() });
         setSavedQuestions(list);
-        saveBtn.textContent = "⭐ محفوظ";
-        updateChatStatus("اتحفظ السؤال في «أسئلتي المحفوظة» ⭐", false);
+ saveBtn.textContent =" محفوظ";
+ updateChatStatus("اتحفظ السؤال في «أسئلتي المحفوظة»", false);
       });
       row.appendChild(saveBtn);
 
@@ -389,7 +389,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var examBtn = document.createElement("a");
         examBtn.className = "msg-action";
         examBtn.href = "exams.html?subject=" + encodeURIComponent(subjectKey);
-        examBtn.textContent = "📝 امتحنّي في الدرس ده";
+ examBtn.textContent =" امتحنّي في الدرس ده";
         row.appendChild(examBtn);
       }
       div.appendChild(row);
@@ -439,7 +439,7 @@ document.addEventListener("DOMContentLoaded", function () {
       chatHistory.forEach((turn) => appendChatMessage(turn.role, turn.content, turn.sources || []));
       const starters = document.getElementById("chatStarters");
       if (starters) starters.style.display = "none";
-      updateChatStatus("رجّعنا محادثتك السابقة — كمّل من حيث وقفت 🩺", false);
+ updateChatStatus("رجّعنا محادثتك السابقة — كمّل من حيث وقفت", false);
     }
     async function sendChatQuestion(question, retryOf) {
       const input = document.getElementById("userInput");
@@ -476,7 +476,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (data && data.success && data.reply) {
           botReply = data.reply;
           botSources = Array.isArray(data.sources) ? data.sources : [];
-          updateChatStatus("المعلم الذكي متصل وجاهز 🩺", false);
+ updateChatStatus("المعلم الذكي متصل وجاهز", false);
         } else {
           throw new Error((data && data.message) || "تعذر الحصول على رد من المعلم الذكي");
         }
@@ -496,7 +496,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (failed && botDiv) {
         const retryBtn = document.createElement("button");
         retryBtn.type = "button";
-        retryBtn.textContent = "🔄 إعادة المحاولة";
+ retryBtn.textContent =" إعادة المحاولة";
         retryBtn.style.cssText = "grid-column:2;margin-top:6px;padding:7px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer";
         retryBtn.addEventListener("click", function () { retryBtn.remove(); sendChatQuestion(question, true); });
         botDiv.appendChild(retryBtn);
@@ -517,7 +517,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (msgList) msgList.innerHTML = "";
         const starters = document.getElementById("chatStarters");
         if (starters) starters.style.display = "";
-        updateChatStatus("بدأنا محادثة جديدة — اسألني عن أي درس 🩺", false);
+ updateChatStatus("بدأنا محادثة جديدة — اسألني عن أي درس", false);
       });
     }
     chatForm.addEventListener("submit", async function (e) {
@@ -592,7 +592,7 @@ function renderChatSources(sources) {
       .replace(/</g, "&" + "lt;")
       .replace(/>/g, "&" + "gt;");
     const safeHref = /^(https?:|notes\.html|exams\.html)/.test(href) ? href.replace(/"/g, "%22") : "";
-    const icon = item.type === "exam" ? "📝" : "📚";
+ const icon = item.type ==="exam" ?"" :"";
     items.push(
       safeHref
         ? '<a class="source-chip" href="' + safeHref + '" target="_blank" rel="noopener"><span class="source-chip-ic">' + icon + '</span><span class="source-chip-tx">' + safeTitle + "</span></a>"
@@ -601,7 +601,7 @@ function renderChatSources(sources) {
   });
   if (!items.length) return "";
   return (
-    '<div class="chat-sources"><span class="chat-sources-label">📚 من المنصة</span><div class="source-chips">' +
+'<div class="chat-sources"><span class="chat-sources-label"> من المنصة</span><div class="source-chips">' +
     items.join("") +
     "</div></div>"
   );
@@ -758,7 +758,7 @@ async function sendOtp() {
 
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "جاري الإرسال... ⏳";
+ btn.textContent ="جاري الإرسال...";
   }
 
   try {
@@ -769,10 +769,10 @@ async function sendOtp() {
     });
     const data = await res.json();
     if (data.success) {
-      if (otpError) otpError.innerText = "✅ تم إرسال الرمز إلى بريدك";
+ if (otpError) otpError.innerText =" تم إرسال الرمز إلى بريدك";
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "أعد الإرسال 🔄";
+ btn.textContent ="أعد الإرسال";
       }
     } else {
       if (otpError)
@@ -780,7 +780,7 @@ async function sendOtp() {
           data.message || "لم نتمكن من إرسال الرمز حالياً. حاول مرة أخرى.";
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "إرسال الرمز 📨";
+ btn.textContent ="إرسال الرمز";
       }
     }
   } catch (err) {
@@ -790,7 +790,7 @@ async function sendOtp() {
         "تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.";
     if (btn) {
       btn.disabled = false;
-      btn.textContent = "إرسال الرمز 📨";
+ btn.textContent ="إرسال الرمز";
     }
   }
 }
@@ -821,7 +821,7 @@ function closeBanner() {
 function viewCertificate() {
   const phone = localStorage.getItem("loggedInUserPhone");
   if (!phone) {
-    alert("سجل دخولك أولاً لعرض شهاداتك 📜");
+ alert("سجل دخولك أولاً لعرض شهاداتك");
     return;
   }
   window.location.href = "profile.html#certificates";
@@ -867,7 +867,7 @@ async function initProfilePage() {
   if (elWelcome) {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "صباح الخير" : "مساء الخير";
-    elWelcome.innerText = `${greeting} يا دكتور ${savedName.split(" ")[0]}! 👋`;
+ elWelcome.innerText =`${greeting} يا دكتور ${savedName.split("")[0]}!`;
   }
 
   // جلب بيانات النقاط واللقب من السيرفر عبر جلسة الطالب فقط
@@ -889,7 +889,7 @@ async function initProfilePage() {
     if (data.success && data.user) {
       const u = data.user;
       if (elPoints) elPoints.innerText = u.points;
-      if (elBadge) elBadge.innerText = u.rankTitle || "🏅 طالب جديد";
+ if (elBadge) elBadge.innerText = u.rankTitle ||" طالب جديد";
       if (elCerts) elCerts.innerText = u.certificatesCount;
       const streakEl = document.getElementById("userStreak");
       if (streakEl) streakEl.textContent = Number(u.streak || 0);
@@ -936,10 +936,10 @@ async function initProfilePage() {
 
 function getClientRankTitle(points) {
   const value = Number(points) || 0;
-  if (value >= 1000) return "دكتور مستقبلي 🩺";
-  if (value >= 600) return "طالب متفوق 🌟";
-  if (value >= 300) return "طالب متميز 🏅";
-  if (value >= 100) return "طالب مجتهد 📚";
+ if (value >= 1000) return"دكتور مستقبلي";
+ if (value >= 600) return"طالب متفوق";
+ if (value >= 300) return"طالب متميز";
+ if (value >= 100) return"طالب مجتهد";
   return "طالب جديد";
 }
 
@@ -1041,7 +1041,7 @@ async function loadLeaderboard() {
    إصلاح سياسة الأمان (CSP)
    الموقع بيستخدم ترويسة أمان بتمنع أكواد JavaScript المضمّنة داخل
    وسوم HTML (script-src-attr 'none')، وده كان بيعطّل أزرار مهمة
-   (البحث 🔍 / إغلاق بانر التهنئة / استلام الشهادة / تحميل PDF).
+ (البحث / إغلاق بانر التهنئة / استلام الشهادة / تحميل PDF).
    لذلك تم ربط كل هذه الأزرار من هنا عبر data-action.
    ========================================================= */
 (function bindCspSafeHandlers() {
@@ -1102,7 +1102,7 @@ async function loadLeaderboard() {
       });
     }
 
-    // فتح صندوق البحث تلقائيًا عند الوصول من زر 🔍 في صفحة أخرى
+ // فتح صندوق البحث تلقائيًا عند الوصول من زر في صفحة أخرى
     const params = new URLSearchParams(window.location.search);
     if (params.get("search") === "1") {
       openSearchBox();
@@ -1152,7 +1152,7 @@ async function loadLeaderboard() {
       var openBtn = document.createElement("button");
       openBtn.type = "button";
       openBtn.id = "savedQuestionsBtn";
-      openBtn.textContent = "⭐ أسئلتي المحفوظة";
+ openBtn.textContent =" أسئلتي المحفوظة";
       openBtn.style.cssText =
         "margin-inline-start:8px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line-2,rgba(255,255,255,.14));" +
         "background:var(--card,#171C35);color:var(--ink,#F8FAFF);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer";
@@ -1167,9 +1167,9 @@ async function loadLeaderboard() {
       ov.className = "saved-overlay";
       var panel = document.createElement("div");
       panel.className = "saved-panel";
-      var html = "<h3>⭐ أسئلتي المحفوظة</h3>";
+ var html ="<h3> أسئلتي المحفوظة</h3>";
       if (!list.length) {
-        html += '<p style="color:var(--mut,#A7B0C5);font-size:14px">لسه مفيش أسئلة محفوظة. اضغط ⭐ احفظ تحت أي رد.</p>';
+ html +='<p style="color:var(--mut,#A7B0C5);font-size:14px">لسه مفيش أسئلة محفوظة. اضغط احفظ تحت أي رد.</p>';
       } else {
         list.slice().reverse().forEach(function (it) {
           html += '<div class="saved-item"><b>' + escapeHtml(it.q || "سؤال") + "</b><p>" + escapeHtml(String(it.a || "").slice(0, 240)) + "</p></div>";
