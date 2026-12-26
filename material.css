@@ -498,3 +498,48 @@ input, textarea, select, .search-panel input {
 
 /* المسافات بين الأقسام */
 .wrap > section, .container > section, .study-shell > section { margin-bottom: 18px !important; }
+
+/* ============ إصلاحات النشرة الأولى ============ */
+:root {
+  --text: #1B1B33;
+  --text-light: #6B6B8A;
+  --border: rgba(28, 24, 66, .10);
+  --card-bg: #FFFFFF;
+  --surface: #FFFFFF;
+}
+
+/* صفحة المذاكرة: البانل الداكن القديم */
+.goal-panel, #studyGoalView, .study-progress, .timer-wrap, .timer-ring-wrap {
+  background: #FFFFFF !important;
+  color: #1B1B33 !important;
+  border: 0 !important;
+  box-shadow: 0 14px 30px -26px rgba(35, 25, 90, .5) !important;
+}
+.study-goal-value .num, .timer-display { color: #1B1B33 !important; }
+.study-goal-value .unit, #timerPercent, .timer-goal-label, .timer-status { color: #6B6B8A !important; }
+.study-adjuster button {
+  background: #F7F5FF !important;
+  color: #1B1B33 !important;
+  border: 0 !important;
+}
+.study-unit-toggle button {
+  background: #F7F5FF !important;
+  color: #3B3B5C !important;
+  border: 0 !important;
+}
+.study-unit-toggle button.active {
+  background: var(--grad) !important;
+  color: #FFFFFF !important;
+}
+.subject-pill {
+  background: #FFFFFF !important;
+  color: #3B3B5C !important;
+  border: 0 !important;
+  box-shadow: 0 8px 18px -18px rgba(35, 25, 90, .55) !important;
+}
+.subject-pill.active { background: var(--grad) !important; color: #FFFFFF !important; }
+.timer-ring circle:first-child { stroke: rgba(28, 24, 66, .10) !important; }
+.progress-head, .daily-goal-label { color: #6B6B8A !important; }
+
+/* رابط شريط الزائر */
+.guest-notice a { color: #4A2FE0 !important; font-weight: 800 !important; }
