@@ -3995,3 +3995,4 @@ if (require.main === module) {
 
 // تصدير التطبيق لمحول Netlify Functions
 module.exports = app;
+PUBLIC_PAGE_FILES.add("science.html");
