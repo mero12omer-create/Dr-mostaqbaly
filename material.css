@@ -543,3 +543,54 @@ input, textarea, select, .search-panel input {
 
 /* رابط شريط الزائر */
 .guest-notice a { color: #4A2FE0 !important; font-weight: 800 !important; }
+
+/* ============ إصلاح الجولة الثانية ============ */
+.goal-panel h3,
+#studyGoalView h3 { color: #1B1B33 !important; }
+.goal-panel .study-sub { color: #6B6B8A !important; }
+
+.ring {
+  background: #EFEAFE !important;
+  background-image: none !important;
+  width: 46px !important;
+  height: 46px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.ring span {
+  background: transparent !important;
+  color: #5B3DF5 !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+#themeToggle, .theme-toggle, .header-icon[title*="المظهر"] { display: none !important; }
+
+.navbar .nav-actions, .topbar .nav-actions { gap: 6px !important; }
+.navbar .nav-actions .icon-btn,
+.topbar .tb-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 11px !important;
+  font-size: 14px !important;
+}
+
+.stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.stats-grid .stat-box {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+  padding: 14px 12px !important;
+}
+.stats-grid .stat-box:nth-child(3) { grid-column: auto !important; }
+.stats-grid .stat-box h3 { font-size: 20px !important; }
+.stats-grid .stat-box small { font-size: 12px !important; }
+
+body > nav.tabbar { position: fixed !important; z-index: 60 !important; }
