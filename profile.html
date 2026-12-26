@@ -101,7 +101,7 @@ nav.tabbar {
   left: 14px !important;
   right: 14px !important;
   bottom: 14px !important;
-  height: 64px !important;
+  min-height: 64px !important;
   border-radius: 22px !important;
   border: 1px solid var(--line-2, rgba(255, 255, 255, .14)) !important;
   border-top: 1px solid var(--line-2, rgba(255, 255, 255, .14)) !important;
@@ -109,11 +109,24 @@ nav.tabbar {
   -webkit-backdrop-filter: blur(14px) !important;
   backdrop-filter: blur(14px) !important;
   box-shadow: 0 24px 40px -18px #000, inset 0 1px 0 rgba(255, 255, 255, .08) !important;
-  padding: 0 8px !important;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-around !important;
 }
+
+.tabbar .tab,
+nav.tabbar .tab {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 3px !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+}
+.tabbar .tab .mi { margin: 0 !important; }
 
 /* مساحة تحت المحتوى عشان الشريط العايم ما يغطيش حاجة */
 .wrap,
