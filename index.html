@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>دكتور مستقبلي - منصة الثانوية العامة الذكية</title>
   <meta name="description" content="منصة دكتور مستقبلي: مذكرات ملخصة، امتحانات تفاعلية، معلم ذكي يجاوب من مذكرات المنصة، ولوحة صدارة.">
-  <meta name="theme-color" content="#0b1020" />
+  <meta name="theme-color" content="#F6F3FE" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="دكتور مستقبلي" />
   <meta property="og:title" content="دكتور مستقبلي - منصة الثانوية العامة الذكية" />
@@ -42,6 +42,9 @@
     .subj { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 3px 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
     .subj img { width: 30px; height: 30px; object-fit: contain; }
     .subj span { font-size: 9px; font-weight: 600; color: var(--muted); }
+    .subj { position: relative; }
+    .subj-count { position: absolute; top: 5px; left: 6px; font-size: 12px; font-weight: 800; color: #FFC857; background: rgba(255,200,87,.14); border-radius: 999px; padding: 1px 5px; line-height: 1.4; display: none; }
+    .subj-count.show { display: inline-block; }
 
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .stat { border-radius: 20px; padding: 13px 14px; background: var(--card); border: 1px solid var(--line); }
@@ -280,6 +283,7 @@ button[type="submit"] {
 }
 
   </style>
+  <link rel="stylesheet" href="material.css">
 </head>
 <body>
 
@@ -319,12 +323,12 @@ button[type="submit"] {
   </section>
 
   <div class="subjects-row">
-    <a class="subj" href="exams.html?subject=arabic"><img src="ic-book.png" alt="" /><span>عربي</span></a>
-    <a class="subj" href="exams.html?subject=english"><img src="ic-globe.png" alt="" /><span>إنجليزي</span></a>
-    <a class="subj" href="exams.html?subject=math"><img src="ic-chart.png" alt="" /><span>رياضة</span></a>
-    <a class="subj" href="exams.html?subject=science"><img src="ic-lab.png" alt="" /><span>علوم</span></a>
-    <a class="subj" href="exams.html?subject=history"><img src="ic-scroll.png" alt="" /><span>تاريخ</span></a>
-    <a class="subj" href="exams.html?subject=philosophy"><img src="ic-bulb.png" alt="" /><span>فلسفة</span></a>
+    <a class="subj" href="exams.html?subject=arabic" data-subj="arabic"><img src="ic-book.png" alt="" /><span>عربي</span><b class="subj-count" data-count="arabic"></b></a>
+    <a class="subj" href="exams.html?subject=english" data-subj="english"><img src="ic-globe.png" alt="" /><span>الإنجليزية</span><b class="subj-count" data-count="english"></b></a>
+    <a class="subj" href="exams.html?subject=math" data-subj="math"><img src="ic-chart.png" alt="" /><span>رياضة</span><b class="subj-count" data-count="math"></b></a>
+    <a class="subj" href="exams.html?subject=science" data-subj="science"><img src="ic-lab.png" alt="" /><span>علوم</span><b class="subj-count" data-count="science"></b></a>
+    <a class="subj" href="exams.html?subject=history" data-subj="history"><img src="ic-scroll.png" alt="" /><span>تاريخ</span><b class="subj-count" data-count="history"></b></a>
+    <a class="subj" href="exams.html?subject=philosophy" data-subj="philosophy"><img src="ic-bulb.png" alt="" /><span>فلسفة</span><b class="subj-count" data-count="philosophy"></b></a>
   </div>
 
   <a class="continue" href="exams.html">
@@ -441,13 +445,34 @@ button[type="submit"] {
       document.getElementById("xpBar").style.width = pct + "%";
       document.getElementById("xpFoot").textContent = pts >= next ? "وصلت لآخر نقلة — عاش!" : "فاضل " + toAr(Math.max(0, next - pts)) + " للنقلة الجاية";
     }
+    (function paintSubjectCounts() {
+      var branch = localStorage.getItem("userBranch") === "أزهر" ? "أزهر" : "عام";
+      fetch("/api/notes/public?branch=" + encodeURIComponent(branch))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !data.success || !Array.isArray(data.notes)) return;
+          var counts = {};
+          data.notes.forEach(function (n) {
+            var k = String(n.subjectKey || "").toLowerCase();
+            if (!k) return;
+            counts[k] = (counts[k] || 0) + 1;
+          });
+          Object.keys(counts).forEach(function (k) {
+            var el = document.querySelector('.subj-count[data-count="' + k + '"]');
+            if (!el) return;
+            el.textContent = counts[k].toLocaleString("ar-EG");
+            el.classList.add("show");
+          });
+        })
+        .catch(function () {});
+    })();
     var savedName = (localStorage.getItem("userName") || "").trim();
     if (savedName) document.getElementById("heroName").textContent = savedName.split(" ")[0];
     setDots(0);
     var token = localStorage.getItem("studentAuthToken") || "";
     if (!token) {
-      document.getElementById("heroCta").textContent = "سجّل دخولك وابدأ ‹";
-      document.getElementById("heroCta").href = "login.html?next=index.html";
+      document.getElementById("heroCta").textContent = "شوف المواد ‹";
+      document.getElementById("heroCta").href = "notes.html";
       var statsBox = document.querySelector(".stats");
       if (statsBox) {
         var guestCard = document.createElement("a");
@@ -455,15 +480,15 @@ button[type="submit"] {
         guestCard.href = "login.html?next=index.html";
         guestCard.innerHTML =
           '<span class="gc-ic">🔐</span>' +
-          '<div class="gc-txt"><b>سجّل دخولك عشان نشوف نقاطك</b>' +
-          '<span>نقاطك وترتيبك هيظهروا هنا.</span></div>' +
+          '<div class="gc-txt"><b>سجّل دخولك عشان نحفظ نقاطك</b>' +
+          '<span>من غير حساب مفيش نقاط ولا ترتيب — الدخول بيحفظ تقدمك.</span></div>' +
           '<span class="gc-go">دخول ‹</span>';
         statsBox.parentNode.replaceChild(guestCard, statsBox);
       }
       return;
     }
     document.getElementById("heroHint").textContent = "كمّل من اللي وقفت عنده، وكل خطوة بتقربك لحلمك.";
-    document.getElementById("heroCta").textContent = "كمّل مذاكرة ‹";
+    document.getElementById("heroCta").textContent = "شوف المواد ‹";
     fetch("/api/profile", { headers: { "x-student-token": token } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {

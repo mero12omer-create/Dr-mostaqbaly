@@ -27,7 +27,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ابدأ مذاكرة - دكتور مستقبلي 🩺</title>
   <meta name="description" content="ذاكر بجلسات مركزة مؤقتة وسجل وقتك في منصة دكتور مستقبلي." />
-  <meta name="theme-color" content="#0b1020" />
+  <meta name="theme-color" content="#F6F3FE" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="دكتور مستقبلي" />
   <meta property="og:title" content="جلسات المذاكرة - دكتور مستقبلي" />
@@ -39,12 +39,13 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="planner.css" />
     <style>
       :root { --gold:#ffb52e; --ink:#171127; --glass:rgba(22,16,42,.74); }
       body.study-page { background:#0e0b18; }
-      body.study-page::before { background:linear-gradient(180deg,rgba(9,7,18,.42),rgba(9,7,18,.76)),url("study-bg.jpeg") center/cover fixed no-repeat; }
+      body.study-page::before { background:radial-gradient(circle at 88% 6%,rgba(118,87,255,.34),transparent 55%),radial-gradient(circle at 8% 82%,rgba(34,211,238,.20),transparent 58%); }
       .study-shell { max-width:620px; margin:0 auto; padding:18px 14px 42px; }
-      .study-hero { min-height:calc(100vh - 94px); border-radius:30px; overflow:hidden; position:relative; color:#fff; background:linear-gradient(180deg,rgba(11,8,25,.2),rgba(11,8,25,.72)),url("study-bg.jpeg") center/cover; box-shadow:0 28px 70px rgba(8,5,20,.48); padding:24px 20px 20px; }
+      .study-hero { min-height:auto; border-radius:26px; overflow:hidden; position:relative; color:#fff; background:linear-gradient(145deg,#3A2C8F 0%,#2A2A6E 46%,#1B2350 100%); border:1px solid rgba(167,139,255,.38); box-shadow:0 26px 46px -26px rgba(118,87,255,.85), inset 0 1px 0 rgba(255,255,255,.18); padding:20px 16px 18px; margin:0 0 14px; }
       .study-hero:after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,rgba(25,15,50,.1),rgba(17,8,34,.5)); }
       .study-content { position:relative; z-index:1; }
       .study-topline { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
@@ -95,7 +96,70 @@
       .study-unit-toggle { display:inline-flex; background:rgba(255,255,255,.14); border-radius:10px; padding:3px; margin:8px 0 15px; }.study-unit-toggle button{border:0;background:transparent;color:#fff;padding:7px 15px;border-radius:8px;cursor:pointer;font-weight:800;font-family:inherit}.study-unit-toggle button.active{background:var(--gold);color:#24152b}
       .study-save-btn { width:100%; padding:15px; border:0; border-radius:15px; background:linear-gradient(135deg,#ffc34b,#ff9f25); color:#24152b; font-size:17px; font-weight:900; cursor:pointer; font-family:inherit; }
       @media(max-width:560px){ .study-shell{padding:8px 8px 30px}.study-hero{border-radius:24px;padding:20px 14px 15px}.study-title{font-size:42px}.subject-pill{padding:8px 14px}.timer-actions{grid-template-columns:1fr 1fr}.study-stats b{font-size:20px}.study-presets{grid-template-columns:repeat(2,1fr)} }
+
+      /* ================= الهوية المعتمدة ================= */
+      body.study-page { background:#090B18 !important; color:#F8FAFF; }
+      body.study-page::before { position:fixed; inset:0; content:""; pointer-events:none; z-index:0; }
+      .study-shell { position:relative; z-index:1; padding:0 14px 100px; max-width:520px; margin:0 auto; }
+      .study-hero:after { background:radial-gradient(circle at 18% 92%,rgba(34,211,238,.28),transparent 58%); }
+      .study-kicker { border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.12); font-size:12px; border-radius:999px; }
+      .study-title { font-size:20.5px !important; font-weight:800; letter-spacing:-.3px; }
+      .subject-pill { border:1px solid rgba(255,255,255,.18); background:rgba(9,11,24,.42); font-size:12.5px; padding:9px 14px; min-height:44px; }
+      .subject-pill.active { background:linear-gradient(135deg,#7657FF,#397BFF); border-color:transparent; color:#fff; box-shadow:0 12px 22px -10px rgba(118,87,255,1); }
+      .goal-panel { background:#171C35; border:1px solid rgba(255,255,255,.075); border-radius:20px; }
+      .study-preset { background:#0F1428; border:1px solid rgba(255,255,255,.14); border-radius:14px; min-height:44px; font-size:12.5px; }
+      .study-preset.active { background:linear-gradient(135deg,#7657FF,#397BFF); border-color:transparent; color:#fff; }
+      .study-adjuster button { border:1px solid rgba(255,255,255,.14); background:#1D2442; color:#F8FAFF; }
+      .study-save-btn { background:linear-gradient(135deg,#7657FF,#397BFF); color:#fff; border-radius:14px; min-height:48px; box-shadow:0 12px 22px -10px rgba(118,87,255,1); font-size:13.5px; }
+      .focus-chip { background:#0F1428; border:1px solid rgba(255,255,255,.14); font-size:12.5px; min-height:44px; }
+      .focus-chip.active { background:linear-gradient(135deg,#7657FF,#397BFF); color:#fff; border-color:transparent; }
+      .timer-ring circle#timerProgress { stroke:#7657FF; }
+      .timer-start { background:linear-gradient(135deg,#7657FF,#397BFF); color:#fff; border-radius:14px; min-height:48px; box-shadow:0 12px 22px -10px rgba(118,87,255,1); }
+      .timer-finish { background:#1D2442; border:1px solid rgba(255,255,255,.14) !important; color:#F8FAFF; border-radius:14px; }
+      .timer-change { background:transparent; border:1px solid rgba(255,255,255,.14) !important; color:#C6CDF2; border-radius:14px; }
+      .study-progress { background:#171C35; border:1px solid rgba(255,255,255,.075); border-radius:20px; }
+      .progress-track { background:rgba(255,255,255,.10); }
+      .progress-fill { background:linear-gradient(90deg,#22D3EE,#7657FF); }
+      .timer-display { font-variant-numeric:tabular-nums; }
+      .timer-status, .study-sub { color:#A7B0C5; }
+
+      /* ================= خطة اليوم + الأسبوع ================= */
+      .day-plan, .week-section, .bottom-grid { margin-top:18px; }
+      .section-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 2px 10px; }
+      .section-head h2 { font-size:15.5px; font-weight:800; margin:0; color:#F8FAFF; }
+      .section-head .kicker { font-size:12px; font-weight:700; color:#A7B0C5; margin:0 0 2px; }
+      .live-pill { font-size:12px; font-weight:700; color:#A7B0C5; background:#171C35; border:1px solid rgba(255,255,255,.075); border-radius:999px; padding:4px 10px; }
+      .day-plan .focus-card { background:linear-gradient(120deg,#2B2160,#232A63 55%,#1B2350); border:1px solid rgba(167,139,255,.38); border-radius:20px; padding:14px 15px; color:#F8FAFF; }
+      .day-plan .focus-card:after { display:none; }
+      .day-plan .focus-card-top { font-size:12px; color:#A7B0C5; }
+      .day-plan .focus-status { background:rgba(118,87,255,.22); border-radius:999px; padding:3px 9px; font-weight:700; }
+      .day-plan .focus-label { font-size:12px; color:#C6CDF2; margin-top:10px; }
+      .day-plan .focus-card h3 { font-size:14.5px; font-weight:800; margin:4px 0 3px; color:#F8FAFF; }
+      .day-plan .focus-card p { font-size:12px; color:#A7B0C5; margin:0; }
+      .day-plan .focus-progress { height:6px; background:rgba(255,255,255,.10); border-radius:4px; margin:12px 0 8px; overflow:hidden; }
+      .day-plan .focus-progress span { display:block; height:100%; width:0; background:linear-gradient(90deg,#22D3EE,#7657FF); border-radius:4px; }
+      .day-plan .focus-meta { font-size:12px; color:#A7B0C5; display:flex; justify-content:space-between; gap:8px; }
+      .plan-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+      .plan-stats .stat-card { background:#171C35; border:1px solid rgba(255,255,255,.075); border-radius:18px; padding:12px 13px; display:flex; align-items:center; gap:10px; color:#F8FAFF; }
+      .plan-stats .stat-card:nth-child(3) { grid-column:1/-1; }
+      .plan-stats .stat-icon { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; font-size:14px; background:rgba(118,87,255,.16); color:#C9BEFF; }
+      .plan-stats small { display:block; font-size:12px; color:#A7B0C5; margin-bottom:2px; }
+      .plan-stats strong { font-size:14px; font-weight:800; }
+      .plan-stats .weekly-progress { display:block; height:6px; background:rgba(255,255,255,.10); border-radius:8px; margin-top:6px; overflow:hidden; }
+      .plan-stats .weekly-progress i { display:block; height:100%; width:0; background:linear-gradient(90deg,#22D3EE,#7657FF); }
+      .legend { display:flex; gap:10px; font-size:12px; color:#A7B0C5; }
+      .legend span { display:flex; align-items:center; gap:5px; }
+      .legend-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+      .teal-dot { background:#22C98A; } .blue-dot { background:#397BFF; } .gray-dot { background:#7F8AA8; }
+      .bottom-grid { display:grid; grid-template-columns:1fr; gap:10px; }
+      .bottom-grid .notice-card, .bottom-grid .quick-card { background:#171C35; border:1px solid rgba(255,255,255,.075); border-radius:18px; color:#F8FAFF; }
+      .notice-symbol { background:rgba(255,200,87,.14); color:#FFC857; border-radius:10px; width:32px; height:32px; display:grid; place-items:center; }
+      .notice-card h3, .quick-card h3 { font-size:13px; font-weight:800; margin:0 0 4px; }
+      .notice-card p { font-size:12px; color:#A7B0C5; margin:0; line-height:1.6; }
+      .quick-card { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; }
+      .text-button { background:rgba(118,87,255,.16); border:1px solid rgba(167,139,255,.38); color:#C9BEFF; border-radius:12px; min-height:44px; padding:0 12px; font-size:12.5px; font-weight:800; font-family:inherit; }
     </style>
+  <link rel="stylesheet" href="material.css">
 </head>
   <body class="study-page">
     <div id="statusBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#dc2626; color:#fff; padding:14px; font-size:15px; text-align:center; direction:rtl; word-break:break-word;"></div>
@@ -135,8 +199,42 @@
           </div>
         </div>
       </section>
+
+      <section class="day-plan">
+        <div class="section-head">
+          <div><p class="kicker">النهارده</p><h2>خطة اليوم</h2></div>
+          <span class="live-pill" id="fullDate">اليوم</span>
+        </div>
+        <div class="focus-card">
+          <div class="focus-card-top"><span id="currentTime">--:--</span><span class="focus-status">الآن</span></div>
+          <div class="focus-label" id="currentLabel">استعد ليومك</div>
+          <h3 id="currentTask">راجع جدولك وابدأ بهدوء</h3>
+          <p id="currentHint">هتظهر مهمتك الحالية هنا حسب الوقت.</p>
+          <div class="focus-progress"><span id="timeProgress"></span></div>
+          <div class="focus-meta"><span id="nextTask">المهمة القادمة: —</span><span id="nextTime">—</span></div>
+        </div>
+        <div class="plan-stats">
+          <div class="stat-card"><span class="stat-icon">✓</span><div><small>المهام المكتملة</small><strong id="completedCount">٠ / ٠</strong></div></div>
+          <div class="stat-card"><span class="stat-icon">◷</span><div><small>وقت مذاكرة النهارده</small><strong id="todayMinutes">—</strong></div></div>
+          <div class="stat-card"><span class="stat-icon">↗</span><div><small>إنجاز الأسبوع</small><strong id="completionPercent">٠٪</strong><span class="weekly-progress"><i id="weeklyProgressBar"></i></span></div></div>
+        </div>
+      </section>
+
+      <section class="week-section">
+        <div class="section-head">
+          <div><p class="kicker">روتينك الأسبوعي</p><h2>جدول الأسبوع</h2></div>
+          <div class="legend"><span><i class="legend-dot teal-dot"></i> مذاكرة</span><span><i class="legend-dot blue-dot"></i> درس</span><span><i class="legend-dot gray-dot"></i> مرن</span></div>
+        </div>
+        <section class="week-board" id="weekBoard" aria-label="جدول الأسبوع"></section>
+      </section>
+
+      <section class="bottom-grid">
+        <div class="notice-card"><div class="notice-symbol">↳</div><div><h3>ملاحظة الأسبوع</h3><p>الجيم: السبت ٤:٣٠، الاثنين ٦، الأربعاء ٤، والجمعة ٤:٣٠. الأحد بعد ٦ نحو، والجمعة إنجليزي إجباري من ٢ إلى ٤.</p></div></div>
+        <div class="quick-card"><div><p class="kicker">ماذا بعد؟</p><h3>اختار مهمة وابدأ</h3></div><button id="resetTasks" class="text-button">تصفير الإنجاز ↺</button></div>
+      </section>
     </main>
     <script src="script.js"></script>
+    <script src="planner.js"></script>
     <script>
       /* =====================================================
          تايمر المذاكرة (صفحة ابدأ مذاكرة)
@@ -158,7 +256,7 @@
       let focusCompleting = false;
       let focusDurationMinutes = Number(localStorage.getItem("studyFocusMinutes")) || 25;
       let selectedStudySubject = localStorage.getItem("studySubject") || "history";
-      const studySubjects = [{key:"science",label:"العلوم المتكاملة 🔬"},{key:"history",label:"التاريخ 📜"},{key:"arabic",label:"العربي 📖"},{key:"english",label:"الإنجليزي 🔤"},{key:"philosophy",label:"الفلسفة 🧠"},{key:"math",label:"الرياضيات 📐"}];
+      const studySubjects = [{key:"science",label:"العلوم المتكاملة 🔬"},{key:"history",label:"التاريخ 📜"},{key:"arabic",label:"العربي 📖"},{key:"english",label:"الإنجليزية 🔤"},{key:"philosophy",label:"الفلسفة 🧠"},{key:"math",label:"الرياضيات 📐"}];
       let studyTickHandle = null;
 
       function saveStudyState() {
@@ -176,23 +274,25 @@
         return studyElapsedSeconds;
       }
 
+      const studyToAr = (value) => String(value).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+
       function formatStudyTime(totalSeconds) {
         const s = Math.max(0, Math.floor(totalSeconds));
         const h = Math.floor(s / 3600);
         const m = Math.floor((s % 3600) / 60);
         const sec = s % 60;
         const pad = (n) => String(n).padStart(2, "0");
-        if (h > 0) return `${pad(h)}:${pad(m)}:${pad(sec)}`;
-        return `${pad(m)}:${pad(sec)}`;
+        if (h > 0) return studyToAr(`${pad(h)}:${pad(m)}:${pad(sec)}`);
+        return studyToAr(`${pad(m)}:${pad(sec)}`);
       }
 
       function minutesLabel(mins) {
         const m = Math.max(0, Math.round(mins));
         const h = Math.floor(m / 60);
         const r = m % 60;
-        if (h && r) return `${h}\u200F س ${r}\u200F د`;
-        if (h) return `${h}\u200F ساعة`;
-        return `${r}\u200F دقيقة`;
+        if (h && r) return studyToAr(`${h}\u200F س ${r}\u200F د`);
+        if (h) return studyToAr(`${h}\u200F ساعة`);
+        return studyToAr(`${r}\u200F دقيقة`);
       }
 
       function renderStudyPresets() {
@@ -566,5 +666,13 @@
         else showStudyGoal();
       });
     </script>
+  
+    <nav class="tabbar">
+      <a class="tab" href="index.html"><img class="ic-img" src="ic-target.png" alt="" />الرئيسية</a>
+      <a class="tab" href="notes.html"><img class="ic-img" src="ic-books.png" alt="" />المواد</a>
+      <a class="tab" href="exams.html"><img class="ic-img" src="ic-check.png" alt="" />الامتحانات</a>
+      <a class="tab" href="chat.html"><img class="ic-img" src="ic-bulb.png" alt="" />الشات</a>
+      <a class="tab" href="profile.html"><img class="ic-img" src="ic-cap.png" alt="" />حسابي</a>
+    </nav>
   </body>
 </html>

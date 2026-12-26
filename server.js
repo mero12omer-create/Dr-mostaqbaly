@@ -110,6 +110,7 @@ const PUBLIC_PAGE_FILES = new Set([
   "planner.html",
   "planner.js",
   "planner.css",
+  "material.css",
   "manifest.webmanifest",
   "robots.txt",
   "sitemap.xml",

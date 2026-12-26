@@ -14,3 +14,30 @@ body.planner-page{font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;backgrou
 .bottom-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:13px;margin-top:21px}.notice-card,.quick-card{background:#fff;border:1px solid var(--planner-line);border-radius:14px;padding:17px 19px;display:flex;align-items:center;gap:13px}.notice-symbol{background:#fff0dc;color:#dd913e;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:18px}.notice-card h3,.quick-card h3{font-size:13px;margin:0 0 4px}.notice-card p{font-size:11px;color:#829494;margin:0;line-height:1.6}.quick-card{justify-content:space-between}.text-button{border:0;background:none;color:#0b9c83;font-family:inherit;font-size:11px;cursor:pointer;font-weight:700}.text-button:hover{text-decoration:underline}.planner-footer{max-width:1180px;padding:19px 22px 35px;margin:auto;color:#9aacab;font-size:10px;display:flex;justify-content:space-between}.planner-page.dark{--planner-ink:#eef9f5;--planner-muted:#a1b7b2;--planner-line:#264640;--planner-cream:#12231f;background:#0e1c1a}.dark .planner-header,.dark .stat-card,.dark .quote-card,.dark .day-column,.dark .notice-card,.dark .quick-card,.dark .header-icon,.dark .profile-chip{background:#142522;border-color:#28423d}.dark .task{background:#18352e}.dark .task.blue{background:#1b3040}.dark .task.orange{background:#3b2e20}.dark .task.gray{background:#24302e}.dark .day-head{border-color:#28423d}.dark .welcome-copy>p,.dark .today-line,.dark .task-time,.dark .task-note,.dark .empty-day,.dark .stat-card small,.dark .notice-card p{color:#a1b7b2}.dark .quote-card{background:#14342b}.dark .brand,.dark .profile-chip,.dark .header-icon{color:var(--planner-ink)}
 @media(max-width:900px){.welcome-grid{grid-template-columns:1fr;gap:25px}.focus-card{max-width:560px}.stats-row{grid-template-columns:repeat(3,1fr)}.quote-card{grid-column:1/-1}.week-board{grid-template-columns:repeat(4,1fr)}.bottom-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.planner-shell{padding:30px 14px}.planner-header{height:68px;padding:0 14px}.brand strong{font-size:13px}.welcome-copy h1{font-size:29px}.stats-row{grid-template-columns:1fr 1fr;margin:30px 0 38px}.stat-card{padding:11px}.stat-card strong{font-size:15px}.quote-card{grid-column:1/-1}.routine-strip{grid-template-columns:1fr 1fr;gap:12px;margin:-12px 0 38px;padding:14px}.routine-title{grid-column:1/-1}.routine-item{border-right:0;border-top:1px solid #e9f1ef;padding:8px 3px 0}.section-heading{align-items:start;gap:16px;flex-direction:column}.legend{gap:10px}.week-board{grid-template-columns:repeat(2,1fr);gap:8px}.day-column{min-height:215px}.day-name{font-size:13px}.bottom-grid{margin-top:15px}.planner-footer{padding:19px 14px}.profile-chip b{display:none}.today-line{font-size:10px}}
+
+/* ===== هوية دكتور مستقبلي المعتمدة (طبقة أخيرة) ===== */
+.week-board{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;direction:rtl}
+.day-column{background:#171C35;border:1px solid rgba(255,255,255,.075);border-radius:18px;padding:13px 9px 10px;min-height:200px}
+.day-column.current{border:1px solid rgba(167,139,255,.38);box-shadow:0 0 0 1px rgba(167,139,255,.18);padding:12px 8px}
+.day-head{border-bottom:1px solid rgba(255,255,255,.075);padding-bottom:9px;margin-bottom:8px;text-align:center}
+.day-name{display:block;font-size:13px;font-weight:800;color:#F8FAFF}
+.day-date{display:block;font-size:12px;color:#A7B0C5;margin-top:2px}
+.current .day-name{color:#C9BEFF}
+.today-pill{display:inline-block;font-size:12px;font-weight:700;color:#C9BEFF;background:rgba(118,87,255,.18);border-radius:999px;padding:2px 8px;margin-top:5px}
+.task{border-radius:12px;padding:8px 7px;margin:7px 0;border-right:3px solid #7657FF;background:#0F1428;position:relative;cursor:pointer}
+.task.blue{border-color:#397BFF;background:#101A33}
+.task.orange{border-color:#FFC857;background:#1E1A2E}
+.task.gray{border-color:#7F8AA8;background:#151A2A}
+.task.done{opacity:.55;text-decoration:line-through}
+.task.done:after{content:"✓";position:absolute;left:7px;top:7px;color:#22C98A;font-size:12px;font-weight:800}
+.task-time{display:block;font-size:12px;color:#A7B0C5;margin-bottom:2px}
+.task-title{font-size:12px;font-weight:700;line-height:1.5;color:#F8FAFF}
+.task-note{display:block;font-size:12px;color:#A7B0C5;margin-top:2px;line-height:1.4}
+.task-actions{display:flex;gap:5px;margin-top:7px}
+.task-actions button{border:0;border-radius:8px;padding:6px 8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.task-done{background:rgba(34,201,138,.16);color:#22C98A}
+.task-delay{background:rgba(255,200,87,.16);color:#FFC857}
+.empty-day{text-align:center;color:#A7B0C5;font-size:12px;padding-top:40px}
+.empty-day b{display:block;font-size:22px;font-weight:400;color:rgba(255,255,255,.18);margin-bottom:3px}
+@media(max-width:900px){.week-board{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:600px){.week-board{grid-template-columns:repeat(2,1fr);gap:8px}.day-column{min-height:180px}}

@@ -80,7 +80,7 @@ function updateFocus() {
   if (nextTime) nextTime.textContent = next ? next.time : "—";
 }
 document.addEventListener("DOMContentLoaded", () => {
-  const name = localStorage.getItem("userName"); if (name) document.getElementById("studentName").textContent = name.split(" ")[0];
+  const nameEl = document.getElementById("studentName"); const name = (localStorage.getItem("userName") || "").trim(); if (nameEl) nameEl.textContent = name ? name.split(" ")[0] : "يا بطل";
   renderWeek(); updateStats(); updateClock(); updateFocus(); setInterval(() => { updateClock(); updateFocus(); }, 30000);
   document.getElementById("resetTasks")?.addEventListener("click", () => { saveCompleted([]); savePostponed([]); renderWeek(); updateStats(); });
   // وقت مذاكرة النهارده الحقيقي من السيرفر (لو الطالب مسجل دخول)؛ الزائر يفضل «—» بدل رقم وهمي
