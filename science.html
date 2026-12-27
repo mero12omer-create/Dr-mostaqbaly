@@ -393,6 +393,35 @@
         border: 1px solid #f6c6d6;
         color: #9c2c53;
       }
+      .sci-essay-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .sci-ai-box {
+        border: 1.5px solid #e8e3fa;
+        background: #fbfaff;
+        border-radius: 16px;
+        padding: 14px 16px;
+        font-size: 14px;
+        line-height: 1.8;
+        margin-top: 10px;
+      }
+      .sci-ai-note { margin: 0; font-weight: 700; color: #4a4560; }
+      .sci-ai-score {
+        font-size: 26px;
+        font-weight: 900;
+        color: #7657ff;
+        margin-bottom: 6px;
+      }
+      .sci-ai-verdict { margin: 0 0 10px; font-weight: 800; color: #2b2b48; }
+      .sci-ai-list { margin: 8px 0 0; }
+      .sci-ai-list b { font-size: 13px; }
+      .sci-ai-list ul { margin: 6px 0 0; padding-inline-start: 18px; }
+      .sci-ai-list li { font-size: 13.5px; margin-bottom: 4px; }
+      .sci-ai-list.ok b { color: #157347; }
+      .sci-ai-list.no b { color: #b42318; }
+      .sci-ai-list.tips b { color: #397bff; }
       .sci-essay-box {
         display: grid;
         gap: 10px;
@@ -994,8 +1023,10 @@
             body =
               '<div class="sci-essay-box">' +
               '<textarea id="sciEssayInput" placeholder="اكتب إجابتك هنا… (اختياري)">' + esc(draft) + "</textarea>" +
-              '<div><button class="sci-btn ghost" type="button" id="sciReveal">شوف الإجابة النموذجية</button></div>' +
+              '<div class="sci-essay-actions"><button class="sci-btn ghost" type="button" id="sciReveal">شوف الإجابة النموذجية</button>' +
+              '<button class="sci-btn" type="button" id="sciGradeAi">قيّم إجابتي بالـAI</button></div>' +
               "</div>" +
+              '<div id="sciAiBox" class="sci-ai-box" hidden></div>' +
               '<div id="sciModelBox"></div>';
             card.innerHTML = head + (q.note ? '<p style="font-size:12.5px;color:#9c2c53;font-weight:700;margin:-6px 0 10px">' + esc(q.note) + "</p>" : "") + body;
             var input = el("sciEssayInput");
@@ -1004,6 +1035,9 @@
             });
             el("sciReveal").addEventListener("click", function () {
               revealEssay(q);
+            });
+            el("sciGradeAi").addEventListener("click", function () {
+              gradeEssayWithAI(q);
             });
             if (record) {
               if (record.text) input.value = record.text;
@@ -1119,6 +1153,65 @@
             box.innerHTML = '<div class="sci-model"><b>الإجابة النموذجية</b>غير متاحة في الملف الأصلي — راجع معلمك في السؤال ده.</div>';
           }
         }
+
+        function gradeEssayWithAI(q) {
+          var input = el("sciEssayInput");
+          var box = el("sciAiBox");
+          var answer = (input && input.value ? input.value : "").trim();
+          box.hidden = false;
+          if (answer.length < 15) {
+            box.innerHTML = '<p class="sci-ai-note">اكتب إجابتك الأول (١٥ حرف على الأقل) وبعدين اطلب التصحيح.</p>';
+            return;
+          }
+          if (!TOKEN) {
+            box.innerHTML = '<p class="sci-ai-note">سجّل دخولك الأول عشان المصحح الذكي يشتغل.</p>';
+            return;
+          }
+          box.innerHTML = '<p class="sci-ai-note">بنصحّح إجابتك… استنى لحظات.</p>';
+          fetch("/api/essay-grade", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-student-token": TOKEN },
+            body: JSON.stringify({
+              question: q.text || "",
+              answer: answer,
+              modelAnswer: q.answer || "",
+              subject: "علوم",
+            }),
+          })
+            .then(function (r) {
+              return r.json().then(function (d) {
+                return { ok: r.ok, d: d || {} };
+              });
+            })
+            .then(function (res) {
+              var d = res.d || {};
+              if (!res.ok || !d.success) {
+                box.innerHTML = '<p class="sci-ai-note">' + esc(d.message || "تعذر التصحيح دلوقتي، جرّب تاني.") + "</p>";
+                return;
+              }
+              var html = "";
+              if (typeof d.score === "number") {
+                html += '<div class="sci-ai-score">' + ar(d.score) + " / " + ar(100) + "</div>";
+              }
+              if (d.verdict) html += '<p class="sci-ai-verdict">' + esc(d.verdict) + "</p>";
+              function listBlock(items, cls, title) {
+                if (!items || !items.length) return "";
+                return (
+                  '<div class="sci-ai-list ' + cls + '"><b>' + title + "</b><ul>" +
+                  items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+                  "</ul></div>"
+                );
+              }
+              html += listBlock(d.correct, "ok", "اللي صح في إجابتك");
+              html += listBlock(d.missing, "no", "اللي ناقص");
+              html += listBlock(d.improve, "tips", "إزاي تحسّنها");
+              box.innerHTML = html || '<p class="sci-ai-note">المصحح مارجّعش تفاصيل، جرّب تاني.</p>';
+            })
+            .catch(function () {
+              box.innerHTML = '<p class="sci-ai-note">تعذر الاتصال بالمصحح الذكي، جرّب تاني.</p>';
+            });
+        }
+
 
         function revealEssay(q) {
           if (state.busy) return;

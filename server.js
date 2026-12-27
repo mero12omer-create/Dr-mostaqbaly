@@ -3675,6 +3675,129 @@ app.post("/api/admin/support/status", requireAdmin, (req, res) => {
 
 
 // ============================================================
+// تصحيح المقالي بالـAI — يقيّم الفكرة مش يطابقها بنموذج
+// الراوت محمي (طالب مسجّل) + rate-limited، ولو مفيش مفتاح AI بيرد برسالة واضحة
+// ============================================================
+const essayGradeLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => String(req.studentPhone || req.ip || "anon"),
+  message: { success: false, message: "طلبات كثيرة جداً، استنى شوية وجرّب تاني" },
+});
+
+// بنستخرج أول كائن JSON من رد الموديل (بيرجّع ساعات ```json ... ```)
+function extractJsonObject(text) {
+  const raw = String(text || "");
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) return null;
+  try {
+    return JSON.parse(raw.slice(start, end + 1));
+  } catch (error) {
+    return null;
+  }
+}
+
+function clampScore(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+function toLines(value) {
+  const arr = Array.isArray(value) ? value : value ? [value] : [];
+  return arr
+    .map((item) => normalizeText(String(item || "")))
+    .filter(Boolean)
+    .slice(0, 8);
+}
+
+app.post("/api/essay-grade", requireStudentAuth, essayGradeLimiter, async (req, res) => {
+  const question = normalizeText(req.body.question).slice(0, 2000);
+  const answer = normalizeText(req.body.answer).slice(0, 6000);
+  const modelAnswer = normalizeText(req.body.modelAnswer).slice(0, 3000);
+  const subject = normalizeText(req.body.subject).slice(0, 80);
+
+  if (!question) {
+    return res.status(400).json({ success: false, message: "السؤال مطلوب" });
+  }
+  if (answer.length < 15) {
+    return res.status(400).json({
+      success: false,
+      code: "ANSWER_TOO_SHORT",
+      message: "اكتب إجابة أطول شوية (١٥ حرف على الأقل) عشان نقدر نقيّمها.",
+    });
+  }
+
+  const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
+  if (!geminiKey) {
+    return res.status(503).json({
+      success: false,
+      code: "AI_NOT_CONFIGURED",
+      message:
+        "التصحيح بالـAI مش مفعّل على المنصة دلوقتي (مفتاح الذكاء الاصطناعي مش مضبوط). راجع إجابتك بنفسك من النموذج، وجرّب تاني بعد شوية.",
+    });
+  }
+
+  const prompt = [
+    "انت مصحح مقالات في مادة " + (subject || "علوم") + " لطالب أولى ثانوي في مصر.",
+    "المطلوب: قيّم فكرة إجابة الطالب وفهمه، مش تطابق لفظي مع النموذج.",
+    "لو الطالب قال نفس المعنى بكلمات تانية، اعتبرها صح. لو ناقص عنصر أساسي، قوله إيه الناقص.",
+    "متجاملش ومتقسّيش: الدرجة تعكس الفهم الحقيقي.",
+    "",
+    "السؤال:",
+    question,
+    modelAnswer ? "\nالنموذج المرجعي (للاسترشاد بس، مش للمطابقة الحرفية):\n" + modelAnswer : "",
+    "\nإجابة الطالب:",
+    answer,
+    "",
+    "رجّع JSON بس، من غير أي كلام قبله أو بعده، بالشكل ده بالظبط:",
+    '{"score": رقم من 0 لـ 100, "verdict": "جملة واحدة تقييم", "correct": ["نقاط صح في إجابة الطالب"], "missing": ["نقاط ناقصة أو غلط"], "improve": ["خطوات محددة يحسّن بيها الإجابة"]}',
+    "خلي كل قائمة من ١ لـ ٤ عناصر، وبالعربي المصري البسيط.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const result = await callGeminiInteractions(geminiKey, prompt);
+  if (!result.ok) {
+    return res.status(503).json({
+      success: false,
+      code: result.reason === "busy" ? "AI_BUSY" : "AI_ERROR",
+      message: "المصحح الذكي مشغول دلوقتي، جرّب تاني بعد لحظات.",
+    });
+  }
+
+  const parsed = extractJsonObject(result.text);
+  const score = parsed ? clampScore(parsed.score) : null;
+  if (!parsed || score === null) {
+    return res.status(200).json({
+      success: true,
+      degraded: true,
+      score: null,
+      outOf: 100,
+      verdict: normalizeText(result.text).slice(0, 800),
+      correct: [],
+      missing: [],
+      improve: [],
+      message: "المصحح رجّع ملاحظات مش منظمة، دي ملاحظاته الخام.",
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    score,
+    outOf: 100,
+    verdict: normalizeText(String(parsed.verdict || "")).slice(0, 400),
+    correct: toLines(parsed.correct),
+    missing: toLines(parsed.missing),
+    improve: toLines(parsed.improve),
+    model: result.model || null,
+  });
+});
+
+// ============================================================
 // تقييمات العلوم التفاعلية (الوحدة الأولى والثانية)
 // جدول الأسئلة: science_questions / تقدم الطالب: science_progress
 // آخر مكان وقف عنده: science_state
