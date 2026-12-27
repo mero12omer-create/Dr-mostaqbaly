@@ -93,6 +93,7 @@ mark{background:#FFE27A}
 @page{size:A4;margin:0}
 @media print{body{background:none}.tool{display:none}#book{zoom:1!important}.page{margin:0;break-after:page}.page:last-child{break-after:auto}}
 </style>
+    <link rel="stylesheet" href="app-nav.css" />
 </head>
 <body>
 <div class="tool">
@@ -374,5 +375,6 @@ try{var s=localStorage.getItem('dm-memo');if(s)src.value=s}catch(e){}
 src.oninput=function(){try{localStorage.setItem('dm-memo',src.value)}catch(e){}};
 Promise.all([400,700,900].map(function(w){return document.fonts.load(w+' 16px Cairo','ابت Ab 12')})).then(render,render);
 </script>
+    <script src="app-nav.js" defer></script>
 </body>
 </html>

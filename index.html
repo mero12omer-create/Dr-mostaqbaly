@@ -284,6 +284,7 @@ button[type="submit"] {
 
   </style>
   <link rel="stylesheet" href="material.css">
+    <link rel="stylesheet" href="app-nav.css" />
 </head>
 <body>
 
@@ -315,6 +316,20 @@ button[type="submit"] {
 </nav>
 
 <main class="wrap">
+
+  <section class="v2-start" id="v2Start">
+    <p class="v2-hi">أهلاً بيك يا دكتور 👋</p>
+    <div class="v2-now">
+      <span class="v2-kicker">المادة اللي عليها الدور</span>
+      <h2 id="v2NowSubject">العلوم المتكاملة</h2>
+      <p id="v2NowLesson">الدرس الأول</p>
+      <div class="v2-actions">
+        <a class="v2-btn primary" id="v2MemoBtn" href="notes.html">افتح المذكرة</a>
+        <a class="v2-btn" id="v2ExamBtn" href="exams.html?subject=science">امتحن نفسك</a>
+      </div>
+    </div>
+  </section>
+
 
   <section class="hero">
     <h2>أهلاً بيك يا <span id="heroName">بطل</span></h2>
@@ -659,5 +674,6 @@ button[type="submit"] {
   });
 })();
 </script>
+    <script src="app-nav.js" defer></script>
 </body>
 </html>

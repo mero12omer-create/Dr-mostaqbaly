@@ -498,6 +498,7 @@ button[type="submit"] {
 
   </style>
   <link rel="stylesheet" href="material.css">
+    <link rel="stylesheet" href="app-nav.css" />
 </head>
   <body>
     <div class="exam-modal-overlay" id="examModalOverlay">
@@ -532,7 +533,7 @@ button[type="submit"] {
     <main class="container">
       <section id="subjectSelection">
         <h2 class="section-title">اختر المادة <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span></h2>
-        <div
+        <div id="examBranchNote"
           style="
             margin-bottom: 16px;
             padding: 12px 14px;
@@ -576,6 +577,10 @@ button[type="submit"] {
           <button id="backToSubjectsBtn" class="btn-outline">
             رجوع للمواد <span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span>
           </button>
+        </div>
+        <div class="lesson-toolbar" id="lessonsToolbar" style="display: none">
+          <button class="btn-main" type="button" id="comprehensiveBtn">امتحان شامل</button>
+          <span class="lesson-toolbar-hint">كل دروس المادة ورا بعض</span>
         </div>
         <div class="cards-grid-4" id="lessonsGrid"></div>
       </section>
@@ -750,6 +755,28 @@ button[type="submit"] {
       let examSubmitState = "idle";
       let lastExamResult = null;
 
+      // ——— تنظيم الدروس والامتحان الشامل ———
+      let activeSubjectKey = null;
+      let currentLessons = [];
+      let comprehensiveQueue = [];
+
+      function lessonResultKey(lessonId) {
+        const t = localStorage.getItem("studentAuthToken") || "guest";
+        return "lessonResult_" + t.slice(-16) + "_" + lessonId;
+      }
+
+      function lastScoreChip(lessonId) {
+        let v = 0;
+        try { v = Number(localStorage.getItem(lessonResultKey(lessonId))) || 0; } catch (e) { v = 0; }
+        if (!v) return "";
+        return `<span class="lesson-score">آخر نتيجة ${v}%</span>`;
+      }
+
+      function completedLessonIds() {
+        const t = localStorage.getItem("studentAuthToken") || "guest";
+        try { return JSON.parse(localStorage.getItem("completedExams_" + t.slice(-16))) || []; } catch (e) { return []; }
+      }
+
       // جلب البيانات من السيرفر (مع فلترة الفرع) + دمج البيانات المحلية
       async function getCoursesData() {
         const localData = JSON.parse(localStorage.getItem("coursesData")) || {};
@@ -814,34 +841,23 @@ button[type="submit"] {
         const groups = SUBJECT_GROUPS.length
           ? SUBJECT_GROUPS
           : [{ key: "general", label: "المواد الدراسية", subjects: Object.entries(SUBJECTS).map(([key, value]) => ({ key, label: value.title || value })) }];
-        const visibleGroups = groups
-          .filter((group) => currentExamGroup === "all" || group.key === currentExamGroup)
-          .map((group) => ({
-            ...group,
-            subjects: group.subjects.filter((subject) => currentExamSubject === "all" || subject.key === currentExamSubject),
-          }))
-          .filter((group) => group.subjects.length);
-        if (!visibleGroups.length) {
-          grid.innerHTML = '<p class="empty-state-wide">لا توجد امتحانات أو مواد في هذا الفلتر حالياً.</p>';
+        const subjects = groups.flatMap((group) => group.subjects || []);
+        if (!subjects.length) {
+          grid.innerHTML = '<div class="lesson-empty"><h3>قريبًا</h3><p>المواد هتظهر هنا أول ما تتضاف.</p></div>';
           return;
         }
-        grid.innerHTML = visibleGroups.map((group) => `
-          <section class="subject-group-section" data-group="${group.key}">
-            <div class="subject-group-heading"><span>${group.label}</span><small>${group.subjects.length} مواد</small></div>
-            <div class="cards-grid-4 subject-group-grid">
-              ${group.subjects.map((subject) => `
-                <button class="card-item quiz-card subject-card-3d" type="button" data-subject-key="${subject.key}">
-                  <span class="subject-card-kicker">${group.label}</span>
-                  <h3>${subject.label || SUBJECTS[subject.key]?.title || subject.key}</h3>
-                  <p>دروس تفاعلية وامتحانات تقيس الفهم.</p>
-                  <span class="btn-main">عرض الدروس ⟵</span>
-                </button>`).join("")}
-            </div>
-          </section>`).join("");
+        grid.innerHTML = subjects.map((subject) => `
+          <button class="card-item quiz-card subject-card-3d" type="button" data-subject-key="${subject.key}">
+            <h3>${escapeExamHtml(subject.label || SUBJECTS[subject.key]?.title || subject.key)}</h3>
+            <p>دروس وامتحانات</p>
+            <span class="btn-main">افتح المادة ⟵</span>
+          </button>`).join("");
       }
 
       async function selectSubject(key) {
         const coursesData = await getCoursesData();
+        activeSubjectKey = key;
+        comprehensiveQueue = [];
         document.getElementById("subjectSelection").style.display = "none";
         document.getElementById("lessonSelection").style.display = "block";
         document.getElementById("subjectTitle").innerText = SUBJECTS[key]?.title || SUBJECTS[key] || key;
@@ -849,14 +865,13 @@ button[type="submit"] {
         const lessonsGrid = document.getElementById("lessonsGrid");
         lessonsGrid.innerHTML = "";
 
-        // قسم العلوم: كارت تقييمات العلوم التفاعلية (الوحدة الأولى والثانية)
+        // قسم العلوم: كارت تقييمات العلوم التفاعلية
         if (key === "science") {
           const scienceCard = document.createElement("div");
           scienceCard.className = "card-item quiz-card";
-          scienceCard.style.borderColor = "#c9b8ff";
           scienceCard.innerHTML = `
-          <h3>تقييمات العلوم التفاعلية — الوحدة الأولى والثانية</h3>
-          <p>أسئلة الوزارة الأسبوعية: اختيار من متعدد بتصحيح فوري ونقاط، ومقالي بإجابة نموذجية، وتقدمك محفوظ.</p>
+          <h3>تقييمات العلوم التفاعلية</h3>
+          <p>أسئلة الوزارة الأسبوعية: اختيار من متعدد بتصحيح فوري ونقاط.</p>
           <a class="btn-main" href="science.html">افتح التقييمات</a>
         `;
           lessonsGrid.appendChild(scienceCard);
@@ -866,32 +881,50 @@ button[type="submit"] {
           coursesData[key] && coursesData[key].lessons
             ? coursesData[key].lessons
             : [];
+        currentLessons = lessons;
+
+        const toolbar = document.getElementById("lessonsToolbar");
+        if (toolbar) toolbar.style.display = lessons.length ? "flex" : "none";
 
         if (lessons.length === 0) {
-          lessonsGrid.innerHTML =
-            '<p style="grid-column: 1/-1; text-align: center; color: gray; padding: 40px;">لا توجد دروس مضافة حالياً لهذه المادة </p>';
+          if (key === "science") return;
+          lessonsGrid.innerHTML = `
+            <div class="lesson-empty">
+              <h3>قريبًا</h3>
+              <p>دروس وامتحانات ${escapeExamHtml(SUBJECTS[key]?.title || key)} هتنزل هنا أول ما نضيفها.</p>
+              <button class="btn-outline" type="button" id="emptyBackBtn">رجّعني للمواد</button>
+            </div>`;
+          const emptyBack = document.getElementById("emptyBackBtn");
+          if (emptyBack) emptyBack.addEventListener("click", goBackToSubjects);
           return;
         }
 
-        lessons.forEach((l) => {
+        lessons.forEach((lesson, index) => {
+          const qCount = Array.isArray(lesson.questions) ? lesson.questions.length : 0;
           const card = document.createElement("div");
-          card.className = "card-item quiz-card";
-          card.onclick = () => startQuiz(l);
+          card.className = "card-item quiz-card lesson-card";
           card.innerHTML = `
-          <h3>${escapeExamHtml(l.title || "درس")}</h3>
-        <p>عدد الأسئلة: ${Array.isArray(l.questions) ? l.questions.length : 0}</p>
-        <button class="btn-main">ابدأ التحدي </button>
-      `;
+            <div class="lesson-card-top">
+              <h3>${escapeExamHtml(lesson.title || "درس")}</h3>
+              ${lastScoreChip(lesson.id || lesson.title)}
+            </div>
+            <p class="lesson-meta">${qCount} سؤال</p>
+            <button class="btn-main" type="button" data-lesson-index="${index}">امتحن نفسك</button>`;
           lessonsGrid.appendChild(card);
         });
       }
 
       function goBackToSubjects() {
+        comprehensiveQueue = [];
+        const box = document.getElementById("examChallengeBox");
+        if (box) { box.style.display = "none"; box.innerHTML = ""; }
         document.getElementById("lessonSelection").style.display = "none";
         document.getElementById("subjectSelection").style.display = "block";
       }
 
-      function startQuiz(lesson) {
+      function startQuiz(lesson, opts) {
+        opts = opts || {};
+        if (!opts.fromComprehensive) comprehensiveQueue = [];
         if (!lesson.questions || lesson.questions.length === 0) {
           return showExamModal({ type: "warning", title: "مفيش أسئلة", message: "لا توجد أسئلة مضافة لهذا الدرس بعد!" });
         }
@@ -915,7 +948,7 @@ button[type="submit"] {
         const completedKey = "completedExams_" + sessionToken.slice(-16);
         const completed = JSON.parse(localStorage.getItem(completedKey)) || [];
 
-        if (completed.includes(lessonId)) {
+        if (!opts.allowCompleted && completed.includes(lessonId)) {
           showExamModal({
             type: "warning",
             title: " أدّيت الامتحان قبل كده",
@@ -1160,11 +1193,83 @@ button[type="submit"] {
               <div class="res-reward"><img src="reward-gem.png" alt="" /><div><strong>جوهرة XP</strong><span>نقاطك زادت</span></div></div>
               <div class="res-reward"><img src="reward-cert.png" alt="" /><div><strong>شهادة تقدير</strong><span>تنزل باسمك</span></div></div>
             </div>
-            <button class="gf-close" type="button" id="gfResultClose">تمام، رجّعني</button>
+            <div class="res-actions">
+              <button class="gf-btn primary" type="button" id="gfNextBtn">الدرس اللي بعده</button>
+              <button class="gf-btn" type="button" id="gfReviewBtn">راجع إجاباتك</button>
+            </div>
+            <div id="gfReviewPanel" class="gf-review-panel" hidden></div>
+            <button class="gf-close" type="button" id="gfResultClose">تمام، رجّعني للمادة</button>
           </div>`;
         document.body.appendChild(overlay);
-        document.getElementById("gfResultClose").addEventListener("click", () => location.reload());
+        document.getElementById("gfResultClose").addEventListener("click", () => {
+          hideResultOverlay();
+          goBackToSubjects();
+        });
+        document.getElementById("gfReviewBtn").addEventListener("click", () => toggleReview(data));
+        const nextBtn = document.getElementById("gfNextBtn");
+        const target = nextLessonTarget();
+        if (target) {
+          nextBtn.addEventListener("click", () => {
+            hideResultOverlay();
+            startQuiz(target, { allowCompleted: true });
+          });
+        } else {
+          nextBtn.textContent = "اختار درس تاني";
+          nextBtn.addEventListener("click", () => {
+            hideResultOverlay();
+            goBackToSubjects();
+          });
+        }
         if (!gfReduceMotion) gfConfetti(26);
+      }
+
+      function hideResultOverlay() {
+        const ov = document.getElementById("gfResultOverlay");
+        if (ov) ov.remove();
+        examSubmitState = "idle";
+        lastExamResult = null;
+      }
+
+      function nextLessonTarget() {
+        if (comprehensiveQueue.length) return comprehensiveQueue.shift();
+        if (!activeSubjectKey || !currentLessons.length) return null;
+        const done = completedLessonIds();
+        const idx = currentLessons.findIndex((l) => (l.id || l.title) === activeLessonId);
+        for (let i = idx + 1; i < currentLessons.length; i++) {
+          const lesson = currentLessons[i];
+          if (!Array.isArray(lesson.questions) || !lesson.questions.length) continue;
+          if (done.includes(lesson.id || lesson.title)) continue;
+          return lesson;
+        }
+        return null;
+      }
+
+      function toggleReview(data) {
+        const panel = document.getElementById("gfReviewPanel");
+        if (!panel) return;
+        if (!panel.hidden) { panel.hidden = true; return; }
+        const wrong = new Set((data.wrongNumbers || []).map((n) => Number(n) - 1));
+        panel.innerHTML = activeQuestions.map((q, i) => {
+          const chosen = selectedAnswers[i];
+          const ok = !wrong.has(i);
+          const answerText = chosen === null || chosen === undefined
+            ? "مفيش إجابة"
+            : (Array.isArray(q.options) && q.options[chosen] !== undefined ? q.options[chosen] : "—");
+          return `<div class="gf-review-row ${ok ? "ok" : "bad"}">
+            <div class="gf-review-q">${i + 1}. ${escapeExamHtml(q.q || q.question || "")}</div>
+            <div class="gf-review-a">إجابتك: ${escapeExamHtml(answerText)} ${ok ? "✔" : "✘"}</div>
+          </div>`;
+        }).join("");
+        panel.hidden = false;
+      }
+
+      function startComprehensive() {
+        const pool = (currentLessons || []).filter((l) => Array.isArray(l.questions) && l.questions.length);
+        if (!pool.length) {
+          return showExamModal({ type: "info", title: "قريبًا", message: "مفيش دروس فيها امتحانات في المادة دي لسه. جرّب مادة تانية." });
+        }
+        comprehensiveQueue = pool.slice(1);
+        startQuiz(pool[0], { allowCompleted: true, fromComprehensive: true });
       }
 
       async function checkAnswer(selectedIdx, qData, selectedBtn, lessonTitle) {
@@ -1320,6 +1425,10 @@ button[type="submit"] {
           }
           examSubmitState = "done";
           lastExamResult = data;
+          try {
+            const pctDone = Math.round((Number(data.score || 0) / Math.max(1, Number(data.totalPoints || 0))) * 100);
+            localStorage.setItem(lessonResultKey(activeLessonId), String(pctDone));
+          } catch (e) {}
           const sessionToken = localStorage.getItem("studentAuthToken") || "guest";
           const completedKey = "completedExams_" + sessionToken.slice(-16);
           const completed = JSON.parse(localStorage.getItem(completedKey)) || [];
@@ -1362,6 +1471,13 @@ button[type="submit"] {
         if (btn) filterExamsSubject(btn.dataset.key);
       });
       document.getElementById("backToSubjectsBtn")?.addEventListener("click", goBackToSubjects);
+      document.getElementById("comprehensiveBtn")?.addEventListener("click", startComprehensive);
+      document.getElementById("lessonsGrid")?.addEventListener("click", (event) => {
+        const btn = event.target.closest("button[data-lesson-index]");
+        if (!btn) return;
+        const lesson = currentLessons[Number(btn.dataset.lessonIndex)];
+        if (lesson) startQuiz(lesson, {});
+      });
       loadSubjectsByBranch();
       // فتح مادة محددة مباشرة من روابط الرئيسية ومصادر المعلم الذكي (?subject=arabic)
       (async function openSubjectFromUrl() {
@@ -1512,5 +1628,6 @@ button[type="submit"] {
   });
 })();
 </script>
+    <script src="app-nav.js" defer></script>
 </body>
 </html>

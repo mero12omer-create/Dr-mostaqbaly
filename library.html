@@ -36,6 +36,7 @@ button[aria-pressed="true"],.go{background:#5B3DF0;color:#fff}
 #msg{text-align:center;font-weight:700}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
+    <link rel="stylesheet" href="app-nav.css" />
 </head>
 <body>
 <main>
@@ -128,5 +129,6 @@ $('q').oninput=draw;
 $('branch').onchange=function(){branch=this.value;try{localStorage.setItem('userBranch',branch)}catch(e){}load()};
 load();
 </script>
+    <script src="app-nav.js" defer></script>
 </body>
 </html>

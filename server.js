@@ -125,6 +125,8 @@ const PUBLIC_PAGE_FILES = new Set([
   "support.js",
   "subjects.js",
     "style.css",
+    "app-nav.css",
+    "app-nav.js",
     "study-bg.jpeg",
     "image.jpg",
   "notes.png",
