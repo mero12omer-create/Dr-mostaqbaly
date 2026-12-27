@@ -1,0 +1,160 @@
+/* ==========================================================
+   app-nav.js — تنقل واحد (٥ عناصر) + شاشة "ابدأ مذاكرة"
+   مفيش أي تعديل على البيانات أو المنطق القديم؛ عرض بس.
+   ========================================================== */
+(function () {
+  "use strict";
+
+  var ICONS = {
+    memos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>',
+    exams: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg>',
+    board: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.2H5a3 3 0 0 0 3 4"/><path d="M16 5.2h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8.5 20h7"/></svg>',
+    start: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.6l5.2 3.4-5.2 3.4z"/></svg>'
+  };
+
+  var NAV = [
+    { key: "memos", label: "مذكرات", href: "notes.html", icon: "memos" },
+    { key: "exams", label: "امتحانات", href: "exams.html", icon: "exams" },
+    { key: "chat", label: "شات", href: "chat.html", icon: "chat" },
+    { key: "board", label: "صدارة", href: "leaderboard.html", icon: "board" },
+    { key: "start", label: "ابدأ مذاكرة", href: "index.html", icon: "start" }
+  ];
+
+  var PAGE_TO_NAV = {
+    "index.html": "start",
+    "study.html": "start",
+    "notes.html": "memos",
+    "library.html": "memos",
+    "memo.html": "memos",
+    "exams.html": "exams",
+    "science.html": "exams",
+    "chat.html": "chat",
+    "leaderboard.html": "board"
+  };
+
+  function currentPage() {
+    var p = (location.pathname || "/").split("/").pop();
+    if (!p) p = "index.html";
+    return p;
+  }
+
+  function buildNav() {
+    if (document.querySelector(".v2-nav")) return;
+    var active = PAGE_TO_NAV[currentPage()] || "";
+    var nav = document.createElement("nav");
+    nav.className = "v2-nav";
+    nav.setAttribute("aria-label", "التنقل الرئيسي");
+    nav.innerHTML = NAV.map(function (item) {
+      var cls = item.key === active ? "active" : "";
+      var cur = item.key === active ? ' aria-current="page"' : "";
+      return '<a class="' + cls + '" href="' + item.href + '"' + cur + '>' +
+        ICONS[item.icon] + "<span>" + item.label + "</span></a>";
+    }).join("");
+    document.body.appendChild(nav);
+  }
+
+  function hideOldNav() {
+    var sel = ".tabbar, nav.tabbar, .bottom-nav, .bottomnav, .dropdown-menu, #navLinks, #menuBtn, .nav-actions, .hdr-more, .side-nav, .sidebar";
+    var nodes = document.querySelectorAll(sel);
+    for (var i = 0; i < nodes.length; i++) nodes[i].style.setProperty("display", "none", "important");
+  }
+
+  function hideHomeClutter() {
+    var start = document.getElementById("v2Start");
+    if (!start) return;
+    var main = start.parentElement;
+    if (!main) return;
+    var kids = main.children;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i] !== start) kids[i].style.setProperty("display", "none", "important");
+    }
+    var banner = document.getElementById("winBanner");
+    if (banner) banner.style.setProperty("display", "none", "important");
+  }
+
+  function setStartCard(subjectLabel, lessonLabel, subjectKey) {
+    var s = document.getElementById("v2NowSubject");
+    var l = document.getElementById("v2NowLesson");
+    var m = document.getElementById("v2MemoBtn");
+    var e = document.getElementById("v2ExamBtn");
+    if (s) s.textContent = subjectLabel;
+    if (l) l.textContent = lessonLabel;
+    if (m) m.setAttribute("href", "notes.html");
+    if (e) e.setAttribute("href", "exams.html" + (subjectKey ? "?subject=" + encodeURIComponent(subjectKey) : ""));
+  }
+
+  function fillStartCard() {
+    if (!document.getElementById("v2Start")) return;
+    var branch = "عام";
+    try {
+      if (localStorage.getItem("userBranch") === "أزهر") branch = "أزهر";
+    } catch (e) {}
+
+    var completed = [];
+    try {
+      var t = (localStorage.getItem("studentAuthToken") || "guest").slice(-16);
+      completed = JSON.parse(localStorage.getItem("completedExams_" + t)) || [];
+    } catch (e) {}
+
+    fetch("/api/exams?branch=" + encodeURIComponent(branch))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var exams = (data && data.exams) || [];
+        if (!exams.length) return;
+        var bySubject = {};
+        exams.forEach(function (ex) {
+          if (!ex || !ex.subjectKey) return;
+          (bySubject[ex.subjectKey] = bySubject[ex.subjectKey] || []).push(ex);
+        });
+        var bestKey = null;
+        var bestCount = -1;
+        Object.keys(bySubject).forEach(function (k) {
+          if (bySubject[k].length > bestCount) {
+            bestCount = bySubject[k].length;
+            bestKey = k;
+          }
+        });
+        if (!bestKey) return;
+        var list = bySubject[bestKey];
+        var next = null;
+        for (var i = 0; i < list.length; i++) {
+          if (completed.indexOf("S" + list[i].id) === -1) { next = list[i]; break; }
+        }
+        if (!next) next = list[0];
+        var subjectName = next.subjectName || bestKey;
+        setStartCard(subjectName, "الدرس: " + (next.lessonTitle || "—"), bestKey);
+      })
+      .catch(function () {});
+  }
+
+  function raiseTinyText() {
+    try {
+      var els = document.querySelectorAll("body *");
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (!el.textContent || !el.textContent.trim()) continue;
+        var tag = (el.tagName || "").toUpperCase();
+        if (tag === "SVG" || tag === "PATH" || tag === "SCRIPT" || tag === "STYLE") continue;
+        var size = parseFloat(getComputedStyle(el).fontSize);
+        if (size && size < 13) el.style.setProperty("font-size", "13px", "important");
+      }
+    } catch (e) {}
+  }
+
+  function init() {
+    hideOldNav();
+    buildNav();
+    hideOldNav();
+    hideHomeClutter();
+    fillStartCard();
+    setTimeout(raiseTinyText, 400);
+    setTimeout(raiseTinyText, 1400);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

@@ -1,0 +1,431 @@
+/* ==========================================================
+   app-nav.css — تنقل واحد + ثيم واحد لكل صفحات المنصة
+   ٥ عناصر بس: مذكرات · امتحانات · شات · صدارة · ابدأ مذاكرة
+   موبايل: شريط سفلي ثابت. ديسكتوب: شريط علوي.
+   ========================================================== */
+
+:root {
+  --paper: #F4F1FF;
+  --ink: #171127;
+  --muted: #6B6880;
+  --card: #FFFFFF;
+  --line: #E4DDFB;
+  --primary: #7657FF;
+  --primary-2: #397BFF;
+  --on-primary: #FFFFFF;
+  --v2-nav-h: 68px;
+}
+
+html,
+body {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+
+body {
+  font-family: "Cairo", "Noto Sans Arabic", Tahoma, Arial, sans-serif !important;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* ---------- شيل أي تنقل قديم ---------- */
+.tabbar,
+nav.tabbar,
+.bottom-nav,
+.bottomnav,
+.dropdown-menu,
+#navLinks,
+#menuBtn,
+.nav-actions,
+.hdr-more,
+.hdr-more-list,
+.side-nav,
+.sidebar {
+  display: none !important;
+}
+
+/* ---------- الشريط الجديد ---------- */
+.v2-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  display: flex;
+  justify-content: space-around;
+  align-items: stretch;
+  gap: 2px;
+  background: rgba(255, 255, 255, .97);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  box-shadow: 0 -6px 24px rgba(23, 17, 39, .06);
+}
+
+.v2-nav a {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border-radius: 14px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.v2-nav a svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.v2-nav a.active {
+  color: var(--primary);
+  background: #F0ECFF;
+}
+
+.v2-nav a:active {
+  background: #E7E0FF;
+}
+
+body {
+  padding-bottom: calc(var(--v2-nav-h) + 14px) !important;
+}
+
+@media (min-width: 900px) {
+  .v2-nav {
+    top: 0;
+    bottom: auto;
+    justify-content: center;
+    gap: 6px;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 8px 12px;
+    box-shadow: 0 6px 24px rgba(23, 17, 39, .05);
+  }
+
+  .v2-nav a {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+
+  body {
+    padding-bottom: 0 !important;
+    padding-top: calc(var(--v2-nav-h) + 8px) !important;
+  }
+
+  .fixed-header {
+    top: var(--v2-nav-h) !important;
+  }
+
+  .topbar {
+    top: var(--v2-nav-h) !important;
+  }
+}
+
+/* ---------- أحجام لمس مريحة ---------- */
+.btn-main,
+.btn-outline,
+.hero-cta,
+.icon-btn,
+.tb-btn,
+button.go,
+button[type="submit"] {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- صفحة الامتحانات: شيل الفلاتر القديمة ---------- */
+#examFiltersPanel,
+#examBranchNote,
+#notesBranchNote,
+.content-filter-panel {
+  display: none !important;
+}
+
+/* ---------- شاشة ابدأ مذاكرة ---------- */
+.v2-start {
+  padding: 8px 2px 4px;
+}
+
+.v2-hi {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.v2-now {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 20px 18px;
+  box-shadow: 0 10px 30px rgba(118, 87, 255, .10);
+}
+
+.v2-kicker {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary);
+  background: #F0ECFF;
+  border-radius: 999px;
+  padding: 5px 12px;
+  margin-bottom: 10px;
+}
+
+.v2-now h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.v2-now p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.v2-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.v2-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.v2-btn.primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  border-color: transparent;
+  color: var(--on-primary);
+}
+
+.v2-note {
+  margin: 14px 2px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- كروت الدروس في الامتحانات ---------- */
+.lesson-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 14px;
+  flex-wrap: wrap;
+}
+
+.lesson-toolbar .btn-main {
+  flex: 1 1 auto;
+  min-height: 48px;
+}
+
+.lesson-toolbar-hint {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.lesson-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lesson-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lesson-card-top h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.lesson-score {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary);
+  background: #F0ECFF;
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.lesson-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.lesson-card .btn-main {
+  min-height: 48px;
+  width: 100%;
+  border-radius: 14px;
+  font-weight: 900;
+}
+
+.lesson-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: 20px;
+  padding: 28px 18px;
+}
+
+.lesson-empty h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--primary);
+}
+
+.lesson-empty p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.lesson-empty .btn-outline {
+  min-height: 46px;
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+/* ---------- نتيجة الامتحان: أزرار + مراجعة ---------- */
+.res-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.gf-btn {
+  min-height: 50px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.gf-btn.primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  border-color: transparent;
+  color: var(--on-primary);
+}
+
+.gf-review-panel {
+  margin-top: 14px;
+  max-height: 46vh;
+  overflow-y: auto;
+  text-align: right;
+}
+
+.gf-review-row {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: #fff;
+}
+
+.gf-review-row.bad {
+  border-color: #FFC9C9;
+  background: #FFF7F7;
+}
+
+.gf-review-row.ok {
+  border-color: #CDEBD6;
+  background: #F6FFFA;
+}
+
+.gf-review-q {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.gf-review-a {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- تقليل الزحمة ---------- */
+.support-strip { display: none !important; }
+
+#gfResultCard { max-height: 92vh; overflow-y: auto; }
+
+.res-rewards { display: none !important; }
+
+.gf-revise {
+  color: #3B3660 !important;
+  background: #F6F4FF !important;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 13px !important;
+}
+
+.res-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: #fff;
+  padding: 8px 0 4px;
+}
+
+/* ---------- شاشة السؤال ---------- */
+.quiz-top-bar { flex-wrap: wrap !important; gap: 6px !important; }
+.gf-mute { display: none !important; }
+
+#gfResultCard .gf-revise {
+  color: #3B3660 !important;
+  background: #F6F4FF !important;
+  border: 1px solid #E4DDFB !important;
+  font-size: 13px !important;
+}
+#gfResultCard .gf-line { font-size: 13px !important; color: #4A4560 !important; }
