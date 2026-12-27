@@ -516,3 +516,16 @@ a {
 .v2-card.primary .v2-card-txt small {
   color: rgba(255, 255, 255, .9);
 }
+
+/* ---------- زرار الدعم ميغطّيش الشريط ---------- */
+#supportWidgetBtn,
+#supportWidgetBtn.support-lift {
+  bottom: calc(var(--v2-nav-h) + 16px) !important;
+}
+
+@media (min-width: 900px) {
+  #supportWidgetBtn,
+  #supportWidgetBtn.support-lift {
+    bottom: 16px !important;
+  }
+}
