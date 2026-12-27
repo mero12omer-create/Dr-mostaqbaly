@@ -429,3 +429,90 @@ a {
   font-size: 13px !important;
 }
 #gfResultCard .gf-line { font-size: 13px !important; color: #4A4560 !important; }
+
+/* ---------- الرئيسية: ٥ كروت ---------- */
+.v2-home {
+  display: grid;
+  gap: 14px;
+  padding: 6px 2px 4px;
+}
+
+.v2-home-title {
+  margin: 4px 2px 2px;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.v2-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 120px;
+  padding: 18px 18px;
+  border-radius: 22px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  box-shadow: 0 10px 26px rgba(118, 87, 255, .08);
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.v2-card:active {
+  transform: scale(.99);
+}
+
+.v2-card-ic {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: #F0ECFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
+.v2-card-ic svg {
+  width: 28px;
+  height: 28px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.v2-card-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: right;
+}
+
+.v2-card-txt b {
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.v2-card-txt small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.v2-card.primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  border-color: transparent;
+  color: var(--on-primary);
+}
+
+.v2-card.primary .v2-card-ic {
+  background: rgba(255, 255, 255, .2);
+  color: #fff;
+}
+
+.v2-card.primary .v2-card-txt small {
+  color: rgba(255, 255, 255, .9);
+}

@@ -99,6 +99,7 @@ function sendPageWithSupport(res, relativePath, next) {
 
 const PUBLIC_PAGE_FILES = new Set([
   "index.html",
+  "start.html",
   "chat.html",
   "exams.html",
   "leaderboard.html",

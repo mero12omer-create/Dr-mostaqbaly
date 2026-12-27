@@ -18,11 +18,11 @@
     { key: "exams", label: "امتحانات", href: "exams.html", icon: "exams" },
     { key: "chat", label: "شات", href: "chat.html", icon: "chat" },
     { key: "board", label: "صدارة", href: "leaderboard.html", icon: "board" },
-    { key: "start", label: "ابدأ مذاكرة", href: "index.html", icon: "start" }
+    { key: "start", label: "ابدأ مذاكرة", href: "start.html", icon: "start" }
   ];
 
   var PAGE_TO_NAV = {
-    "index.html": "start",
+    "start.html": "start",
     "study.html": "start",
     "notes.html": "memos",
     "library.html": "memos",
@@ -61,7 +61,7 @@
   }
 
   function hideHomeClutter() {
-    var start = document.getElementById("v2Start");
+    var start = document.getElementById("v2Home") || document.getElementById("v2Start");
     if (!start) return;
     var main = start.parentElement;
     if (!main) return;
