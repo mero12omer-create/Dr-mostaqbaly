@@ -118,6 +118,9 @@ const PUBLIC_PAGE_FILES = new Set([
   "admin.html",
   "diagnostic.html",
   "admin-support.html",
+  "admin-ai.html",
+  "memo.html",
+  "library.html",
   "script.js",
   "support.js",
   "subjects.js",
@@ -3967,6 +3970,8 @@ app.post("/api/science/pause", requireStudentAuth, (req, res) => {
     },
   );
 });
+
+require("./ai-admin")(app, { requireAdmin, rateLimit, geminiModelChain, callAICompletion });
 
 // التقاط أي أخطاء غير متوقعة في أي راوت (مثل ملفات كبيرة جداً عبر multer)
 app.use((err, req, res, next) => {
