@@ -965,8 +965,9 @@ function cover(m,T){
   T=T||THEMES.general;
   var p=el('section','page cover cover-'+T.id,null,book);el('div','rays',null,p);
   el('div','brand','دكتور مستقبلي',p);if(m['ترم'])el('div','term','الترم '+m['ترم'],p);
-  if(m['وحدة'])el('div','unitpill',m['وحدة'],p);
-  el('div','kind','مذكرة المراجعة',p);
+  if(m['وحدة']&&!m['عنوان'])el('div','unitpill',m['وحدة'],p);
+  var kd=el('div','kind',m['عنوان']||'مذكرة المراجعة',p);
+  if((m['عنوان']||'').length>18){kd.style.fontSize='30px';kd.style.lineHeight='1.25'}
   var w=(m['مادة']||'').split(/\s+/),a=el('div','s1',w[0],p),b=el('div','s2',w.slice(1).join(' '),p);
   el('div','ring',null,p);var h=el('img','hero',null,p);h.src=IMG[0];h.alt='';
   el('div','badge',null,p).innerHTML=T.badge;
@@ -975,7 +976,7 @@ function cover(m,T){
 }
 function newPage(m,S){
   var i=book.querySelectorAll('.page:not(.cover)').length,p=el('section','page',null,book),h=el('div','head',null,p);
-  el('b','','دكتور مستقبلي',h);el('span','','مذكرة المراجعة المتكاملة'+(m['مادة']?' — '+m['مادة']:''),h);
+  el('b','','دكتور مستقبلي',h);el('span','',(m['عنوان']||('مذكرة المراجعة المتكاملة'+(m['مادة']?' — '+m['مادة']:''))),h);
   el('span','',[m['صف'],m['ترم']&&'الترم '+m['ترم'],m['وحدة']&&'الوحدة '+m['وحدة']].filter(Boolean).join(' | '),h);
   var im=el('img','',null,h);im.src=IMG[1+i%2];im.alt='';el('i','bubble',i%2?'ركّز معايا في دي':'يلا بينا نبدأ!',h);
   var body=el('div','body',null,p),f=el('div','foot',null,p);var sg=el('div','sig',null,f);el('b','','دكتور مستقبلي',sg);el('small','','عمر جابر',sg);el('i','',num(i+1),f);
