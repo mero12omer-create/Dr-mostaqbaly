@@ -513,6 +513,17 @@ button[type="submit"] {
         <button class="exam-modal-btn" id="examModalBtn" type="button">تمام</button>
       </div>
     </div>
+    <div class="exam-submit-overlay" id="examSubmitOverlay" hidden>
+      <div class="exam-submit-card" role="dialog" aria-modal="true" aria-labelledby="examSubmitTitle">
+        <h3 id="examSubmitTitle">تسليم الامتحان؟</h3>
+        <p id="examSubmitLine"></p>
+        <div class="exam-submit-stats" id="examSubmitStats"></div>
+        <div class="exam-submit-actions">
+          <button type="button" id="examSubmitConfirm" class="btn-main">أيوة، سلّم</button>
+          <button type="button" id="examSubmitCancel" class="btn-outline">لسه بحل</button>
+        </div>
+      </div>
+    </div>
     <div id="statusBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#dc2626; color:#fff; padding:14px; font-size:15px; text-align:center; direction:rtl; word-break:break-word;"></div>
     <header class="fixed-header">
       <div class="navbar">
@@ -764,6 +775,10 @@ button[type="submit"] {
       let activeLessonId = null;
       let activeExamId = null;
       let selectedAnswers = [];
+      // حالة كل سؤال بعد التصحيح (الاختيار + صح/غلط + السبب) عشان لما ترجع
+      // لسؤال متجاوب تلاقيه زي ما سيبته من غير ما ننده السيرفر تاني.
+      let answeredState = [];
+      let activeLessonTitle = "";
       // منع التسليم المزدوج: idle  submitting  done (النتيجة اللي اتسجلت فعلاً على السيرفر)
       let examSubmitState = "idle";
       let lastExamResult = null;
@@ -928,6 +943,7 @@ button[type="submit"] {
       }
 
       function goBackToSubjects() {
+        document.body.classList.remove("exam-playing");
         comprehensiveQueue = [];
         const box = document.getElementById("examChallengeBox");
         if (box) { box.style.display = "none"; box.innerHTML = ""; }
@@ -976,24 +992,158 @@ button[type="submit"] {
         activeLessonId = lessonId;
         activeExamId = String(lessonId).startsWith("S") ? Number(String(lessonId).slice(1)) : null;
         selectedAnswers = Array(activeQuestions.length).fill(null);
+        answeredState = Array(activeQuestions.length).fill(null);
+        activeLessonTitle = lesson.title || "";
+        examSubmitState = "idle";
+        lastExamResult = null;
 
         document.getElementById("lessonSelection").style.display = "none";
         document.getElementById("examChallengeBox").style.display = "block";
 
         renderQuestion(lesson.title);
+        const startBox = document.getElementById("examChallengeBox");
+        if (startBox) {
+          const startTop = startBox.getBoundingClientRect().top + window.pageYOffset - 80;
+          window.scrollTo({ top: Math.max(startTop, 0), behavior: "auto" });
+        }
+      }
+
+      function isEssayQuestion(q) {
+        return !(q && Array.isArray(q.options) && q.options.length);
+      }
+
+      function examEssayKey(idx) {
+        return "examEssay_" + String(activeLessonId) + "_" + idx;
+      }
+
+      function examEssayDraft(idx) {
+        try { return localStorage.getItem(examEssayKey(idx)) || ""; } catch (e) { return ""; }
+      }
+
+      function examQuestionDone(idx) {
+        if (answeredState[idx]) return true;
+        const q = activeQuestions[idx];
+        return isEssayQuestion(q) && Boolean(examEssayDraft(idx).trim());
+      }
+
+      function examAnsweredCount() {
+        let done = 0;
+        activeQuestions.forEach((q, idx) => { if (examQuestionDone(idx)) done += 1; });
+        return done;
+      }
+
+      // نص التغذية الراجعة والشرح — نفس الشكل سواء السؤال لسه اتجاوب
+      // أو رجعنا له بعدين، عشان المراجعة تبقى متسقة.
+      function examFeedbackFor(record, opts) {
+        opts = opts || {};
+        const exp = String((record && record.explanation) || "");
+        if (record && record.correct) {
+          const comboText = opts.combo >= 2 ? ` <span class="gf-combo-badge"> ×${opts.combo}</span>` : "";
+          const speedText = record.speedBonus > 0 ? ` <span class="gf-speed">+${record.speedBonus} سرعة </span>` : "";
+          const quoteHtml = opts.quote
+            ? `<span style="color:#22c55e;font-weight:bold;display:block;margin-bottom:5px;">${escapeExamHtml(opts.quote)}</span>`
+            : "";
+          return {
+            feedback: ` إجابة صحيحة — أحسنت!${speedText}${comboText}`,
+            color: "#166534",
+            exp: `${quoteHtml} <strong>السبب من الكتاب:</strong> ${escapeExamHtml(exp || "إجابة صحيحة!")}`,
+          };
+        }
+        const hint = exp
+          ? "جرّب تربط السبب اللي فوق بالفكرة الأساسية في الدرس."
+          : "راجع الإجابة الصحيحة أعلاه وحاول تعرف ليه هي الصح.";
+        return {
+          feedback: "الإجابة الصح اتعلّمت بالأخضر — ولا يهمك، ده جزء من التعلم ",
+          color: "#334155",
+          exp: ` <strong>السبب من الكتاب:</strong> ${escapeExamHtml(exp || "راجع الإجابة الصحيحة أعلاه.")}<span class="gf-hint">${escapeExamHtml(hint)}</span>`,
+        };
+      }
+
+      function refreshExamNav() {
+        const dots = document.getElementById("exQdots");
+        if (dots) {
+          dots.querySelectorAll("[data-qdot]").forEach((dot) => {
+            const idx = Number(dot.dataset.qdot);
+            dot.classList.toggle("done", examQuestionDone(idx));
+            dot.classList.toggle("now", idx === currentQIdx);
+            if (idx === currentQIdx) dot.setAttribute("aria-current", "true");
+            else dot.removeAttribute("aria-current");
+          });
+          const now = dots.querySelector(".ex-qdot.now");
+          if (now && now.scrollIntoView) {
+            try { now.scrollIntoView({ block: "nearest", inline: "center" }); } catch (e) {}
+          }
+        }
+        const total = activeQuestions.length;
+        const answered = examAnsweredCount();
+        const stateEl = document.getElementById("exQState");
+        if (stateEl) stateEl.textContent = `${answered} من ${total} متجاوب`;
+        const bar = document.querySelector(".quiz-card-modern .progress-bar-fill");
+        if (bar) bar.style.width = (total ? (answered / total) * 100 : 0) + "%";
+        const submit = document.getElementById("examSubmitBtn");
+        if (submit) {
+          submit.classList.toggle("is-ready", total > 0 && answered === total);
+          submit.disabled = examSubmitState === "submitting";
+        }
+        const prev = document.getElementById("prevQBtn");
+        if (prev) prev.disabled = currentQIdx === 0;
+        const next = document.getElementById("nextQBtn");
+        if (next) next.disabled = currentQIdx >= total - 1;
+      }
+
+      function unlockExamOptions() {
+        document.querySelectorAll(".modern-opt-btn").forEach((b) => {
+          if (!b.classList.contains("is-locked")) b.disabled = false;
+        });
       }
 
       function renderQuestion(lessonTitle) {
-        const qData = activeQuestions[currentQIdx];
+        const qData = activeQuestions[currentQIdx] || {};
         const quizBox = document.getElementById("examChallengeBox");
+        const recorded = answeredState[currentQIdx] || null;
+        const essay = isEssayQuestion(qData);
+        const optionLetters = ["أ", "ب", "ج", "د"];
 
         let optionsHtml = "";
-        const optionLetters = ["أ", "ب", "ج", "د"];
-        (Array.isArray(qData.options) ? qData.options : []).forEach((opt, idx) => {
-          optionsHtml += `<button class="modern-opt-btn" type="button" data-option-index="${idx}"><span class="option-letter">${optionLetters[idx] || idx + 1}</span><span>${escapeExamHtml(opt)}</span></button>`;
-        });
+        if (essay) {
+          optionsHtml = `
+          <div class="exam-essay-box">
+            <textarea id="examEssayInput" placeholder="اكتب إجابتك هنا…">${escapeExamHtml(examEssayDraft(currentQIdx))}</textarea>
+            <p class="exam-essay-note">سؤال مقالي — إجابتك بتتحفظ على جهازك وبتفضل معاك وانت بتتنقل بين الأسئلة.</p>
+          </div>`;
+        } else {
+          (Array.isArray(qData.options) ? qData.options : []).forEach((opt, idx) => {
+            let cls = "modern-opt-btn";
+            if (recorded) {
+              cls += " is-locked";
+              if (Number(recorded.selected) === idx) cls += recorded.correct ? " correct" : " wrong";
+              else if (!recorded.correct && Number(recorded.correctIndex) === idx) cls += " correct";
+            }
+            optionsHtml += `<button class="${cls}" type="button" data-option-index="${idx}"${recorded ? " disabled" : ""}><span class="option-letter">${optionLetters[idx] || idx + 1}</span><span>${escapeExamHtml(opt)}</span></button>`;
+          });
+        }
 
-        const pct = (currentQIdx / activeQuestions.length) * 100;
+        const total = activeQuestions.length;
+        const answered = examAnsweredCount();
+        const dotsHtml = activeQuestions.map((q, idx) => {
+          const cls = "ex-qdot" + (examQuestionDone(idx) ? " done" : "") + (idx === currentQIdx ? " now" : "");
+          const current = idx === currentQIdx ? ' aria-current="true"' : "";
+          return `<button type="button" class="${cls}" data-qdot="${idx}" aria-label="سؤال ${idx + 1}"${current}>${idx + 1}</button>`;
+        }).join("");
+
+        let feedbackHtml = "";
+        let feedbackColor = "";
+        let expHtml = "";
+        let expVisible = false;
+        if (recorded) {
+          const view = examFeedbackFor(recorded, {});
+          feedbackHtml = view.feedback;
+          feedbackColor = view.color;
+          expHtml = view.exp;
+          expVisible = Boolean(String(recorded.explanation || "").trim());
+        }
+
+        const pct = total ? (answered / total) * 100 : 0;
 
         quizBox.innerHTML = `
       <div class="quiz-card-modern">
@@ -1003,23 +1153,32 @@ button[type="submit"] {
           <span class="score-badge gf-combo-badge" id="gfComboBadge" style="display:none;"></span>
           <button class="score-badge gf-mute" id="gfMuteBtn" type="button" title="تشغيل/كتم الصوت"></button>
         </div>
-        <div class="progress-bar-bg" style="margin-bottom: 20px;">
+        <div class="progress-bar-bg" style="margin-bottom: 10px;">
           <div class="progress-bar-fill" style="width: ${pct}%;"></div>
         </div>
+        <div class="ex-qmeta">
+          <span>سؤال <b>${currentQIdx + 1}</b> من ${total}</span>
+          <span id="exQState">${answered} من ${total} متجاوب</span>
+        </div>
+        <div class="ex-qdots" id="exQdots" role="tablist" aria-label="تنقل بين الأسئلة">${dotsHtml}</div>
         <div class="coach">
           <img src="mascot-explain.png" alt="" />
           <div class="coach-bubble">يلا نجاوب السؤال ده مع بعض </div>
         </div>
         <h3 class="q-text">${currentQIdx + 1}. ${escapeExamHtml(qData.q)}</h3>
         <div class="options-container">${optionsHtml}</div>
-        <div class="answer-feedback" id="answerFeedback" style="display:none;"></div>
-        <div class="explanation-box" id="explanationBox" style="display:none; margin-top:12px; padding:15px; background:var(--bg); border-radius:12px; border:1px solid var(--border); font-size:14px;">
-          <span id="explanationText"></span>
+        <div class="answer-feedback" id="answerFeedback" style="display:${feedbackHtml ? "block" : "none"};${feedbackColor ? " color:" + feedbackColor + ";" : ""}">${feedbackHtml}</div>
+        <div class="explanation-box" id="explanationBox" style="display:${expVisible ? "block" : "none"}; margin-top:12px; padding:15px; background:var(--bg); border-radius:12px; border:1px solid var(--border); font-size:14px;">
+          <span id="explanationText">${expHtml}</span>
         </div>
-        <div style="margin-top: 25px; display: flex; justify-content: space-between; align-items: center;">
-          <button class="btn-outline" id="examExitBtn" type="button">إنهاء الامتحان </button>
-          <button class="btn-main" id="nextQBtn" type="button" style="display: none;">السؤال التالي ⟵</button>
+        <div class="ex-playfoot">
+          <div class="ex-playfoot-inner">
+            <button class="btn-outline ex-navbtn" id="prevQBtn" type="button"${currentQIdx === 0 ? " disabled" : ""}>السابق</button>
+            <button class="btn-outline ex-navbtn" id="nextQBtn" type="button"${currentQIdx >= total - 1 ? " disabled" : ""}>التالي</button>
+            <button class="btn-main ex-submit" id="examSubmitBtn" type="button">تسليم الامتحان</button>
+          </div>
         </div>
+        <button class="ex-exit" id="examExitBtn" type="button">إنهاء الامتحان من غير تسليم</button>
       </div>
     `;
         gfQuestionStart = Date.now();
@@ -1034,7 +1193,22 @@ button[type="submit"] {
             lessonTitle,
           ));
         });
-        document.getElementById("nextQBtn")?.addEventListener("click", () => nextQuestion(lessonTitle));
+        document.getElementById("prevQBtn")?.addEventListener("click", () => goToExamQuestion(currentQIdx - 1, lessonTitle));
+        document.getElementById("nextQBtn")?.addEventListener("click", () => goToExamQuestion(currentQIdx + 1, lessonTitle));
+        document.getElementById("examSubmitBtn")?.addEventListener("click", openExamSubmitModal);
+        document.getElementById("exQdots")?.addEventListener("click", (event) => {
+          const dot = event.target.closest("[data-qdot]");
+          if (dot) goToExamQuestion(Number(dot.dataset.qdot), lessonTitle);
+        });
+        const essayInput = document.getElementById("examEssayInput");
+        if (essayInput) {
+          essayInput.addEventListener("input", () => {
+            try { localStorage.setItem(examEssayKey(currentQIdx), essayInput.value); } catch (e) {}
+            refreshExamNav();
+          });
+        }
+        document.body.classList.add("exam-playing");
+        refreshExamNav();
       }
 
       // ====== الجيمفكيشن الخفيف (CSS/JS فقط، بدون 3D) ======
@@ -1320,7 +1494,7 @@ button[type="submit"] {
               feedback.innerHTML = " " + escapeExamHtml(data.message || "تعذر تصحيح الإجابة");
               feedback.style.color = "#991b1b";
               feedback.style.display = "block";
-              if (nextBtn) nextBtn.style.display = "inline-block";
+              unlockExamOptions();
               return;
             }
             isCorrect = Boolean(data.correct);
@@ -1332,10 +1506,20 @@ button[type="submit"] {
             feedback.innerHTML = " تعذر الاتصال بالخادم لتصحيح الإجابة";
             feedback.style.color = "#991b1b";
             feedback.style.display = "block";
-            if (nextBtn) nextBtn.style.display = "inline-block";
+            unlockExamOptions();
             return;
           }
         }
+
+        const record = {
+          selected: selectedIdx,
+          correct: Boolean(isCorrect),
+          correctIndex: Number.isInteger(correctIdx) ? correctIdx : null,
+          explanation: exp,
+          points: Number(points) || 2,
+          speedBonus: Number(serverSpeedBonus) || 0,
+        };
+        answeredState[currentQIdx] = record;
 
         if (isCorrect) {
           selectedBtn.classList.add("correct");
@@ -1347,38 +1531,74 @@ button[type="submit"] {
           gfAnimateScore(earnedScore);
           gfUpdateCombo();
           if (gfCombo === 5) gfBurst("كومبو ×5 ");
-          const quote = getRandomQuote(correctQuotes);
-          const comboText = gfCombo >= 2 ? ` <span class="gf-combo-badge"> ×${gfCombo}</span>` : "";
-          const speedText = serverSpeedBonus > 0 ? ` <span class="gf-speed">+${serverSpeedBonus} سرعة </span>` : "";
-          feedback.innerHTML = ` إجابة صحيحة — أحسنت!${speedText}${comboText}`;
-          feedback.style.color = "#166534";
-          expText.innerHTML = `<span style="color: #22c55e; font-weight: bold; display: block; margin-bottom: 5px;">${escapeExamHtml(quote)}</span> <strong>السبب من الكتاب:</strong> ${escapeExamHtml(exp || "إجابة صحيحة!")}`;
         } else {
           gfCombo = 0;
           gfUpdateCombo();
           selectedBtn.classList.add("wrong");
           if (Number.isInteger(correctIdx) && allBtns[correctIdx]) allBtns[correctIdx].classList.add("correct");
-          feedback.innerHTML = "الإجابة الصح اتعلّمت بالأخضر — ولا يهمك، ده جزء من التعلم ";
-          feedback.style.color = "#334155";
-          const hint = exp
-            ? "جرّب تربط السبب اللي فوق بالفكرة الأساسية في الدرس."
-            : "راجع الإجابة الصحيحة أعلاه وحاول تعرف ليه هي الصح.";
-          expText.innerHTML = ` <strong>السبب من الكتاب:</strong> ${escapeExamHtml(exp || "راجع الإجابة الصحيحة أعلاه.")}<span class="gf-hint">${escapeExamHtml(hint)}</span>`;
         }
 
+        const view = examFeedbackFor(record, {
+          combo: gfCombo,
+          quote: isCorrect ? getRandomQuote(correctQuotes) : "",
+        });
+        feedback.innerHTML = view.feedback;
+        feedback.style.color = view.color;
         feedback.style.display = "block";
+        expText.innerHTML = view.exp;
         expBox.style.display = exp ? "block" : "none";
-        if (nextBtn) nextBtn.style.display = "inline-block";
+        allBtns.forEach((b) => b.classList.add("is-locked"));
+        refreshExamNav();
       }
 
-      async function nextQuestion(lessonTitle) {
+      function goToExamQuestion(index, lessonTitle) {
+        if (examSubmitState === "submitting") return;
+        if (index < 0 || index >= activeQuestions.length) return;
+        if (index === currentQIdx) return;
+        currentQIdx = index;
+        renderQuestion(lessonTitle || activeLessonTitle);
+        const box = document.getElementById("examChallengeBox");
+        if (!box) return;
+        const top = box.getBoundingClientRect().top + window.pageYOffset - 90;
+        window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+      }
+
+      function openExamSubmitModal() {
         if (examSubmitState !== "idle") return;
-        currentQIdx++;
-        if (currentQIdx < activeQuestions.length) {
-          renderQuestion(lessonTitle);
+        const total = activeQuestions.length;
+        if (!total) return;
+        const done = examAnsweredCount();
+        const left = total - done;
+        const overlay = document.getElementById("examSubmitOverlay");
+        if (!overlay) {
+          submitExamResults(activeLessonTitle);
           return;
         }
-        await submitExamResults(lessonTitle);
+        document.getElementById("examSubmitTitle").textContent =
+          left === 0 ? "تسليم الامتحان؟" : `فاضل ${left} سؤال من غير إجابة`;
+        document.getElementById("examSubmitLine").textContent = left === 0
+          ? "جاوبت على كل الأسئلة. أول ما تسلّم الدرجة بتتحسب ومش هتقدر تعدّل."
+          : "الأسئلة اللي مش هتجاوب عليها بتتحسب غلط. متأكد إنك عايز تسلّم دلوقتي؟";
+        const stats = document.getElementById("examSubmitStats");
+        stats.innerHTML = "";
+        [[done, "متجاوب"], [left, "فاضل"], [total, "الإجمالي"]].forEach((item) => {
+          const cell = document.createElement("div");
+          cell.className = "exam-submit-stat";
+          const value = document.createElement("b");
+          value.textContent = item[0];
+          const label = document.createElement("span");
+          label.textContent = item[1];
+          cell.appendChild(value);
+          cell.appendChild(label);
+          stats.appendChild(cell);
+        });
+        overlay.hidden = false;
+        document.getElementById("examSubmitConfirm").focus();
+      }
+
+      function closeExamSubmitModal() {
+        const overlay = document.getElementById("examSubmitOverlay");
+        if (overlay) overlay.hidden = true;
       }
 
       async function submitExamResults(lessonTitle) {
@@ -1413,6 +1633,8 @@ button[type="submit"] {
           nextBtnEl.disabled = true;
           nextBtnEl.style.display = "none";
         }
+        const submitBtnEl = document.getElementById("examSubmitBtn");
+        if (submitBtnEl) submitBtnEl.disabled = true;
         try {
           const res = await fetch(`/api/exams/${activeExamId}/submit`, {
             method: "POST",
@@ -1429,6 +1651,7 @@ button[type="submit"] {
               nextBtnEl.disabled = false;
               nextBtnEl.style.display = "inline-block";
             }
+            if (submitBtnEl) submitBtnEl.disabled = false;
             showExamModal({
               type: "error",
               title: "تعذّر الحفظ",
@@ -1438,6 +1661,7 @@ button[type="submit"] {
           }
           examSubmitState = "done";
           lastExamResult = data;
+          document.body.classList.remove("exam-playing");
           try {
             const pctDone = Math.round((Number(data.score || 0) / Math.max(1, Number(data.totalPoints || 0))) * 100);
             localStorage.setItem(lessonResultKey(activeLessonId), String(pctDone));
@@ -1458,6 +1682,7 @@ button[type="submit"] {
             nextBtnEl.disabled = false;
             nextBtnEl.style.display = "inline-block";
           }
+          if (submitBtnEl) submitBtnEl.disabled = false;
           showExamModal({
             type: "error",
             title: "تعذّر الاتصال",
@@ -1490,6 +1715,18 @@ button[type="submit"] {
         if (!btn) return;
         const lesson = currentLessons[Number(btn.dataset.lessonIndex)];
         if (lesson) startQuiz(lesson, {});
+      });
+      document.getElementById("examSubmitCancel")?.addEventListener("click", closeExamSubmitModal);
+      document.getElementById("examSubmitConfirm")?.addEventListener("click", () => {
+        closeExamSubmitModal();
+        submitExamResults(activeLessonTitle);
+      });
+      document.getElementById("examSubmitOverlay")?.addEventListener("click", (event) => {
+        if (event.target && event.target.id === "examSubmitOverlay") closeExamSubmitModal();
+      });
+      document.addEventListener("keydown", (event) => {
+        const overlay = document.getElementById("examSubmitOverlay");
+        if (event.key === "Escape" && overlay && !overlay.hidden) closeExamSubmitModal();
       });
       loadSubjectsByBranch();
       // فتح مادة محددة مباشرة من روابط الرئيسية ومصادر المعلم الذكي (?subject=arabic)

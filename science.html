@@ -635,6 +635,71 @@
           top: 60px;
         }
       }
+      /* ============ تنقل بين الأسئلة ============ */
+      .sci-qnav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0 6px;
+      }
+      body.d3-page .sci-qnav .sci-btn,
+      .sci-qnav .sci-btn {
+        flex: 0 0 auto;
+        min-height: 38px !important;
+        padding: 6px 16px !important;
+        font-size: 12.5px !important;
+        font-weight: 800 !important;
+        border-radius: 999px !important;
+        background: #fff !important;
+        color: #17123A !important;
+        border: 2px solid #17123A !important;
+        box-shadow: 0 2px 0 #17123A !important;
+      }
+      body.d3-page .sci-qnav .sci-btn:disabled,
+      .sci-qnav .sci-btn:disabled {
+        opacity: .45 !important;
+        box-shadow: none !important;
+      }
+      .sci-qpos {
+        flex: 1;
+        text-align: center;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--mut, #585280);
+      }
+      .sci-qdots {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 4px 2px 10px;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+      }
+      .sci-qdots::-webkit-scrollbar { height: 4px; }
+      .sci-qdots::-webkit-scrollbar-thumb { background: #e3dcff; border-radius: 999px; }
+      .sci-qdot {
+        flex: 0 0 auto;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1.5px solid #e3dcff;
+        background: #fff;
+        color: #4b3f8f;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        scroll-snap-align: center;
+        transition: transform .12s ease, background .12s ease;
+      }
+      .sci-qdot:active { transform: translateY(1px); }
+      .sci-qdot.done { background: #e6f8f5; border-color: #17a398; color: #0f6b62; }
+      .sci-qdot.now {
+        background: #7657ff;
+        border-color: #4b3fdf;
+        color: #fff;
+        box-shadow: 0 2px 0 #4b3fdf;
+      }
     </style>
     <link rel="stylesheet" href="app-nav.css" />
     <link rel="stylesheet" href="theme-3d.css" />
@@ -707,6 +772,12 @@
             <small id="sciStreakText" style="font-size: 12px; font-weight: 700; color: #b26a00"></small>
           </div>
         </div>
+        <div class="sci-qnav">
+          <button id="sciPrev" class="sci-btn ghost" type="button">السابق</button>
+          <span class="sci-qpos" id="sciQPos">سؤال</span>
+          <button id="sciNextTop" class="sci-btn ghost" type="button">التالي</button>
+        </div>
+        <div id="sciDots" class="sci-qdots" role="tablist" aria-label="تنقل بين الأسئلة"></div>
         <div id="sciWeekHeader" class="sci-week" hidden></div>
         <article id="sciQuestion" class="sci-card sci-q"></article>
         <div id="sciFeedback" class="sci-feedback" hidden></div>
@@ -967,6 +1038,39 @@
           el("sciBarFill").style.width = (total ? Math.round((done / total) * 100) : 0) + "%";
           el("sciStreakText").textContent =
             state.streak >= 2 ? "★ " + ar(state.streak) + " صح على التوالي" : "";
+          renderDots();
+        }
+
+        // شريط أرقام الأسئلة + سابق/تالي — نفس فكرة شاشة التحدي
+        function renderDots() {
+          var box = el("sciDots");
+          if (!box) return;
+          box.innerHTML = state.questions.map(function (q, i) {
+            var done = !!state.progress[String(q.n)];
+            var cls = "sci-qdot" + (done ? " done" : "") + (i === state.index ? " now" : "");
+            var current = i === state.index ? ' aria-current="true"' : "";
+            return '<button type="button" class="' + cls + '" data-q="' + i + '" aria-label="سؤال ' + (i + 1) + '"' + current + ">" + (i + 1) + "</button>";
+          }).join("");
+          var now = box.querySelector(".sci-qdot.now");
+          if (now && now.scrollIntoView) {
+            try { now.scrollIntoView({ block: "nearest", inline: "center" }); } catch (e) {}
+          }
+          var prevBtn = el("sciPrev");
+          if (prevBtn) prevBtn.disabled = state.index <= 0;
+          var nextBtn = el("sciNextTop");
+          if (nextBtn) nextBtn.disabled = state.index >= state.questions.length - 1;
+          var pos = el("sciQPos");
+          if (pos) pos.textContent = "سؤال " + ar(state.index + 1) + " من " + ar(state.questions.length);
+        }
+
+        function goTo(index) {
+          if (state.busy) return;
+          if (index < 0 || index >= state.questions.length) return;
+          if (index === state.index) return;
+          state.index = index;
+          renderCurrent();
+          var top = el("sciPlayer").offsetTop - 80;
+          window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
         }
 
         function renderCurrent() {
@@ -1414,6 +1518,12 @@
             });
         }
 
+        el("sciPrev").addEventListener("click", function () { goTo(state.index - 1); });
+        el("sciNextTop").addEventListener("click", function () { goTo(state.index + 1); });
+        el("sciDots").addEventListener("click", function (event) {
+          var btn = event.target.closest("[data-q]");
+          if (btn) goTo(Number(btn.getAttribute("data-q")));
+        });
         el("sciNext").addEventListener("click", next);
         el("sciPause").addEventListener("click", pause);
         document.addEventListener("keydown", function (event) {
