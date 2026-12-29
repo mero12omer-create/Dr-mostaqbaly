@@ -263,6 +263,73 @@ body.d3-challenge{
 .ch-opt:active{ transform:translateY(2px); box-shadow:none; background:var(--d-pur-l); }
 @media (hover:hover){ .ch-opt:hover{ border-color:var(--d-pur); } }
 
+/* ---------- شاشة اللعب: تنقل بين الأسئلة + تسليم ---------- */
+.ch-qdots{ display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin:0 0 14px; }
+.ch-qdot{
+  height:34px; padding:0; border-radius:10px; border:2px solid var(--d-ink);
+  background:#fff; color:var(--d-ink); font-family:inherit; font-size:14px; font-weight:900;
+  cursor:pointer; box-shadow:-2px 2px 0 var(--d-ink);
+  font-variant-numeric:tabular-nums;
+  transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+.ch-qdot:active{ transform:translateY(1px); box-shadow:none; }
+.ch-qdot.done{ background:var(--d-lime); color:var(--d-lime-ink); }
+.ch-qdot.now{
+  background:linear-gradient(135deg,#6A3CFF,#4B1FD6); color:#fff;
+  border-color:#0B0722; box-shadow:-2px 3px 0 #0B0722;
+}
+.ch-opt.is-picked{ background:var(--d-lime); color:var(--d-lime-ink); border-color:#0B0722; box-shadow:-2px 3px 0 #0B0722; }
+.ch-opt.is-picked::before{ background:#fff; border-color:#0B0722; color:var(--d-lime-ink); }
+.ch-opt.is-locked{ cursor:default; opacity:.55; box-shadow:none; }
+.ch-opt.is-locked.is-picked{ opacity:1; }
+.ch-opt.is-locked:active{ transform:none; }
+/* شريط التنقل والتسليم ثابت فوق شريط التنقل السفلي عشان الزرار الأساسي دايماً في الإيد */
+.ch-playfoot{
+  position:fixed; left:0; right:0; z-index:26;
+  bottom:calc(var(--v2-nav-h, 68px) + 26px);
+  padding:10px 14px 4px;
+  background:linear-gradient(180deg, rgba(241,236,255,0) 0, #F1ECFF 14px, #F1ECFF 100%);
+}
+.ch-playfoot-inner{ max-width:880px; margin:0 auto; }
+.ch-playnav{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ch-playnav .ch-btn{ min-height:44px; }
+.ch-submit{
+  margin-top:8px; min-height:52px; font-size:16px;
+  background:var(--d-lime); color:var(--d-lime-ink); border-color:#0B0722;
+  box-shadow:-2px 4px 0 #0B0722;
+}
+body.d3-challenge:has(#viewPlay:not([hidden])) .ch-wrap{ padding-bottom:calc(var(--v2-nav-h, 68px) + 210px) !important; }
+.ch-submit[disabled]{ opacity:.45; box-shadow:none; }
+.ch-submit.is-ready{ animation:chSubmitPulse 1.8s ease-in-out infinite; }
+@keyframes chSubmitPulse{
+  0%,100%{ box-shadow:-2px 4px 0 #0B0722; }
+  50%{ box-shadow:-2px 4px 0 #0B0722, 0 0 0 5px rgba(201,247,63,.42); }
+}
+body.d3-challenge .ch-playtop .ch-timer.is-warn{ background:var(--d-bad) !important; color:#fff !important; border-color:#0B0722 !important; }
+body.d3-challenge .ch-playtop .ch-timer.is-warn::before{ background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.35); }
+
+/* ---------- مودال تأكيد التسليم ---------- */
+.ch-modal{
+  position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;
+  padding:16px 14px calc(var(--v2-nav-h, 68px) + 34px);
+  background:rgba(23,18,58,.55);
+}
+.ch-modal[hidden]{ display:none; }
+.ch-modal-card{
+  width:100%; max-width:420px; background:#fff;
+  border:2.5px solid var(--d-ink); border-radius:20px; padding:18px 16px;
+  box-shadow:-3px 5px 0 var(--d-ink);
+}
+#playHint{ margin:0 0 8px; font-size:11.5px; font-weight:800; color:var(--d-muted); line-height:1.6; text-align:center; }
+.ch-modal-card h2{ margin:0 0 8px; font-size:19px; font-weight:900; color:var(--d-ink); }
+.ch-modal-line{ margin:0; font-size:13.5px; font-weight:700; color:var(--d-muted); line-height:1.85; }
+.ch-modal-stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0 16px; }
+.ch-modal-stat{ text-align:center; border:2px solid var(--d-ink); border-radius:13px; padding:9px 6px; background:var(--d-pur-l); }
+.ch-modal-stat b{ display:block; font-size:20px; font-weight:900; color:var(--d-ink); font-variant-numeric:tabular-nums; }
+.ch-modal-stat span{ display:block; font-size:11.5px; font-weight:800; color:var(--d-muted); margin-top:2px; }
+.ch-modal-actions{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ch-modal-actions #submitConfirm{ background:var(--d-lime); color:var(--d-lime-ink); border-color:#0B0722; box-shadow:-2px 4px 0 #0B0722; }
+
 /* ---------- شاشة النتيجة ---------- */
 .ch-result-title{ font-size:26px; font-weight:900; text-align:center; margin:2px 0 16px; letter-spacing:-.3px; }
 .ch-result-title.win{ color:var(--d-ok); }
@@ -278,16 +345,25 @@ body.d3-challenge{
 
 /* ---------- شاشة اللعب: تركيز أكتر ---------- */
 body:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
+body:has(#viewPlay:not([hidden])) .fixed-header{ display:none; }
 body:has(#viewPlay:not([hidden])) .ch-wrap{ padding-top:6px; }
+@media (max-width:430px){
+  #playQuestion{ font-size:18px; line-height:1.7; margin-bottom:12px; }
+  .ch-opt{ min-height:52px; }
+  body:has(#viewPlay:not([hidden])) .ch-card{ padding:14px 13px; }
+}
 
 /* ---------- ديسكتوب ---------- */
 @media (min-width:820px){
   .ch-head{ padding:26px 26px 24px; }
   .ch-head h1{ font-size:34px; }
   #viewHome{ display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+  #viewHome[hidden]{ display:none; }
   #viewHome > .ch-card{ margin-bottom:0; }
   #viewHome > .ch-card:last-child{ grid-column:1/-1; }
   .ch-card{ padding:18px; }
+  .ch-qdots{ grid-template-columns:repeat(15,1fr); }
+  .ch-modal{ align-items:center; padding:24px; }
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -430,8 +506,32 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
               <span class="ch-timer" id="playTimer">0:00</span>
             </div>
             <div class="ch-bar"><div id="playBar"></div></div>
+            <div class="ch-qdots" id="playDots" aria-label="تنقل بين الأسئلة"></div>
             <h2 id="playQuestion">…</h2>
             <div id="playOptions" class="ch-options"></div>
+          </div>
+
+          <div class="ch-playfoot">
+            <div class="ch-playfoot-inner">
+              <p id="playHint"></p>
+              <div class="ch-playnav">
+                <button type="button" id="prevQ" class="ch-btn ghost">السابق</button>
+                <button type="button" id="nextQ" class="ch-btn ghost">التالي</button>
+              </div>
+              <button type="button" id="submitBtn" class="ch-btn block ch-submit">تسليم التحدي</button>
+            </div>
+          </div>
+
+          <div class="ch-modal" id="submitModal" hidden>
+            <div class="ch-modal-card" role="dialog" aria-modal="true" aria-labelledby="submitModalTitle">
+              <h2 id="submitModalTitle">تسليم التحدي؟</h2>
+              <p class="ch-modal-line" id="submitModalLine"></p>
+              <div class="ch-modal-stats" id="submitModalStats"></div>
+              <div class="ch-modal-actions">
+                <button type="button" id="submitConfirm" class="ch-btn">أيوة، سلّم</button>
+                <button type="button" id="submitCancel" class="ch-btn ghost">لسه بذاكر</button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -803,43 +903,177 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
         }
 
         // ---------- المباراة ----------
+        function arNum(value) {
+          return String(value).replace(/[0-9]/g, function (digit) { return "٠١٢٣٤٥٦٧٨٩"[Number(digit)]; });
+        }
+
+        function questionsList() {
+          return (S.challenge && S.challenge.questions) || [];
+        }
+
+        function answeredCount() {
+          return Object.keys(S.answered).length;
+        }
+
+        function firstUnansweredIndex() {
+          var questions = questionsList();
+          for (var i = 0; i < questions.length; i += 1) {
+            if (S.answered[i] === undefined) return i;
+          }
+          return questions.length ? questions.length - 1 : 0;
+        }
+
+        function renderDots() {
+          var questions = questionsList();
+          var box = $("playDots");
+          box.innerHTML = "";
+          questions.forEach(function (question, index) {
+            var answered = S.answered[index] !== undefined;
+            var dot = document.createElement("button");
+            dot.type = "button";
+            dot.className = "ch-qdot" + (answered ? " done" : "") + (index === S.qIndex ? " now" : "");
+            dot.textContent = arNum(index + 1);
+            dot.setAttribute("aria-label", "سؤال " + (index + 1) + (answered ? " — متجاوب" : " — لسه"));
+            if (index === S.qIndex) dot.setAttribute("aria-current", "true");
+            dot.addEventListener("click", function () { goToQuestion(index); });
+            box.appendChild(dot);
+          });
+        }
+
+        function updateSubmitState() {
+          var questions = questionsList();
+          var left = questions.length - answeredCount();
+          var submit = $("submitBtn");
+          submit.disabled = !questions.length || Boolean(S.finished);
+          submit.classList.toggle("is-ready", questions.length > 0 && left === 0);
+          var hint = $("playHint");
+          if (!questions.length) { hint.textContent = ""; return; }
+          if (left === 0) {
+            hint.textContent = "جاوبت على كل الأسئلة — دوس تسليم.";
+          } else if (S.answered[S.qIndex] !== undefined) {
+            hint.textContent = "الإجابة اتسجلت — مش بتتغير بعد كده.";
+          } else {
+            hint.textContent = "فاضل " + arNum(left) + " سؤال من غير إجابة.";
+          }
+        }
+
         function renderQuestion() {
-          var ch = S.challenge;
-          var questions = (ch && ch.questions) || [];
+          var questions = questionsList();
+          if (!questions.length) { finishChallenge(); return; }
+          if (S.qIndex < 0) S.qIndex = 0;
+          if (S.qIndex > questions.length - 1) S.qIndex = questions.length - 1;
           var question = questions[S.qIndex];
-          if (!question) { finishChallenge(); return; }
-          $("playProgress").textContent = "سؤال " + (S.qIndex + 1) + " من " + questions.length;
-          $("playBar").style.width = Math.round((S.qIndex / questions.length) * 100) + "%";
+          $("playProgress").textContent = "سؤال " + arNum(S.qIndex + 1) + " من " + arNum(questions.length);
+          $("playBar").style.width = Math.round((answeredCount() / questions.length) * 100) + "%";
+          renderDots();
           $("playQuestion").textContent = question.q || "";
+          var chosen = S.answered[S.qIndex];
           var box = $("playOptions");
           box.innerHTML = "";
           (question.options || []).forEach(function (optionText, index) {
             var button = document.createElement("button");
             button.type = "button";
-            button.className = "ch-opt";
+            button.className = "ch-opt" + (chosen === index ? " is-picked" : "") + (chosen !== undefined ? " is-locked" : "");
             button.textContent = optionText;
-            button.addEventListener("click", function () { answerQuestion(index); });
+            if (chosen === undefined) {
+              button.addEventListener("click", function () { answerQuestion(index); });
+            } else {
+              button.setAttribute("aria-disabled", "true");
+              button.tabIndex = -1;
+            }
             box.appendChild(button);
           });
+          $("prevQ").disabled = S.qIndex === 0;
+          $("nextQ").disabled = S.qIndex >= questions.length - 1;
+          updateSubmitState();
           S.qStart = Date.now();
         }
 
+        function goToQuestion(index) {
+          var questions = questionsList();
+          if (!questions.length) return;
+          if (index < 0 || index > questions.length - 1) return;
+          if (index === S.qIndex) return;
+          S.qIndex = index;
+          renderQuestion();
+        }
+
         function answerQuestion(index) {
-          if (S.sending) return;
-          S.sending = true;
+          if (S.sending || S.finished) return;
+          if (S.answered[S.qIndex] !== undefined) return;
+          var questions = questionsList();
+          var qIndex = S.qIndex;
           var ms = Date.now() - S.qStart;
-          S.answered[S.qIndex] = index;
+          S.sending = true;
           api("/api/challenge/answer", {
             method: "POST",
-            body: JSON.stringify({ code: S.code, index: S.qIndex, answer: index, ms: ms })
+            body: JSON.stringify({ code: S.code, index: qIndex, answer: index, ms: ms })
           }).then(function () {
-            S.qIndex += 1;
+            S.answered[qIndex] = index;
             S.sending = false;
+            var next = -1;
+            for (var i = qIndex + 1; i < questions.length; i += 1) {
+              if (S.answered[i] === undefined) { next = i; break; }
+            }
+            if (next === -1) {
+              for (var j = 0; j < questions.length; j += 1) {
+                if (S.answered[j] === undefined) { next = j; break; }
+              }
+            }
+            if (next !== -1) S.qIndex = next;
             renderQuestion();
           }).catch(function (err) {
             S.sending = false;
             alert(err.message);
           });
+        }
+
+        // ---------- التسليم ----------
+        function openSubmitModal() {
+          var questions = questionsList();
+          var total = questions.length;
+          if (!total || S.finished) return;
+          var done = answeredCount();
+          var left = total - done;
+          $("submitModalTitle").textContent = left === 0 ? "تسليم التحدي؟" : "فاضل " + arNum(left) + " سؤال";
+          $("submitModalLine").textContent = left === 0
+            ? "جاوبت على كل الأسئلة. أول ما تسلم الدرجة بتتحسب ومش هتقدر ترجع تعدل."
+            : "الأسئلة اللي مش هتجاوب عليها هتتحسب غلط. متأكد إنك عايز تسلم دلوقتي؟";
+          var stats = $("submitModalStats");
+          stats.innerHTML = "";
+          [[done, "متجاوب"], [left, "فاضل"], [total, "الإجمالي"]].forEach(function (item) {
+            var cell = document.createElement("div");
+            cell.className = "ch-modal-stat";
+            var value = document.createElement("b");
+            value.textContent = arNum(item[0]);
+            var label = document.createElement("span");
+            label.textContent = item[1];
+            cell.appendChild(value);
+            cell.appendChild(label);
+            stats.appendChild(cell);
+          });
+          $("submitModal").hidden = false;
+          $("submitConfirm").focus();
+        }
+
+        function closeSubmitModal() {
+          $("submitModal").hidden = true;
+        }
+
+        function updateChallengeTimer() {
+          var ch = S.challenge;
+          var started = (ch && ch.startedAt) || Date.now();
+          var elapsed = Date.now() - started;
+          var limit = 60 * 60 * 1000; // نفس مهلة السيرفر: ساعة من بداية المباراة
+          var remaining = limit - elapsed;
+          var node = $("playTimer");
+          if (remaining <= 5 * 60 * 1000) {
+            node.textContent = "فاضل " + fmtTime(remaining);
+            node.classList.add("is-warn");
+          } else {
+            node.textContent = fmtTime(elapsed);
+            node.classList.remove("is-warn");
+          }
         }
 
         function showPlay(ch) {
@@ -851,22 +1085,23 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           if (first) {
             S.playStartedFor = ch.code;
             var answered = {};
-            (ch.myAnswers || []).forEach(function (row) { answered[row.index] = row.answer; });
+            (ch.myAnswers || []).forEach(function (row) {
+              if (row.answer !== null && row.answer !== undefined) answered[Number(row.index)] = Number(row.answer);
+            });
             S.answered = answered;
-            S.qIndex = Object.keys(answered).length;
+            S.qIndex = firstUnansweredIndex();
             renderQuestion();
           }
           if (!S.tickTimer) {
-            S.tickTimer = setInterval(function () {
-              $("playTimer").textContent = fmtTime(Date.now() - (S.challenge.startedAt || Date.now()));
-            }, 1000);
+            S.tickTimer = setInterval(updateChallengeTimer, 1000);
           }
-          $("playTimer").textContent = fmtTime(Date.now() - (ch.startedAt || Date.now()));
+          updateChallengeTimer();
         }
 
         function finishChallenge() {
-          if (S.finished) return;
+          if (S.finished || S.sending) return;
           S.finished = true;
+          closeSubmitModal();
           stopTick();
           api("/api/challenge/finish", { method: "POST", body: JSON.stringify({ code: S.code }) })
             .then(function (data) { showResult(data.challenge); })
@@ -978,6 +1213,7 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
         function backHome() {
           stopPoll();
           stopTick();
+          closeSubmitModal();
           S.code = "";
           S.challenge = null;
           S.finished = false;
@@ -1008,6 +1244,17 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           $("readyBtn").addEventListener("click", ready);
           $("copyLink").addEventListener("click", function () { copyText($("waitLink").value, $("copyLink")); });
           $("backHome").addEventListener("click", backHome);
+          $("prevQ").addEventListener("click", function () { goToQuestion(S.qIndex - 1); });
+          $("nextQ").addEventListener("click", function () { goToQuestion(S.qIndex + 1); });
+          $("submitBtn").addEventListener("click", openSubmitModal);
+          $("submitConfirm").addEventListener("click", function () { closeSubmitModal(); finishChallenge(); });
+          $("submitCancel").addEventListener("click", closeSubmitModal);
+          $("submitModal").addEventListener("click", function (event) {
+            if (event.target === $("submitModal")) closeSubmitModal();
+          });
+          document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !$("submitModal").hidden) closeSubmitModal();
+          });
 
           var params = new URLSearchParams(location.search);
           var code = params.get("c");
