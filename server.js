@@ -806,6 +806,14 @@ async function initializeDatabase() {
       finished_at TIMESTAMP,
       created_at TIMESTAMP DEFAULT NOW()
     )`,
+    `CREATE TABLE IF NOT EXISTS agent_reports (
+      id SERIAL PRIMARY KEY,
+      run_id TEXT,
+      kind TEXT DEFAULT 'run',
+      summary TEXT,
+      details TEXT,
+      created_at TIMESTAMP DEFAULT NOW()
+    )`,
     `CREATE TABLE IF NOT EXISTS challenge_answers (
       challenge_id INTEGER NOT NULL,
       phone TEXT NOT NULL,
@@ -4846,6 +4854,7 @@ app.get("/api/challenge/history", requireStudentAuth, challengeLimiter, async (r
 });
 
 require("./ai-admin")(app, { requireAdmin, rateLimit, geminiModelChain, callAICompletion });
+require("./agent-api")(app, { db, requireStudentAuth, rateLimit });
 
 // التقاط أي أخطاء غير متوقعة في أي راوت (مثل ملفات كبيرة جداً عبر multer)
 app.use((err, req, res, next) => {

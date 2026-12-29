@@ -1,0 +1,928 @@
+/* ==========================================================
+   exams-theme.css — الشكل الجديد لصفحة الامتحانات
+   شبابي / 3D / متحرك. بيتحمّل بعد app-nav.css في exams.html
+   وكل قواعده محصورة تحت body.exams-page عشان ميأثرش على
+   باقي الصفحات.
+   ========================================================== */
+
+html:has(body.exams-page) { background: #F1ECFF; }
+
+body.exams-page {
+  --x-bg: #F1ECFF;
+  --x-ink: #17123A;
+  --x-muted: #585280;
+  --x-pur: #6A3CFF;
+  --x-pur-d: #4B1FD6;
+  --x-soft: #E9E1FF;
+  --x-lime: #C9F73F;
+  --x-sunny: #FFD23F;
+  --x-coral: #FF4D8D;
+  --x-sky: #27C4FF;
+  --x-line: #E2DAFF;
+  --x-ok: #0A7350;
+  --x-ok-bg: #DFF7EC;
+  --x-bad: #C22A68;
+  --x-bad-bg: #FFE3EC;
+
+  background: #F1ECFF !important;
+  color: var(--x-ink) !important;
+  font-size: 15px;
+  line-height: 1.7;
+  padding-bottom: calc(var(--v2-nav-h) + 26px) !important;
+}
+
+body.exams-page::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  background:
+    radial-gradient(circle at 12% 4%, rgba(201, 247, 63, .38), transparent 32%),
+    radial-gradient(circle at 92% 12%, rgba(39, 196, 255, .26), transparent 34%),
+    radial-gradient(circle at 50% 100%, rgba(106, 60, 255, .18), transparent 46%),
+    #F1ECFF !important;
+}
+
+/* ============ الهيدر واللوجو ============ */
+body.exams-page .fixed-header {
+  position: sticky !important;
+  top: 0 !important;
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.exams-page .navbar {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 14px 16px 4px !important;
+}
+body.exams-page .navbar .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--x-ink) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  padding: 7px 15px 8px !important;
+  border-radius: 999px !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0 !important;
+  transform: rotate(-2deg);
+  box-shadow: 0 4px 0 var(--x-pur) !important;
+  white-space: nowrap;
+}
+body.exams-page .navbar .logo::before { content: "🎓"; font-size: 16px; }
+
+/* ============ الحاوية ============ */
+body.exams-page .container {
+  max-width: 1040px !important;
+  margin: 0 auto !important;
+  padding: 6px 16px 24px !important;
+}
+
+/* ============ الهيرو ============ */
+body.exams-page .x-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(140deg, #7A4BFF 0%, #6A3CFF 45%, #4B1FD6 100%) !important;
+  color: #fff !important;
+  border: 2.5px solid var(--x-ink);
+  border-radius: 28px;
+  padding: 20px 18px 22px;
+  margin: 10px 0 22px;
+  overflow: hidden;
+  box-shadow: 0 8px 0 var(--x-ink);
+  isolation: isolate;
+}
+body.exams-page .x-hero::before,
+body.exams-page .x-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+body.exams-page .x-hero::before {
+  width: 190px;
+  height: 190px;
+  top: -90px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(201, 247, 63, .55), transparent 68%);
+  animation: xBlob 7s ease-in-out infinite;
+}
+body.exams-page .x-hero::after {
+  width: 170px;
+  height: 170px;
+  bottom: -100px;
+  right: -40px;
+  background: radial-gradient(circle, rgba(39, 196, 255, .5), transparent 68%);
+  animation: xBlob 9s ease-in-out infinite reverse;
+}
+body.exams-page .x-hero-txt { flex: 1 1 auto; min-width: 0; position: relative; z-index: 1; }
+body.exams-page .x-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--x-lime);
+  color: #243000;
+  border: 2px solid var(--x-ink);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 12.5px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--x-ink);
+  transform: rotate(-2deg);
+  margin-bottom: 10px;
+}
+body.exams-page .x-hero h1 {
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1.35;
+  letter-spacing: -.4px;
+  margin: 0 0 6px;
+  color: #fff;
+}
+body.exams-page .x-hero h1 span {
+  color: var(--x-lime);
+  display: inline-block;
+  animation: xWiggle 3.2s ease-in-out infinite;
+}
+body.exams-page .x-hero p {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #E4DCFF;
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+body.exams-page .x-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body.exams-page .x-hero-chips span {
+  background: rgba(255, 255, 255, .16);
+  border: 1.5px solid rgba(255, 255, 255, .38);
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+body.exams-page .x-hero-mascot {
+  flex: 0 0 auto;
+  width: 92px;
+  height: auto;
+  margin: 0 -6px;
+  filter: drop-shadow(0 10px 14px rgba(20, 10, 70, .45));
+  animation: xFloat 3.6s ease-in-out infinite;
+}
+
+/* ============ عنوان القسم ============ */
+body.exams-page .section-title {
+  color: var(--x-ink) !important;
+  font-size: 21px !important;
+  font-weight: 900 !important;
+  text-align: right !important;
+  letter-spacing: -.3px !important;
+  margin: 0 2px 14px !important;
+}
+body.exams-page .section-title .mi { display: none; }
+
+/* ============ الفلاتر (نظام دراسي + مجموعات) ============ */
+body.exams-page #examBranchNote { display: none !important; }
+body.exams-page #examFiltersPanel {
+  display: block !important;
+  background: #fff !important;
+  border: 2.5px solid var(--x-ink) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 5px 0 var(--x-ink) !important;
+  padding: 12px 14px 4px !important;
+  margin: 0 0 20px !important;
+}
+body.exams-page #examFiltersPanel .filter-select-row { margin-bottom: 6px; gap: 8px; }
+body.exams-page #examFiltersPanel .filter-select-row label {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: var(--x-muted) !important;
+}
+body.exams-page #examFiltersPanel .filter-caption { display: none !important; }
+body.exams-page #examSubjectFilter { display: none !important; }
+body.exams-page #examBranchFilter {
+  min-width: 0 !important;
+  width: auto !important;
+  align-self: flex-start;
+  min-height: 38px;
+  padding: 5px 12px !important;
+  background: var(--x-soft) !important;
+  color: var(--x-ink) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+  cursor: pointer;
+}
+body.exams-page #examGroupFilter {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  overflow-x: auto;
+  padding: 6px 0 10px;
+  margin: 0 !important;
+  scrollbar-width: none;
+}
+body.exams-page #examGroupFilter::-webkit-scrollbar { display: none; }
+body.exams-page #examGroupFilter .filter-btn {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px !important;
+  background: #fff !important;
+  color: var(--x-muted) !important;
+  border: 2px solid var(--x-line) !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 0 var(--x-line) !important;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;
+}
+body.exams-page #examGroupFilter .filter-btn:hover { transform: translateY(-2px); }
+body.exams-page #examGroupFilter .filter-btn.active {
+  background: var(--x-pur) !important;
+  color: #fff !important;
+  border-color: var(--x-ink) !important;
+  box-shadow: 0 3px 0 var(--x-ink) !important;
+}
+
+/* ============ كروت المواد ============ */
+body.exams-page .cards-grid-4 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+body.exams-page #lessonsGrid.cards-grid-4 { grid-template-columns: repeat(1, minmax(0, 1fr)) !important; }
+
+body.exams-page .card-item,
+body.exams-page .subject-card-3d {
+  --x-ac: #C9F73F;
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px;
+  text-align: right !important;
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2.5px solid var(--x-ink) !important;
+  border-radius: 22px !important;
+  padding: 14px !important;
+  box-shadow: 0 6px 0 var(--x-ink) !important;
+  overflow: hidden !important;
+  cursor: pointer;
+  transform: none;
+  transition: transform .18s cubic-bezier(.2, .9, .3, 1.3), box-shadow .18s ease;
+  animation: xPop .5s backwards cubic-bezier(.2, .9, .3, 1.25);
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+body.exams-page .card-item::after { display: none !important; content: none !important; }
+body.exams-page .card-item:hover,
+body.exams-page .subject-card-3d:hover {
+  transform: translateY(-4px) rotate(-1deg) !important;
+  box-shadow: 0 10px 0 var(--x-ink) !important;
+  border-color: var(--x-ink) !important;
+}
+body.exams-page .card-item:active,
+body.exams-page .subject-card-3d:active {
+  transform: translateY(4px) !important;
+  box-shadow: 0 2px 0 var(--x-ink) !important;
+}
+
+body.exams-page .subject-card-3d[data-subject-key="arabic"]     { --x-ac: #FFD23F; }
+body.exams-page .subject-card-3d[data-subject-key="english"]    { --x-ac: #27C4FF; }
+body.exams-page .subject-card-3d[data-subject-key="math"]       { --x-ac: #9B7BFF; }
+body.exams-page .subject-card-3d[data-subject-key="science"]    { --x-ac: #C9F73F; }
+body.exams-page .subject-card-3d[data-subject-key="history"]    { --x-ac: #FF8FB5; }
+body.exams-page .subject-card-3d[data-subject-key="philosophy"] { --x-ac: #FFB86B; }
+
+body.exams-page .subject-card-3d .subj-ic {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  line-height: 1;
+  background: var(--x-ac);
+  border: 2px solid var(--x-ink);
+  border-radius: 15px;
+  box-shadow: 0 3px 0 var(--x-ink);
+  margin-bottom: 10px;
+  transition: transform .25s cubic-bezier(.2, .9, .3, 1.4);
+}
+body.exams-page .subject-card-3d:hover .subj-ic { transform: rotate(-8deg) scale(1.06); }
+body.exams-page .subject-card-3d h3 {
+  color: var(--x-ink) !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  margin: 0 0 2px !important;
+  line-height: 1.4;
+}
+body.exams-page .subject-card-3d p {
+  color: var(--x-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 600;
+  margin: 0 0 10px !important;
+  flex: 1 1 auto;
+}
+body.exams-page .subject-card-3d .btn-main {
+  width: 100%;
+  min-height: 40px !important;
+  padding: 8px 10px !important;
+  background: var(--x-lime) !important;
+  color: #243000 !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 0 var(--x-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 900 !important;
+  gap: 4px;
+}
+body.exams-page .subject-card-3d:active .btn-main { transform: translateY(2px); box-shadow: 0 1px 0 var(--x-ink) !important; }
+
+/* ============ اختيار الدرس ============ */
+body.exams-page #lessonSelection > div:first-child { gap: 10px; margin-bottom: 16px !important; }
+body.exams-page #subjectTitle { font-size: 21px !important; margin: 0 !important; }
+body.exams-page #backToSubjectsBtn {
+  min-height: 42px;
+  padding: 8px 14px !important;
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 0 var(--x-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 900 !important;
+  gap: 6px;
+  white-space: nowrap;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+body.exams-page #backToSubjectsBtn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--x-ink) !important; }
+body.exams-page #backToSubjectsBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--x-ink) !important; }
+
+body.exams-page .lesson-toolbar { gap: 10px; margin: 4px 0 16px; }
+body.exams-page .lesson-toolbar .btn-main {
+  min-height: 50px !important;
+  background: var(--x-lime) !important;
+  color: #243000 !important;
+  border: 2.5px solid var(--x-ink) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 0 var(--x-ink) !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+}
+body.exams-page .lesson-toolbar .btn-main:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--x-ink) !important; }
+body.exams-page .lesson-toolbar-hint { font-size: 12.5px !important; font-weight: 700; color: var(--x-muted) !important; }
+
+body.exams-page .lesson-card {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 14px !important;
+}
+body.exams-page .lesson-num {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: var(--x-soft);
+  border: 2px solid var(--x-ink);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--x-ink);
+  color: var(--x-pur-d);
+  font-size: 16px;
+  font-weight: 900;
+}
+body.exams-page .lesson-card-top {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 4px !important;
+}
+body.exams-page .lesson-card-top h3 { font-size: 15.5px !important; font-weight: 900 !important; color: var(--x-ink) !important; margin: 0 !important; }
+body.exams-page .lesson-score {
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+  color: var(--x-pur-d) !important;
+  background: var(--x-soft) !important;
+  border: 1.5px solid var(--x-ink);
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+}
+body.exams-page .lesson-meta { font-size: 12px !important; font-weight: 600; color: var(--x-muted) !important; margin: 0 !important; }
+body.exams-page .lesson-card .btn-main {
+  flex: 0 0 100%;
+  min-height: 46px !important;
+  background: var(--x-pur) !important;
+  color: #fff !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 0 var(--x-ink) !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+}
+body.exams-page .lesson-card .btn-main:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--x-ink) !important; }
+
+body.exams-page .lesson-empty {
+  background: #fff !important;
+  border: 2.5px dashed var(--x-ink) !important;
+  border-radius: 24px !important;
+  padding: 28px 18px !important;
+}
+body.exams-page .lesson-empty h3 { color: var(--x-pur-d) !important; font-size: 22px !important; font-weight: 900 !important; }
+body.exams-page .lesson-empty p { color: var(--x-muted) !important; font-weight: 600; }
+body.exams-page .lesson-empty .btn-outline {
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 0 var(--x-ink) !important;
+  font-weight: 900 !important;
+}
+
+/* ============ شاشة السؤال ============ */
+body.exams-page .quiz-card-modern {
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2.5px solid var(--x-ink) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 8px 0 var(--x-ink) !important;
+  padding: 16px !important;
+  margin: 10px auto 0 !important;
+  max-width: 720px;
+  animation: xPop .45s cubic-bezier(.2, .9, .3, 1.2);
+}
+body.exams-page .quiz-top-bar {
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-bottom: 14px !important;
+}
+body.exams-page .quiz-top-bar .score-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+  padding: 4px 12px !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  min-height: 34px;
+}
+body.exams-page .quiz-top-bar .score-badge:nth-child(2) {
+  background: var(--x-lime) !important;
+  color: #243000 !important;
+}
+body.exams-page .quiz-top-bar .score-badge:nth-child(2) strong { color: #243000 !important; }
+body.exams-page .quiz-top-bar .gf-combo-badge {
+  background: var(--x-sunny) !important;
+  color: #4D3F00 !important;
+  border-color: var(--x-ink) !important;
+  font-weight: 900 !important;
+  box-shadow: 0 3px 0 var(--x-ink) !important;
+}
+body.exams-page .quiz-top-bar .gf-combo-badge.gf-hot {
+  background: var(--x-coral) !important;
+  color: #fff !important;
+}
+body.exams-page .quiz-top-bar .gf-mute {
+  min-height: 34px;
+  background: #fff !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+}
+
+body.exams-page .quiz-card-modern .progress-bar-bg {
+  height: 16px !important;
+  background: var(--x-soft) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 999px !important;
+  overflow: hidden;
+  box-shadow: inset 0 2px 0 rgba(23, 18, 58, .08);
+}
+body.exams-page .quiz-card-modern .progress-bar-fill {
+  background: linear-gradient(90deg, #6A3CFF 0%, #27C4FF 100%) !important;
+  border-radius: 999px !important;
+  height: 100% !important;
+  position: relative;
+  transition: width .45s cubic-bezier(.2, .8, .2, 1) !important;
+}
+body.exams-page .quiz-card-modern .progress-bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .28) 0 6px, transparent 6px 12px);
+  animation: xStripes 1.2s linear infinite;
+}
+
+body.exams-page .coach { align-items: flex-end !important; gap: 0 !important; margin: 2px 0 8px !important; }
+body.exams-page .coach img { height: 92px !important; filter: drop-shadow(0 8px 10px rgba(23, 18, 58, .18)) !important; animation: xFloat 3.8s ease-in-out infinite; }
+body.exams-page .coach-bubble {
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 18px 18px 6px 18px !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+  padding: 9px 13px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.5 !important;
+  max-width: 200px;
+  margin-bottom: 16px !important;
+  transform: rotate(-1.5deg);
+}
+
+body.exams-page .q-text {
+  font-size: 17.5px !important;
+  font-weight: 900 !important;
+  line-height: 1.75 !important;
+  color: var(--x-ink) !important;
+  margin: 0 0 16px !important;
+}
+
+body.exams-page .options-container { gap: 11px !important; }
+body.exams-page .modern-opt-btn {
+  width: 100%;
+  min-height: 54px;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin-bottom: 0 !important;
+  padding: 11px 13px !important;
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 4px 0 var(--x-ink) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.55;
+  text-align: right !important;
+  cursor: pointer;
+  transition: transform .15s cubic-bezier(.2, .9, .3, 1.3), box-shadow .15s ease, background .15s ease;
+}
+body.exams-page .modern-opt-btn:disabled { opacity: 1 !important; cursor: default; }
+body.exams-page .modern-opt-btn:not(:disabled):hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 7px 0 var(--x-ink) !important;
+  border-color: var(--x-ink) !important;
+  background: #FBF9FF !important;
+}
+body.exams-page .modern-opt-btn:not(:disabled):active {
+  transform: translateY(2px) !important;
+  box-shadow: 0 2px 0 var(--x-ink) !important;
+}
+body.exams-page .modern-opt-btn .option-letter {
+  flex: none;
+  width: 34px !important;
+  height: 34px !important;
+  display: grid !important;
+  place-items: center;
+  border-radius: 12px !important;
+  background: var(--x-soft) !important;
+  color: var(--x-pur-d) !important;
+  border: 2px solid var(--x-ink) !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+}
+body.exams-page .modern-opt-btn.correct {
+  background: var(--x-ok-bg) !important;
+  border-color: var(--x-ok) !important;
+  color: var(--x-ok) !important;
+  box-shadow: 0 4px 0 var(--x-ok) !important;
+}
+body.exams-page .modern-opt-btn.correct .option-letter {
+  background: var(--x-ok) !important;
+  border-color: var(--x-ok) !important;
+  color: #fff !important;
+}
+body.exams-page .modern-opt-btn.wrong {
+  background: var(--x-bad-bg) !important;
+  border-color: var(--x-bad) !important;
+  color: var(--x-bad) !important;
+  box-shadow: 0 4px 0 var(--x-bad) !important;
+}
+body.exams-page .modern-opt-btn.wrong .option-letter {
+  background: var(--x-bad) !important;
+  border-color: var(--x-bad) !important;
+  color: #fff !important;
+}
+
+body.exams-page .answer-feedback {
+  margin-top: 14px !important;
+  padding: 11px 14px !important;
+  background: var(--x-soft) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.6;
+}
+body.exams-page .explanation-box {
+  margin-top: 10px !important;
+  padding: 13px 14px !important;
+  background: #FBF9FF !important;
+  border: 2px dashed var(--x-ink) !important;
+  border-radius: 18px !important;
+  color: var(--x-ink) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.85 !important;
+}
+body.exams-page .explanation-box strong { color: var(--x-pur-d) !important; font-weight: 900 !important; }
+body.exams-page .explanation-box .gf-hint { color: var(--x-muted) !important; }
+
+body.exams-page .x-q-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+body.exams-page #examExitBtn {
+  min-height: 48px;
+  padding: 8px 16px !important;
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 0 var(--x-ink) !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  white-space: nowrap;
+}
+body.exams-page #nextQBtn {
+  min-height: 48px;
+  padding: 8px 18px !important;
+  background: var(--x-pur) !important;
+  color: #fff !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 0 var(--x-ink) !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  white-space: nowrap;
+}
+body.exams-page #examExitBtn:active,
+body.exams-page #nextQBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--x-ink) !important; }
+
+/* ============ المودال ============ */
+body.exams-page .exam-modal-overlay { background: rgba(23, 18, 58, .68) !important; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+body.exams-page .exam-modal-box {
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2.5px solid var(--x-ink) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 8px 0 var(--x-ink) !important;
+  padding: 26px 20px 22px !important;
+}
+body.exams-page .exam-modal-title { color: var(--x-ink) !important; font-weight: 900 !important; font-size: 20px !important; }
+body.exams-page .exam-modal-msg { color: var(--x-muted) !important; font-size: 14px !important; font-weight: 600; }
+body.exams-page .exam-modal-btn {
+  background: var(--x-pur) !important;
+  color: #fff !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 0 var(--x-ink);
+  font-weight: 900 !important;
+  min-height: 48px;
+  padding: 10px 26px !important;
+}
+body.exams-page .exam-modal-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--x-ink); }
+
+/* ============ شاشة النتيجة ============ */
+body.exams-page #gfResultOverlay {
+  background: rgba(23, 18, 58, .72) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+body.exams-page #gfResultCard {
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  border: 2.5px solid var(--x-ink) !important;
+  border-radius: 30px !important;
+  box-shadow: 0 9px 0 var(--x-ink) !important;
+  padding: 18px !important;
+  max-width: 440px;
+  animation: xPop .45s cubic-bezier(.2, .9, .3, 1.2);
+}
+body.exams-page #gfResultCard h3 { color: var(--x-ink) !important; font-size: 22px !important; font-weight: 900 !important; }
+body.exams-page #gfResultCard .res-hero img { height: 128px !important; animation: xFloat 3.6s ease-in-out infinite; }
+body.exams-page #gfResultCard .gf-score {
+  color: var(--x-pur-d) !important;
+  font-size: 42px !important;
+  font-weight: 900 !important;
+  line-height: 1.3;
+}
+body.exams-page #gfResultCard .gf-chips { gap: 7px !important; }
+body.exams-page #gfResultCard .gf-chip {
+  background: #fff !important;
+  color: var(--x-muted) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  padding: 6px 12px !important;
+  min-width: 74px;
+  text-align: center;
+}
+body.exams-page #gfResultCard .gf-chip b { color: var(--x-ink) !important; font-size: 16px !important; }
+body.exams-page #gfResultCard .gf-badges { gap: 6px !important; }
+body.exams-page #gfResultCard .gf-badge {
+  background: var(--x-lime) !important;
+  color: #243000 !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+  padding: 3px 11px !important;
+}
+body.exams-page #gfResultCard .gf-line {
+  background: var(--x-soft) !important;
+  color: var(--x-ink) !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  padding: 10px 13px !important;
+}
+body.exams-page #gfResultCard .gf-revise {
+  background: #FBF9FF !important;
+  color: var(--x-ink) !important;
+  border: 2px dashed var(--x-ink) !important;
+  border-radius: 16px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  padding: 9px 12px !important;
+}
+body.exams-page #gfResultCard .res-actions { gap: 10px; padding: 10px 0 4px; background: #fff; }
+body.exams-page #gfResultCard .gf-btn {
+  min-height: 52px;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 18px !important;
+  background: #fff !important;
+  color: var(--x-ink) !important;
+  box-shadow: 0 4px 0 var(--x-ink);
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+body.exams-page #gfResultCard .gf-btn.primary {
+  background: var(--x-lime) !important;
+  color: #243000 !important;
+}
+body.exams-page #gfResultCard .gf-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--x-ink); }
+body.exams-page #gfResultCard .gf-close {
+  background: var(--x-pur) !important;
+  color: #fff !important;
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 4px 0 var(--x-ink) !important;
+  font-weight: 900 !important;
+  font-size: 14px !important;
+  min-height: 48px;
+  padding: 11px !important;
+  margin-top: 10px !important;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+body.exams-page #gfResultCard .gf-close:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--x-ink) !important; }
+body.exams-page #gfResultCard .gf-review-row {
+  border: 2px solid var(--x-ink) !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+}
+body.exams-page #gfResultCard .gf-review-row.ok { background: var(--x-ok-bg) !important; border-color: var(--x-ok) !important; box-shadow: 0 3px 0 var(--x-ok); }
+body.exams-page #gfResultCard .gf-review-row.bad { background: var(--x-bad-bg) !important; border-color: var(--x-bad) !important; box-shadow: 0 3px 0 var(--x-bad); }
+body.exams-page #gfResultCard .gf-review-q { color: var(--x-ink) !important; font-weight: 800 !important; }
+body.exams-page #gfResultCard .gf-review-a { color: var(--x-muted) !important; font-weight: 700 !important; }
+
+/* ============ شريط التنقل السفلي ============ */
+body.exams-page .v2-nav {
+  left: 10px !important;
+  right: 10px !important;
+  bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+  z-index: 1200;
+  background: #fff !important;
+  border: 2.5px solid var(--x-ink) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 6px 0 var(--x-ink) !important;
+  padding: 5px 6px !important;
+  gap: 4px !important;
+}
+body.exams-page .v2-nav a {
+  border-radius: 17px !important;
+  min-height: 50px !important;
+  color: var(--x-muted) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+body.exams-page .v2-nav a.active {
+  background: var(--x-pur) !important;
+  color: #fff !important;
+  box-shadow: 0 3px 0 var(--x-ink);
+}
+body.exams-page .v2-nav a:active { transform: translateY(2px); }
+
+/* ============ موبايل صغير ============ */
+@media (max-width: 380px) {
+  body.exams-page .x-hero-mascot { width: 74px; }
+  body.exams-page .x-hero h1 { font-size: 22px; }
+  body.exams-page .cards-grid-4 { gap: 11px !important; }
+  body.exams-page .subject-card-3d { padding: 12px !important; }
+}
+
+/* ============ تابلت / ديسكتوب ============ */
+@media (min-width: 720px) {
+  body.exams-page .cards-grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 18px !important; }
+  body.exams-page #lessonsGrid.cards-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  body.exams-page .x-hero { padding: 28px 30px; gap: 20px; }
+  body.exams-page .x-hero h1 { font-size: 34px; }
+  body.exams-page .x-hero p { font-size: 15px; }
+  body.exams-page .x-hero-mascot { width: 150px; margin: 0; }
+  body.exams-page .x-hero-chips span { font-size: 12.5px; padding: 5px 13px; }
+  body.exams-page .subject-card-3d { padding: 18px !important; }
+  body.exams-page .subject-card-3d h3 { font-size: 18px !important; }
+  body.exams-page .subject-card-3d .subj-ic { width: 54px; height: 54px; font-size: 27px; }
+  body.exams-page .section-title { font-size: 24px !important; }
+}
+
+@media (min-width: 900px) {
+  body.exams-page { padding-top: 86px !important; padding-bottom: 30px !important; }
+  body.exams-page .v2-nav {
+    top: 10px !important;
+    bottom: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    border-radius: 22px !important;
+    padding: 6px 10px !important;
+    gap: 6px !important;
+    max-width: none;
+  }
+  body.exams-page .fixed-header { top: 74px !important; }
+  body.exams-page .cards-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  body.exams-page #lessonsGrid.cards-grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+
+@media (min-width: 1040px) {
+  body.exams-page .cards-grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  body.exams-page #lessonsGrid.cards-grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+
+/* ============ الحركة ============ */
+@keyframes xPop {
+  0% { opacity: 0; transform: translateY(16px) scale(.92) rotate(-1.5deg); }
+  70% { opacity: 1; transform: translateY(-3px) scale(1.02) rotate(.4deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+@keyframes xFloat {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-9px) rotate(2deg); }
+}
+@keyframes xBlob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(14px, 10px) scale(1.12); }
+}
+@keyframes xWiggle {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+@keyframes xStripes {
+  from { background-position: 0 0; }
+  to { background-position: 24px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.exams-page *,
+  body.exams-page *::before,
+  body.exams-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

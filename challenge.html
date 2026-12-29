@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="material.css" />
     <link rel="stylesheet" href="app-nav.css" />
+    <link rel="stylesheet" href="theme-3d.css" />
     <style>
       .ch-wrap { max-width: 760px; margin: 0 auto; padding: 10px 14px 40px; }
       .ch-head { margin: 6px 2px 16px; }
@@ -166,9 +167,86 @@
         .ch-bar > div, .ch-btn, .ch-opt { transition: none !important; }
         .ch-btn:active { transform: none; }
       }
+
+      /* ===== ستايل 3D فوق صفحة التحدي (شكل بس، نفس المنطق والـ API) ===== */
+      body.d3-challenge .ch-wrap { max-width: 860px; padding-bottom: calc(var(--v2-nav-h, 80px) + 56px); }
+      body.d3-challenge .ch-head { margin: 4px 2px 16px; }
+      body.d3-challenge .ch-head h1 { font-size: 27px; font-weight: 900; color: var(--d-pur-d); }
+      body.d3-challenge .ch-head p { color: var(--d-muted); font-weight: 600; line-height: 1.8; }
+      body.d3-challenge .ch-card {
+        background: #fff; border: 2.5px solid var(--d-ink); border-radius: 18px;
+        padding: 16px; box-shadow: -3px 4px 0 var(--d-ink);
+      }
+      body.d3-challenge .ch-card h2 { font-size: 19px; }
+      body.d3-challenge .ch-kicker {
+        background: var(--d-pur-l); color: var(--d-pur-d);
+        border: 1.5px solid var(--d-ink); font-weight: 900; border-radius: 10px;
+      }
+      body.d3-challenge .ch-note { color: var(--d-muted); font-weight: 600; }
+      body.d3-challenge .ch-msg.ok { color: var(--d-ok); }
+      body.d3-challenge .ch-msg.bad { color: var(--d-bad); }
+      body.d3-challenge .ch-idrow input {
+        background: var(--d-surface-2); border: 2px dashed var(--d-ink);
+        border-radius: 12px; color: var(--d-ink); font-weight: 900;
+      }
+      body.d3-challenge .ch-row { flex-wrap: wrap; }
+      body.d3-challenge .ch-row input {
+        flex: 1 1 180px; border: 2px solid var(--d-ink); border-radius: 12px;
+        background: #fff; color: var(--d-ink); font-weight: 700;
+      }
+      body.d3-challenge .ch-row input:focus { outline: 2px solid var(--d-pur); outline-offset: 1px; }
+      body.d3-challenge .ch-card select {
+        border: 2px solid var(--d-ink); border-radius: 12px; background: #fff;
+        color: var(--d-ink); font-weight: 700;
+      }
+      body.d3-challenge .ch-card label { color: var(--d-ink); font-weight: 800; }
+      body.d3-challenge .ch-btn {
+        border: 2px solid var(--d-ink); border-radius: 14px; background: #fff; color: var(--d-ink);
+        font-weight: 900; box-shadow: -2px 3px 0 var(--d-ink);
+        transition: transform .12s ease, box-shadow .12s ease;
+      }
+      body.d3-challenge .ch-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--d-ink); }
+      body.d3-challenge .ch-btn.primary { background: var(--d-pur); color: #fff; border-color: var(--d-ink); box-shadow: -2px 3px 0 var(--d-ink); }
+      body.d3-challenge .ch-btn.ghost { background: var(--d-pur-l); color: var(--d-pur-d); }
+      body.d3-challenge .ch-btn.wa { background: var(--d-lime); color: var(--d-lime-ink); border-color: var(--d-ink); }
+      body.d3-challenge .ch-btn[disabled] { opacity: .5; box-shadow: none; }
+      body.d3-challenge .ch-btn.wa[disabled], body.d3-challenge a.ch-btn { display: inline-flex; align-items: center; justify-content: center; }
+      body.d3-challenge .ch-friend { border: 2px solid var(--d-ink); border-radius: 14px; background: #fff; }
+      body.d3-challenge .ch-avatar { background: var(--d-pur); color: #fff; border: 1.5px solid var(--d-ink); border-radius: 12px; }
+      body.d3-challenge .ch-del { border: 1.5px solid var(--d-ink); color: var(--d-bad); box-shadow: -1px 2px 0 var(--d-ink); font-weight: 800; }
+      body.d3-challenge .ch-code {
+        background: var(--d-ink); color: #fff; border-radius: 14px;
+        letter-spacing: 8px; font-size: 32px; box-shadow: none;
+      }
+      body.d3-challenge .ch-vs { background: var(--d-bg); border: 2px solid var(--d-ink); border-radius: 14px; }
+      body.d3-challenge .ch-vs .mid { color: var(--d-pur-d); }
+      body.d3-challenge .ch-ready-ok { color: var(--d-ok); }
+      body.d3-challenge .ch-timer { background: var(--d-ink); color: #fff; border-radius: 10px; }
+      body.d3-challenge .ch-bar { background: var(--d-pur-l); border: 2px solid var(--d-ink); height: 12px; }
+      body.d3-challenge .ch-bar > div { background: var(--d-pur); }
+      body.d3-challenge .ch-opt {
+        border: 2.5px solid var(--d-ink); border-radius: 14px; background: #fff;
+        box-shadow: -2px 3px 0 var(--d-ink); font-weight: 700;
+      }
+      body.d3-challenge .ch-opt:active { background: var(--d-pur-l); }
+      body.d3-challenge .ch-result-title.win { color: var(--d-ok); }
+      body.d3-challenge .ch-result-title.lose { color: var(--d-bad); }
+      body.d3-challenge .ch-result-title.draw { color: var(--d-pur-d); }
+      body.d3-challenge .ch-score { border: 2px solid var(--d-ink); border-radius: 14px; background: var(--d-bg); }
+      body.d3-challenge .ch-score.me { background: var(--d-pur-l); border-color: var(--d-ink); }
+      body.d3-challenge .ch-total { background: #fff; border: 1.5px solid var(--d-ink); color: var(--d-ink); font-weight: 800; }
+      body.d3-challenge .ch-history-row { border: 2px solid var(--d-ink); border-radius: 12px; background: #fff; }
+      body.d3-challenge .ch-history-row .res.win { color: var(--d-ok); }
+      body.d3-challenge .ch-history-row .res.lose { color: var(--d-bad); }
+      body.d3-challenge .ch-history-row .res.draw { color: var(--d-pur-d); }
+      body.d3-challenge .ch-empty { color: var(--d-muted); }
+      @media (prefers-reduced-motion: reduce) {
+        body.d3-challenge * { transition: none !important; animation: none !important; }
+        body.d3-challenge .ch-btn:active { transform: none; }
+      }
     </style>
   </head>
-  <body>
+  <body class="d3-page d3-challenge">
     <header class="fixed-header">
       <div class="navbar">
         <h2 class="logo">دكتور مستقبلي</h2>

@@ -1,0 +1,24 @@
+{
+  "autoPublish": true,
+  "scheduleMinutes": 1440,
+  "defaultBranch": "عام",
+  "defaultSubjectKey": "",
+  "defaultTerm": "الأول",
+  "defaultGrade": "الصف الأول الثانوي",
+  "maxQuestionsPerExam": 15,
+  "maxQuestionsPerBank": 25,
+  "sources": {
+    "telegram": [
+      { "chat": "@اسم_القناة_بدون_@", "subjectKey": "science", "branch": "عام", "kind": "" },
+      { "chat": "-1001234567890", "subjectKey": "", "branch": "عام", "kind": "" }
+    ],
+    "whatsappInbox": "inbox/whatsapp",
+    "curriculumInbox": "inbox/curriculum"
+  },
+  "review": {
+    "enabled": true,
+    "aiSampleExams": 3,
+    "maxQuestionsPerExam": 10,
+    "autoFix": true
+  }
+}

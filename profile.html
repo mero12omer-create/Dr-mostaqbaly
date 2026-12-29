@@ -196,37 +196,15 @@ button[type="submit"] {
 
   
   nav.tabbar { position: fixed !important; z-index: 60 !important; }
-
-  /* كارت الـ ID العام */
-  .chid-card {
-    margin: 14px 0 4px;
-    padding: 14px;
-    border: 1px solid var(--line-2, rgba(28, 24, 66, .14));
-    border-radius: 18px;
-    background: var(--card, #fff);
-  }
-  .chid-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-  .chid-label { font-size: 13px; font-weight: 900; color: var(--primary, #5B3DF5); background: var(--pur-soft, #EFEAFE); border-radius: 999px; padding: 4px 12px; }
-  .chid-link { font-size: 13px; font-weight: 800; color: var(--primary, #5B3DF5); text-decoration: none; }
-  .chid-row { display: flex; gap: 8px; align-items: center; }
-  .chid-row input {
-    flex: 1 1 auto; min-width: 0; height: 48px;
-    border: 1.5px dashed var(--pur-line, #D9CEFB); border-radius: 14px;
-    background: var(--pur-soft, #EFEAFE); color: var(--ink, #1B1B33);
-    font-family: inherit; font-size: 19px; font-weight: 900;
-    text-align: center; direction: ltr; letter-spacing: .5px;
-  }
-  .chid-copy {
-    min-height: 48px; padding: 0 16px; border-radius: 14px;
-    border: 1.5px solid var(--pur-line, #D9CEFB); background: #fff; color: var(--primary, #5B3DF5);
-    font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; white-space: nowrap;
-  }
-  .chid-note { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--muted, #6B6B8A); }
 </style>
   <link rel="stylesheet" href="material.css">
     <link rel="stylesheet" href="app-nav.css" />
+    <link rel="stylesheet" href="theme-3d.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
-  <body>
+  <body class="d3-page d3-profile">
     <header class="fixed-header">
       <div class="navbar">
         <h2 class="logo">دكتور مستقبلي</h2>
@@ -277,6 +255,15 @@ button[type="submit"] {
     </header>
 
     <main class="container profile-container">
+      <section class="d3-ph">
+        <div>
+          <span class="d3-badge">حسابي</span>
+          <h1>ملفي الشخصي</h1>
+          <p>تابع نقاطك وسلسلتك وشهاداتك في مكان واحد.</p>
+        </div>
+        <img src="mascot-3d.jpg" alt="" aria-hidden="true" />
+      </section>
+
       <div class="profile-card">
         <div class="profile-header">
           <div class="avatar profile-avatar" id="avatarLetter">د</div>
@@ -288,16 +275,13 @@ button[type="submit"] {
           </div>
         </div>
 
-        <div class="chid-card">
-          <div class="chid-top">
-            <span class="chid-label">الـ ID بتاعك</span>
-            <a class="chid-link" href="challenge.html">تحدي أصحابك ←</a>
+        <div class="d3-idcard" id="idCard">
+          <div>
+            <small>الـ ID بتاعك</small>
+            <strong id="userHandle" data-no-ar-num dir="ltr">—</strong>
+            <p>استخدمه عشان أصحابك يضيفوك ويعملوا معاك تحدي.</p>
           </div>
-          <div class="chid-row">
-            <input id="publicIdInput" readonly value="—" aria-label="الـ ID بتاعك" />
-            <button type="button" id="copyPublicId" class="chid-copy">انسخ</button>
-          </div>
-          <p class="chid-note">ابعت الـ ID ده لأصحابك عشان يضيفوك في التحدي.</p>
+          <button type="button" class="btn btn-secondary" id="copyHandleBtn">انسخ الـ ID</button>
         </div>
 
         <div class="stats-grid">
@@ -373,6 +357,7 @@ button[type="submit"] {
           >
             <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span> العودة للرئيسية
           </button>
+          <a class="btn btn-secondary" href="challenge.html" style="text-decoration:none"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3v3.5a4 4 0 0 0 8 0V4h3"/><path d="M7 4H4a3 3 0 0 0 3 4"/><path d="M17 4h3a3 3 0 0 1-3 4"/><path d="M12 11.5V16"/><path d="M8.5 20h7"/></svg></span> تحدي صاحبك</a>
           <button class="btn btn-danger" id="logoutBtn"><span class="mi mi-neutral" aria-hidden="true">•</span> تسجيل الخروج</button>
         </div>
       </div>
@@ -505,43 +490,6 @@ button[type="submit"] {
           });
       })();
     </script>
-    <script>
-      // الـ ID العام: بيتجاب من /api/profile وبينسخ بزرار واحد.
-      (function () {
-        var input = document.getElementById("publicIdInput");
-        var button = document.getElementById("copyPublicId");
-        if (!input || !button) return;
-        var token = "";
-        try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) { token = ""; }
-        if (!token) { input.value = "سجل دخول الأول"; return; }
-        fetch("/api/profile", { headers: { "x-student-token": token } })
-          .then(function (res) { return res.json(); })
-          .then(function (data) {
-            if (data && data.success && data.user && data.user.publicId) input.value = data.user.publicId;
-            else input.value = "لسه بيتجهز";
-          })
-          .catch(function () { input.value = "تعذر التحميل"; });
-        button.addEventListener("click", function () {
-          var value = input.value;
-          if (!value || value.indexOf("#") === -1) return;
-          var done = function () {
-            var old = button.textContent;
-            button.textContent = "تم النسخ ✅";
-            setTimeout(function () { button.textContent = old; }, 1600);
-          };
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(value).then(done).catch(fallback);
-          } else { fallback(); }
-          function fallback() {
-            input.removeAttribute("readonly");
-            input.select();
-            try { document.execCommand("copy"); } catch (e) {}
-            input.setAttribute("readonly", "readonly");
-            done();
-          }
-        });
-      })();
-    </script>
     <script src="script.js"></script>
   
   <script>
@@ -653,6 +601,7 @@ button[type="submit"] {
     if (n.nodeType === 3) {
       var p = n.parentNode;
       if (p && SKIP[p.nodeName]) return;
+      if (p && p.closest && p.closest('[data-no-ar-num]')) return;
       var v = n.nodeValue;
       if (v && /[0-9]/.test(v)) { var nv = conv(v); if (nv !== v) n.nodeValue = nv; }
       return;

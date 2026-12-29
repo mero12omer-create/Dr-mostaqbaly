@@ -860,6 +860,8 @@ async function initProfilePage() {
   const elProgressFill = document.getElementById("progressBarFill");
   const elBadgeExam = document.getElementById("badgeExam");
   const elBadgePoints = document.getElementById("badgePoints");
+  const elHandle = document.getElementById("userHandle");
+  const elCopyHandle = document.getElementById("copyHandleBtn");
 
   if (elName) elName.innerText = savedName;
   if (elPhone) elPhone.innerText = savedPhone;
@@ -893,6 +895,27 @@ async function initProfilePage() {
       if (elCerts) elCerts.innerText = u.certificatesCount;
       const streakEl = document.getElementById("userStreak");
       if (streakEl) streakEl.textContent = Number(u.streak || 0);
+      const publicId = u.publicId || u.public_id || u.handle || "";
+      if (elHandle) elHandle.textContent = publicId || "لسه بيتجهز";
+      if (elCopyHandle) {
+        elCopyHandle.onclick = function () {
+          const handleText = publicId;
+          if (!handleText) return;
+          const done = function () {
+            elCopyHandle.textContent = "اتنسخ ✓";
+            setTimeout(function () { elCopyHandle.textContent = "انسخ الـ ID"; }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(handleText).then(done, done);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = handleText; ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            ta.remove(); done();
+          }
+        };
+      }
 
       // حساب التقدم نحو اللقب التالي
       const nextMilestone = u.points < 100 ? 100 : u.points < 300 ? 300 : u.points < 600 ? 600 : 1000;

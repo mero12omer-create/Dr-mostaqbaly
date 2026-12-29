@@ -131,14 +131,6 @@
         color: var(--primary);
         font-weight: bold;
       }
-      .podium-id {
-        font-size: 12px; font-weight: 700; color: var(--muted, #6B6B8A);
-        direction: ltr; margin: 2px 0 4px; opacity: .85;
-      }
-      .rank-id {
-        display: block; font-size: 12px; font-weight: 700; color: var(--muted, #6B6B8A);
-        direction: ltr; margin-top: 2px; opacity: .85;
-      }
       .rank-list {
         background: var(--card-bg);
         border: 1px solid var(--border);
@@ -361,8 +353,12 @@ button[type="submit"] {
   </style>
   <link rel="stylesheet" href="material.css">
     <link rel="stylesheet" href="app-nav.css" />
+    <link rel="stylesheet" href="theme-3d.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
-  <body>
+  <body class="d3-page d3-leaderboard">
     <header class="fixed-header">
       <div class="navbar">
         <h2 class="logo">دكتور مستقبلي</h2>
@@ -374,6 +370,19 @@ button[type="submit"] {
     </header>
 
     <main class="container leaderboard-container" style="margin-top: 80px">
+      <section class="d3-ph">
+        <div>
+          <span class="d3-badge">لوحة الصدارة</span>
+          <h1>لوحة أبطال المستقبل</h1>
+          <p>اجمع النقاط من حل الأسئلة، نافس أصحابك، واطلع في قائمة الأوائل.</p>
+        </div>
+        <img src="mascot-3d.jpg" alt="" aria-hidden="true" />
+      </section>
+
+      <div class="lb-cta">
+        <a class="d3-btn primary" href="challenge.html">تحدي صاحبك — العب مع صاحبك</a>
+      </div>
+
       <div style="text-align: center; margin-bottom: 25px">
         <h2><span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.2H5a3 3 0 0 0 3 4"/><path d="M16 5.2h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8.5 20h7"/></svg></span> لوحة أبطال المستقبل</h2>
         <p style="color: gray; font-size: 14px">
@@ -458,7 +467,7 @@ button[type="submit"] {
               name: s.name || "طالب مجهول",
               points: s.points || 0,
               branch: s.branch || "عام",
-              publicId: s.publicId || "",
+              publicId: s.publicId || s.handle || "",
             }));
           }
         } catch (e) {
@@ -484,7 +493,7 @@ button[type="submit"] {
         <div class="podium-card ${classes[i]}">
           <img class="podium-trophy" src="${trophies[i]}" alt="" />
           <div class="podium-name">${escapeLb(users[i].name)}</div>
-          ${users[i].publicId ? `<div class="podium-id">${escapeLb(users[i].publicId)}</div>` : ""}
+          ${users[i].publicId ? `<div class="podium-handle" dir="ltr" data-no-ar-num>${escapeLb(users[i].publicId)}</div>` : ""}
           <div class="podium-pts">${escapeLb(users[i].points)} نقطة </div>
         </div>`;
         }
@@ -505,8 +514,7 @@ button[type="submit"] {
           <div class="rank-num">#${rank}</div>
           <div class="user-info-box">
             <span></span>
-            <strong>${escapeLb(u.name)} ${isMe ? " (أنت) " : ""}</strong>
-            ${u.publicId ? `<span class="rank-id">${escapeLb(u.publicId)}</span>` : ""}
+            <strong>${escapeLb(u.name)} ${isMe ? " (أنت) " : ""}</strong>${u.publicId ? ` <span class="lb-handle" dir="ltr" data-no-ar-num>${escapeLb(u.publicId)}</span>` : ""}
           </div>
           <div style="font-weight: bold; color: var(--primary);">${escapeLb(u.points)} </div>
         </div>`;
@@ -576,7 +584,7 @@ button[type="submit"] {
           <div class="rank-num">#${rank}</div>
           <div class="user-info-box">
             <span></span>
-            <strong>${escapeLb(u.name)} ${isMe ? " (أنت) " : ""}</strong>
+            <strong>${escapeLb(u.name)} ${isMe ? " (أنت) " : ""}</strong>${u.publicId ? ` <span class="lb-handle" dir="ltr" data-no-ar-num>${escapeLb(u.publicId)}</span>` : ""}
           </div>
           <div style="font-weight: bold; color: var(--primary);">${escapeLb(minutesLabel(u.minutes))}</div>
         </div>`;
@@ -699,6 +707,7 @@ button[type="submit"] {
     if (n.nodeType === 3) {
       var p = n.parentNode;
       if (p && SKIP[p.nodeName]) return;
+      if (p && p.closest && p.closest('[data-no-ar-num]')) return;
       var v = n.nodeValue;
       if (v && /[0-9]/.test(v)) { var nv = conv(v); if (nv !== v) n.nodeValue = nv; }
       return;

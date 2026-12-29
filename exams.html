@@ -499,8 +499,12 @@ button[type="submit"] {
   </style>
   <link rel="stylesheet" href="material.css">
     <link rel="stylesheet" href="app-nav.css" />
+    <link rel="stylesheet" href="exams-theme.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
-  <body>
+  <body class="exams-page">
     <div class="exam-modal-overlay" id="examModalOverlay">
       <div class="exam-modal-box" role="dialog" aria-modal="true">
         <div class="exam-modal-icon" id="examModalIcon">ℹ</div>
@@ -531,6 +535,15 @@ button[type="submit"] {
     </header>
 
     <main class="container">
+      <section class="x-hero">
+        <div class="x-hero-txt">
+          <span class="x-kicker">بنك الأسئلة · النظام الجديد</span>
+          <h1>اختبر نفسك <span>واطلع في الصدارة</span></h1>
+          <p>اختار مادتك وابدأ امتحان قصير بتصحيح فوري ونقاط تتحسب على طول.</p>
+          <div class="x-hero-chips"><span>تصحيح فوري</span><span>نظام عام وأزهر</span><span>نقاط على كل سؤال</span></div>
+        </div>
+        <img class="x-hero-mascot" src="mascot-wave.png" alt="" />
+      </section>
       <section id="subjectSelection">
         <h2 class="section-title">اختر المادة <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span></h2>
         <div id="examBranchNote"

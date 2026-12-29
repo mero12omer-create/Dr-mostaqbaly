@@ -46,11 +46,6 @@
         flex: none;
       }
       .chat-appbar h1 { font-size: 15.5px; font-weight: 800; margin: 0; letter-spacing: -0.2px; }
-      .chat-id {
-        font-size: 12px; font-weight: 800; color: var(--primary);
-        background: var(--pur-soft); border-radius: 999px; padding: 3px 9px;
-        direction: ltr; white-space: nowrap;
-      }
       .chat-appbar .spacer { flex: 1; }
       .chat-appbar a {
         width: 34px; height: 34px;
@@ -476,28 +471,25 @@ button[type="submit"] {
   </style>
   <link rel="stylesheet" href="material.css">
     <link rel="stylesheet" href="app-nav.css" />
+    <link rel="stylesheet" href="theme-3d.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
-  <body>
+  <body class="d3-page d3-chat">
     <div id="statusBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#F09186; color:#0F1A2E; padding:14px; font-size:14px; text-align:center; direction:rtl; word-break:break-word;"></div>
 
     <header class="chat-appbar">
-      <div class="chat-mark">+</div>
-      <h1>دكتور مستقبلي</h1>
-      <span class="chat-id" id="chatPublicId" hidden></span>
-      <div class="spacer"></div>
-      <button type="button" id="clearChatBtn" title="مسح المحادثة والبدء من جديد">محادثة جديدة</button>
-      <a href="index.html" title="الرئيسية" aria-label="الرئيسية"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span></a>
-      <a href="profile.html" title="الملف الشخصي" aria-label="الملف الشخصي"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.5"/><path d="M5 20c1.5-3.4 4-5 7-5s5.5 1.6 7 5"/></svg></span></a>
+      <button type="button" id="clearChatBtn" class="d3-newchat" title="مسح المحادثة والبدء من جديد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 3 1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="M19 5v4M17 7h4"/></svg><span>محادثة جديدة</span></button>
+      <div class="d3-chat-title">
+        <h1>المعلم الذكي</h1>
+        <p><span class="dot"></span><span id="chatStatus" role="status" aria-live="polite">متصل دلوقتي</span><span id="chatHandle" class="d3-chat-handle" data-no-ar-num dir="ltr" hidden></span></p>
+      </div>
+      <a href="profile.html" class="d3-avatar" title="الملف الشخصي" aria-label="الملف الشخصي">د</a>
     </header>
 
     <main class="chat-scroll">
-      <section class="bot-head">
-        <img src="mascot-wave.png" alt="المعلم الذكي" />
-        <div>
-          <h2>المعلم الذكي</h2>
-          <p><span class="dot"></span><span id="chatStatus" role="status" aria-live="polite">جاهز للأسئلة — بيجاوب من مذكرات المنصة</span></p>
-        </div>
-      </section>
+
 
       <div class="chat-messages" id="chatMessages">
         <div class="message bot-msg">
@@ -666,6 +658,7 @@ button[type="submit"] {
     if (n.nodeType === 3) {
       var p = n.parentNode;
       if (p && SKIP[p.nodeName]) return;
+      if (p && p.closest && p.closest('[data-no-ar-num]')) return;
       var v = n.nodeValue;
       if (v && /[0-9]/.test(v)) { var nv = conv(v); if (nv !== v) n.nodeValue = nv; }
       return;
@@ -691,20 +684,25 @@ button[type="submit"] {
 })();
 </script>
     <script>
-      // الـ ID العام في هيدر الشات
+      // إظهار ID الطالب في هيدر الشات (لو مسجل دخول)
       (function () {
-        var chip = document.getElementById("chatPublicId");
-        if (!chip) return;
-        var token = "";
-        try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) { token = ""; }
+        var token = localStorage.getItem("studentAuthToken");
         if (!token) return;
         fetch("/api/profile", { headers: { "x-student-token": token } })
-          .then(function (res) { return res.json(); })
+          .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) {
-            var id = data && data.success && data.user ? data.user.publicId : "";
-            if (!id) return;
-            chip.textContent = id;
-            chip.hidden = false;
+            if (!data || !data.success || !data.user) return;
+            var handleEl = document.getElementById("chatHandle");
+            var publicId = data.user.publicId || data.user.public_id || data.user.handle || "";
+            if (handleEl && publicId) {
+              handleEl.textContent = publicId;
+              handleEl.hidden = false;
+            }
+            var avatar = document.querySelector(".d3-avatar");
+            if (avatar && data.user.name) {
+              var first = String(data.user.name).trim().charAt(0);
+              if (first) avatar.textContent = first;
+            }
           })
           .catch(function () {});
       })();

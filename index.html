@@ -17,432 +17,189 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="style.css">
-  <style>
-    body { background: var(--paper); color: var(--ink); font-family: "Cairo", system-ui, -apple-system, sans-serif; }
-    .wrap { padding: 0 16px 108px; max-width: 720px; margin: 0 auto; }
-
-    .topbar { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; }
-    .topbar .who { flex: 1; text-align: right; }
-    .topbar .who h1 { font-size: 16px; font-weight: 800; margin: 0; }
-    .topbar .who p { font-size: 10.5px; font-weight: 600; color: var(--muted); margin: 2px 0 0; }
-    .tb-btn { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; position: relative; cursor: pointer; }
-    .tb-btn.primary { background: linear-gradient(140deg, var(--violet), var(--blue)); border: 0; }
-    .tb-btn .dot { position: absolute; top: 8px; left: 9px; width: 7px; height: 7px; border-radius: 99px; background: var(--red); }
-
-    .hero { position: relative; margin: 6px 0 18px; border-radius: 24px; padding: 20px 18px 18px; background: var(--hero-bg); box-shadow: var(--hero-shadow); overflow: hidden; }
-    .hero::after { content: ""; position: absolute; inset: -40% -20% auto auto; width: 220px; height: 220px; background: radial-gradient(circle, rgba(118,87,255,.55), transparent 65%); filter: blur(10px); }
-    .hero h2 { position: relative; z-index: 2; font-size: 22px; font-weight: 800; margin: 0 0 6px; letter-spacing: -.4px; }
-    .hero p { position: relative; z-index: 2; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 0 0 12px; max-width: 210px; }
-    .hero-chip { position: relative; z-index: 2; display: inline-block; font-size: 10.5px; font-weight: 800; padding: 6px 11px; border-radius: 999px; background: rgba(9,11,24,.6); border: 1px solid rgba(248,250,255,.14); margin-bottom: 14px; }
-    .hero-chip b { color: var(--gold); }
-    .hero-cta { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; padding: 11px 16px; border-radius: 14px; background: linear-gradient(135deg, var(--violet), var(--blue)); color: #fff; text-decoration: none; box-shadow: 0 14px 26px -16px rgba(118,87,255,.9); }
-    .hero-student { position: absolute; bottom: -8px; left: -6px; height: 200px; z-index: 1; filter: drop-shadow(0 16px 22px rgba(0,0,0,.5)); pointer-events: none; }
-
-    .subjects-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 4px 0 16px; }
-    .subj { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 3px 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
-    .subj img { width: 30px; height: 30px; object-fit: contain; }
-    .subj span { font-size: 9px; font-weight: 600; color: var(--muted); }
-    .subj { position: relative; }
-    .subj-count { position: absolute; top: 5px; left: 6px; font-size: 12px; font-weight: 800; color: #FFC857; background: rgba(255,200,87,.14); border-radius: 999px; padding: 1px 5px; line-height: 1.4; display: none; }
-    .subj-count.show { display: inline-block; }
-
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .stat { border-radius: 20px; padding: 13px 14px; background: var(--card); border: 1px solid var(--line); }
-    .stat .lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
-    .stat .val { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 10px; }
-    .stat .val b { font-size: 24px; font-weight: 800; }
-    .stat .val small { font-size: 10px; font-weight: 700; color: var(--muted); }
-    .stat .bar { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
-    .stat .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--cyan)); }
-    .stat .foot { font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 7px; }
-    .dots { display: flex; gap: 5px; margin-top: 12px; }
-    .dots i { flex: 1; height: 6px; border-radius: 999px; background: var(--track); }
-    .dots i.on { background: var(--gold); }
-
-    .continue { display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 13px 14px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--ink); margin-bottom: 12px; }
-    .continue .go { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(140deg, var(--violet), var(--blue)); color: #fff; font-size: 16px; flex: none; }
-    .continue .mid { flex: 1; }
-    .continue small { font-size: 9.5px; font-weight: 700; color: var(--muted); }
-    .continue h3 { font-size: 13.5px; font-weight: 800; margin: 3px 0 2px; }
-    .continue p { font-size: 10.5px; font-weight: 600; color: var(--muted); margin: 0; }
-    .ring { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800; flex: none;
-      background: conic-gradient(var(--violet) var(--p, 64%), var(--track) 0); }
-    .ring span { width: 34px; height: 34px; border-radius: 50%; background: var(--card); display: grid; place-items: center; }
-
-    .ask { position: relative; display: flex; align-items: center; gap: 10px; border-radius: 20px; padding: 14px 16px; margin-bottom: 14px;
-      background: linear-gradient(140deg, rgba(118,87,255,.35), rgba(57,123,255,.18) 60%, var(--card)); border: 1px solid var(--line-strong); overflow: hidden; }
-    .ask .txt { flex: 1; }
-    .ask h3 { font-size: 13.5px; font-weight: 800; margin: 0 0 4px; }
-    .ask p { font-size: 10.5px; font-weight: 600; color: var(--muted); margin: 0 0 9px; }
-    .ask a { display: inline-block; font-size: 11px; font-weight: 800; padding: 8px 13px; border-radius: 11px; background: rgba(9,11,24,.55); border: 1px solid rgba(248,250,255,.16); color: var(--ink); text-decoration: none; }
-    .ask img { height: 108px; width: auto; flex: none; }
-
-    .sect { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
-    .sect h2 { font-size: 14px; font-weight: 800; margin: 0; }
-    .sect a { font-size: 11px; font-weight: 700; color: var(--cyan); text-decoration: none; }
-
-    .rewards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
-    .reward { border-radius: 18px; padding: 10px 8px 12px; background: var(--card); border: 1px solid var(--line); text-align: center; }
-    .reward img { width: 52px; height: 52px; object-fit: contain; }
-    .reward b { display: block; font-size: 10.5px; font-weight: 800; margin-top: 6px; }
-    .reward span { font-size: 9px; font-weight: 600; color: var(--muted); }
-
-    .info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .info .card { border-radius: 18px; padding: 12px 13px; background: var(--card); border: 1px solid var(--line); }
-    .info h4 { font-size: 10px; font-weight: 700; color: var(--muted); margin: 0 0 6px; }
-    .info b { font-size: 12.5px; font-weight: 800; display: block; }
-    .info p { font-size: 9.5px; font-weight: 600; color: var(--muted); margin: 4px 0 0; }
-    .info .tag { display: inline-block; font-size: 9px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: var(--danger-soft); color: var(--red); margin-top: 6px; }
-
-    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: flex; justify-content: space-around; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); background: var(--tabbar-bg); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
-    .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 700; color: var(--tab-idle); text-decoration: none; }
-    .tab.active { color: var(--ink); }
-    .tab.active .ic { color: var(--violet); }
-    .tab .ic-img { width: 24px; height: 24px; object-fit: contain; }
-    #supportWidgetBtn { display: none !important; }
-    .support-strip { margin: 4px 0 10px; border-radius: 16px; border: 1px dashed var(--line-2); padding: 11px 12px; display: flex; align-items: center; gap: 10px; background: transparent; }
-    .support-strip h4 { font-size: 11.5px; font-weight: 800; margin: 0; }
-    .support-strip p { font-size: 10px; font-weight: 600; color: var(--mut); margin: 1px 0 0; }
-    .support-strip button { margin-inline-start: auto; background: transparent; border: 1px solid var(--line-2); color: var(--ink); border-radius: 9px; padding: 7px 11px; font-family: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer; }
-
-    .search-panel { display: none; padding: 0 16px 10px; }
-    .search-panel input { width: 100%; box-sizing: border-box; padding: 12px 13px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); color: var(--ink); font-family: inherit; font-size: 12.5px; outline: none; }
-    #searchResults { margin-top: 8px; max-height: 190px; overflow-y: auto; }
-    #searchResults a, #searchResults div { display: block; padding: 8px 10px; margin-bottom: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 11px; color: var(--ink); text-decoration: none; font-size: 11.5px; font-weight: 700; }
-  </style>
-  <style>
-/* theme-v2 inline (review batch 1) */
-/* ==========================================================
-   theme-v2.css — مراجعة خارجية، باتش 1
-   1) الوضع الغامق فقط  2) أحجام خطوط  7) شريط سفلي عايم  8) أزرار 44px
-   ملف إضافي فوق style.css، مش بيلمس أي وظيفة.
-   ========================================================== */
-
-/* ---------- 1. غامق فقط: شيل صورة الخلفية ---------- */
-html,
-body {
-  background: var(--paper, #090B18) !important;
-  background-image: none !important;
-  color: var(--ink, #F8FAFF);
-}
-
-body::before,
-body.dark::before {
-  background-image: none !important;
-  background:
-    radial-gradient(900px 520px at 85% -10%, rgba(118, 87, 255, .22), transparent 62%),
-    radial-gradient(760px 460px at -10% 4%, rgba(34, 211, 238, .10), transparent 58%) !important;
-}
-
-/* لو حد فعّل الوضع الفاتح، الغامق يفضل هو الأساس */
-body.light,
-body.light-theme,
-body[data-theme="light"] {
-  background: var(--paper, #090B18) !important;
-  color: var(--ink, #F8FAFF) !important;
-}
-
-/* ---------- 2. أحجام الخطوط ---------- */
-body {
-  font-size: 15px;
-  line-height: 1.7;
-}
-
-/* نص أساسي 15–16 */
-p,
-li,
-label,
-input,
-select,
-textarea,
-.card p,
-.hero p,
-.ask p,
-.support-strip p {
-  font-size: 15px;
-}
-
-/* عناوين فرعية 13–14 */
-.stat .lbl,
-.stat .foot,
-.subj span,
-small,
-.hero-chip,
-.reward span,
-.reward b,
-.tag,
-.info .card h4,
-.sect a,
-.support-strip h4,
-.support-strip button,
-.tabbar a,
-.tabbar span {
-  font-size: 13px !important;
-}
-
-/* أيقونات/شارات صغيرة تفضل مقروءة */
-.hero-chip,
-.tag {
-  font-size: 13px !important;
-}
-
-/* ---------- 7. شريط سفلي عايم (pill) ---------- */
-.tabbar,
-.bottom-nav,
-.bottomnav,
-nav.tabbar {
-  left: 14px !important;
-  right: 14px !important;
-  bottom: 14px !important;
-  height: 64px !important;
-  border-radius: 22px !important;
-  border: 1px solid var(--line-2, rgba(255, 255, 255, .14)) !important;
-  border-top: 1px solid var(--line-2, rgba(255, 255, 255, .14)) !important;
-  background: var(--glass, rgba(23, 28, 53, .92)) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  backdrop-filter: blur(14px) !important;
-  box-shadow: 0 24px 40px -18px #000, inset 0 1px 0 rgba(255, 255, 255, .08) !important;
-  padding: 0 8px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-around !important;
-}
-
-/* مساحة تحت المحتوى عشان الشريط العايم ما يغطيش حاجة */
-.wrap,
-.container {
-  padding-bottom: 92px;
-}
-
-/* ---------- شريط سفلي: منع تقصيص الأسماء ---------- */
-.tabbar a,
-.tabbar > * {
-  padding-bottom: 2px;
-  line-height: 1.5;
-  overflow: visible;
-}
-
-/* ---------- 8. أزرار 44px على الأقل ---------- */
-button,
-.btn,
-a.btn,
-a.hero-cta,
-.support-strip button,
-.range-btn,
-.filter-btn,
-.icon-btn,
-button[type="submit"] {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* الأيقونات الصغيرة في الهيدر تفضل مربّعة 44×44 */
-.icon-btn {
-  min-width: 44px;
-}
-
-/* ---------- 5. حالة الزائر: كارت دعوة للدخول بدل الشرطات ---------- */
-.guest-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 4px 0 12px;
-  padding: 14px 14px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, rgba(118, 87, 255, .18), rgba(57, 123, 255, .10));
-  border: 1px solid rgba(167, 139, 255, .32);
-  color: var(--ink, #F8FAFF);
-  text-decoration: none;
-}
-.guest-card .gc-ic {
-  font-size: 20px;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: rgba(9, 11, 24, .55);
-  flex: 0 0 auto;
-}
-.guest-card .gc-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto; }
-.guest-card .gc-txt b { font-size: 15px; font-weight: 800; }
-.guest-card .gc-txt span { font-size: 13px; color: var(--mut, #A7B0C5); font-weight: 600; }
-.guest-card .gc-go {
-  margin-inline-start: auto;
-  flex: 0 0 auto;
-  font-size: 13px;
-  font-weight: 800;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--violet, #7657FF), var(--blue, #397BFF));
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-
-  </style>
   <link rel="stylesheet" href="material.css">
-    <link rel="stylesheet" href="app-nav.css" />
+  <link rel="stylesheet" href="app-nav.css" />
+  <link rel="stylesheet" href="theme-3d.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
-<body>
+<body class="d3-page d3-home">
 
-<header class="topbar">
-  <button class="tb-btn primary" type="button" data-action="toggle-search" title="بحث" aria-label="بحث"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m15.6 15.6 4 4"/></svg></span></button>
-  <button class="tb-btn" id="menuBtn" type="button" title="القائمة" aria-label="القائمة"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="dot"></span></button>
-  <div class="who">
-    <h1>دكتور مستقبلي</h1>
-    <p>أولى ثانوي · <span id="branchInfoText">عام</span></p>
+<header class="d3-top">
+  <div class="d3-top-in">
+    <a class="d3-logo" href="index.html"><span class="d3-logo-mark">د</span><span>دكتور مستقبلي</span></a>
+    <nav class="d3-links" aria-label="روابط الرئيسية">
+      <a href="index.html" class="active">الرئيسية</a>
+      <a href="notes.html">المذكرات</a>
+      <a href="exams.html">الامتحانات</a>
+      <a href="chat.html">المعلم الذكي</a>
+      <a href="leaderboard.html">الصدارة</a>
+      <a href="challenge.html">تحدي صاحبك</a>
+    </nav>
+    <div class="d3-top-act">
+      <button type="button" class="d3-ic-btn" data-action="toggle-search" title="بحث" aria-label="بحث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m15.6 15.6 4 4"/></svg></button>
+      <a href="signup.html" class="d3-cta">ابدأ مجاناً</a>
+    </div>
+  </div>
+  <div class="search-panel" id="searchBox">
+    <input type="text" id="searchInput" placeholder="ابحث عن مذكرة أو درس…" autocomplete="off" />
+    <div id="searchResults"></div>
   </div>
 </header>
 
-<div class="search-panel" id="searchBox">
-  <input type="text" id="searchInput" placeholder=" ابحث عن مذكرة أو درس…" autocomplete="off" />
-  <div id="searchResults"></div>
-</div>
+<main class="d3-main">
 
-<nav class="dropdown-menu" id="navLinks" style="display:none">
-  <a href="science.html"><span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 4h5.2"/><path d="M10.2 4v5l-3.8 7.6A2 2 0 0 0 8.2 19.6h7.6a2 2 0 0 0 1.8-3l-3.8-7.6V4"/></svg></span> تقييمات العلوم التفاعلية</a>
-  <a href="index.html">الرئيسية</a>
-  <a href="library.html">📚 المكتبة</a>
-  <a href="notes.html"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span> المذكرات</a>
-  <a href="exams.html"><span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span> الامتحانات</a>
-  <a href="leaderboard.html"><span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.2H5a3 3 0 0 0 3 4"/><path d="M16 5.2h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8.5 20h7"/></svg></span> الصدارة</a>
-  <a href="study.html"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.2l3 1.8"/></svg></span> ابدأ مذاكرة</a>
-  <a href="chat.html"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3.2"/><path d="M12 4.2v3.8"/><circle cx="9.2" cy="13.2" r="1"/><circle cx="14.8" cy="13.2" r="1"/><path d="M9.8 16.2h4.4"/></svg></span> الشات بوت AI</a>
-  <a href="planner.html"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="2.4"/><path d="M8 3.6V7M16 3.6V7M4 10.6h16"/></svg></span> مخططي الأسبوعي</a>
-  <a href="profile.html">الملف الشخصي</a>
-</nav>
+  <section class="d3-hero">
+    <div class="d3-hero-txt">
+      <span class="d3-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 3 1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="m18 14 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg> منصة الثانوية العامة · عام وأزهر</span>
+      <h1>مستقبلك يبدأ<br><span>بمذاكرة أذكى</span></h1>
+      <p>امتحانات تفاعلية بالنظام الجديد، مذكرات ملخصة، ومعلم ذكي يشرحلك أي درس في أي وقت. كل ده في مكان واحد.</p>
+      <div class="d3-hero-btns">
+        <a class="d3-btn primary" href="start.html">ابدأ مجاناً <span aria-hidden="true">←</span></a>
+        <a class="d3-btn ghost" href="exams.html">شوف الامتحانات</a>
+      </div>
+      <div class="d3-hero-chips">
+        <span><i class="ok">✓</i> تصحيح فوري</span>
+        <span><i class="ok">✓</i> نظام عام وأزهر</span>
+        <span><i class="ok">✓</i> ابدأ مجاناً</span>
+      </div>
+      <div class="hero-chip" id="heroChip" style="display:none"></div>
+      <a id="heroCta" href="notes.html" hidden aria-hidden="true" tabindex="-1">ابدأ</a>
+    </div>
 
-<main class="wrap">
-
-  <section class="v2-home" id="v2Home">
-    <h2 class="v2-home-title">اختار من هنا</h2>
-
-    <a class="v2-card" href="notes.html">
-      <span class="v2-card-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span>
-      <span class="v2-card-txt"><b>مذكرات</b><small>كل الدروس الملخصة</small></span>
-    </a>
-
-    <a class="v2-card" href="exams.html">
-      <span class="v2-card-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span>
-      <span class="v2-card-txt"><b>امتحانات</b><small>امتحن نفسك درس درس</small></span>
-    </a>
-
-    <a class="v2-card" href="chat.html">
-      <span class="v2-card-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg></span>
-      <span class="v2-card-txt"><b>شات</b><small>اسأل المعلم الذكي</small></span>
-    </a>
-
-    <a class="v2-card" href="leaderboard.html">
-      <span class="v2-card-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.2H5a3 3 0 0 0 3 4"/><path d="M16 5.2h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8.5 20h7"/></svg></span>
-      <span class="v2-card-txt"><b>صدارة</b><small>ترتيبك ونقاطك</small></span>
-    </a>
-
-    <a class="v2-card primary" href="start.html">
-      <span class="v2-card-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.6l5.2 3.4-5.2 3.4z"/></svg></span>
-      <span class="v2-card-txt"><b>ابدأ مذاكرة</b><small>كمّل من حيث وقفت</small></span>
-    </a>
+    <div class="d3-hero-vis" aria-hidden="true">
+      <span class="d3-blob b1"></span>
+      <span class="d3-blob b2"></span>
+      <span class="d3-blob b3"></span>
+      <img class="d3-mascot" src="mascot-3d.jpg" alt="" />
+      <div class="d3-float f-ai">
+        <span class="d3-float-ic lime"><svg viewBox="0 0 24 24"><path d="m11 3 1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="m18 14 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+        <div><b>المعلم الذكي</b><small>اشرحلي قانون نيوتن التاني</small></div>
+      </div>
+      <div class="d3-float f-note">
+        <span class="d3-float-ic sun"><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span>
+        <div><b>مذكرات وملخصات</b><small>كل درس في ورقة مرتبة</small></div>
+      </div>
+      <div class="d3-float f-chip">تعلّم · تدرّب · تنافس</div>
+    </div>
   </section>
 
-
-  <section class="hero">
-    <h2>أهلاً بيك يا <span id="heroName">بطل</span></h2>
-    <p id="heroHint">اختار مادة وابدأ، أو اسأل المعلم الذكي عن أي درس.</p>
-    <div class="hero-chip" id="heroChip" style="display:none"></div>
-    <div><a class="hero-cta" href="study.html" id="heroCta">ابدأ مذاكرة ‹</a></div>
-    <img class="hero-student" src="student-hero.png" alt="" />
+  <section class="d3-tools">
+    <h2>أربع أدوات تذاكر بيها بذكاء</h2>
+    <p>كل أداة بتشتغل مع التانية: تتفرج، تفهم، تتمرن، وتنافس.</p>
+    <div class="d3-tools-grid">
+      <a class="d3-tool t-pur" href="chat.html">
+        <span class="d3-tool-ic lime"><svg viewBox="0 0 24 24"><path d="m11 3 1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="m18 14 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+        <h3>المعلم الذكي</h3>
+        <p>اسأل عن أي درس أو سؤال، وهو يشرحلك الفكرة ببساطة وبالعربي.</p>
+        <span class="d3-tool-link">اسأل المعلم ←</span>
+      </a>
+      <a class="d3-tool t-sun" href="notes.html">
+        <span class="d3-tool-ic white"><svg viewBox="0 0 24 24"><path d="M7 3.5h6.6L18 8v12.5H7z"/><path d="M13.4 3.6V8H18"/><path d="M10 13h5M10 16.5h3.4"/></svg></span>
+        <h3>المذكرات والملخصات</h3>
+        <p>ملخصات مرتبة لكل درس، جاهزة للتحميل بصيغة PDF ومحدثة مع المنهج الجديد.</p>
+        <span class="d3-tool-link">تصفح المذكرات ←</span>
+      </a>
+      <a class="d3-tool t-lime" href="exams.html">
+        <span class="d3-tool-ic white"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.4 2.6 2.6 5-5.2"/></svg></span>
+        <h3>بنك الأسئلة والامتحانات</h3>
+        <p>أسئلة النظام الجديد بتصحيح فوري وحساب للنقاط، وشوف مستواك بعد كل امتحان.</p>
+        <span class="d3-tool-link">ابدأ امتحان ←</span>
+      </a>
+      <a class="d3-tool t-white" href="leaderboard.html">
+        <span class="d3-tool-ic pink"><svg viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span>
+        <h3>لوحة الصدارة والجوائز</h3>
+        <p>اجمع النقاط من حل الأسئلة، نافس أصحابك، واطلع في قائمة الأوائل.</p>
+        <span class="d3-tool-link">شوف ترتيبك ←</span>
+      </a>
+      <a class="d3-tool t-lime" href="challenge.html">
+        <span class="d3-tool-ic white"><svg viewBox="0 0 24 24"><path d="M5 4h3v3.5a4 4 0 0 0 8 0V4h3"/><path d="M7 4H4a3 3 0 0 0 3 4"/><path d="M17 4h3a3 3 0 0 1-3 4"/><path d="M12 11.5V16"/><path d="M8.5 20h7"/></svg></span>
+        <h3>تحدي صاحبك</h3>
+        <p>اعمل تحدي امتحان مجاني بينك وبين صاحبك: نفس الأسئلة، واللي يجيب درجة أعلى في وقت أقل يكسب نقاط.</p>
+        <span class="d3-tool-link">ابدأ تحدي ←</span>
+      </a>
+    </div>
   </section>
 
-  <div class="subjects-row">
-    <a class="subj" href="exams.html?subject=arabic" data-subj="arabic"><span class="mi mi-purple subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span><span>عربي</span><b class="subj-count" data-count="arabic"></b></a>
-    <a class="subj" href="exams.html?subject=english" data-subj="english"><span class="mi mi-green subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><path d="M12 4c2.4 2.6 2.4 13.4 0 16M12 4c-2.4 2.6-2.4 13.4 0 16"/></svg></span><span>الإنجليزية</span><b class="subj-count" data-count="english"></b></a>
-    <a class="subj" href="exams.html?subject=math" data-subj="math"><span class="mi mi-green subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 4.4V19.6h15.2"/><path d="M8.4 16v-4.2M12.2 16V8.4M16 16v-6.2"/></svg></span><span>رياضة</span><b class="subj-count" data-count="math"></b></a>
-    <a class="subj" href="science.html" data-subj="science"><span class="mi mi-green subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 4h5.2"/><path d="M10.2 4v5l-3.8 7.6A2 2 0 0 0 8.2 19.6h7.6a2 2 0 0 0 1.8-3l-3.8-7.6V4"/></svg></span><span>علوم</span><b class="subj-count" data-count="science"></b></a>
-    <a class="subj" href="exams.html?subject=history" data-subj="history"><span class="mi mi-gold subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h6.6L18 8v12.5H7z"/><path d="M13.4 3.6V8H18"/><path d="M10 13h5M10 16.5h3.4"/></svg></span><span>تاريخ</span><b class="subj-count" data-count="history"></b></a>
-    <a class="subj" href="exams.html?subject=philosophy" data-subj="philosophy"><span class="mi mi-gold subj-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 18.4h5.2M10.4 21h3.2"/><path d="M12 3a6 6 0 0 0-3.4 10.9c.5.4.8 1.1.8 1.9h5.2c0-.8.3-1.5.8-1.9A6 6 0 0 0 12 3z"/></svg></span><span>فلسفة</span><b class="subj-count" data-count="philosophy"></b></a>
-  </div>
-
-  <a class="continue" href="exams.html">
-    <span class="go">‹</span>
-    <div class="mid">
-      <small id="continueKicker">ابدأ من هنا</small>
-      <h3 id="continueTitle">اختار أول درس وابدأ التحدي</h3>
-      <p id="continueMeta">امتحانات قصيرة على كل درس، ودرجتك بتتحسب فوراً.</p>
+  <section class="d3-progress">
+    <h2>تقدمك الحقيقي</h2>
+    <a class="continue" href="exams.html">
+      <span class="go">‹</span>
+      <div class="mid">
+        <small id="continueKicker">ابدأ من هنا</small>
+        <h3 id="continueTitle">اختار أول درس وابدأ التحدي</h3>
+        <p id="continueMeta">امتحانات قصيرة على كل درس، ودرجتك بتتحسب فوراً.</p>
+      </div>
+      <div class="ring" style="--p:0%"><span id="continuePct">٠٪</span></div>
+    </a>
+    <div class="stats">
+      <div class="stat">
+        <div class="lbl">نقاطك</div>
+        <div class="val"><b id="xpValue">—</b><small>XP</small></div>
+        <div class="bar"><i id="xpBar" style="width:0%"></i></div>
+        <div class="foot" id="xpFoot">سجّل دخولك عشان نشوف نقاطك الحقيقية</div>
+      </div>
+      <div class="stat">
+        <div class="lbl">سلسلة المذاكرة</div>
+        <div class="val"><b id="streakValue">—</b><small>يوم ورا بعض</small></div>
+        <div class="dots" id="streakDots"></div>
+      </div>
     </div>
-    <div class="ring" style="--p:0%"><span id="continuePct">٠٪</span></div>
-  </a>
-
-  <div class="stats">
-    <div class="stat">
-      <div class="lbl">نقاطك</div>
-      <div class="val"><b id="xpValue">—</b><small>XP</small></div>
-      <div class="bar"><i id="xpBar" style="width:0%"></i></div>
-      <div class="foot" id="xpFoot">سجّل دخولك عشان نشوف نقاطك الحقيقية</div>
+    <div class="rewards">
+      <div class="reward"><img src="reward-cert.png" alt="" /><b>شهاداتك</b><span id="rewardCerts">سجّل دخولك لعرضها</span></div>
+      <div class="reward"><img src="reward-gem.png" alt="" /><b>إجابات صحيحة</b><span id="rewardCorrect">—</span></div>
+      <div class="reward"><img src="reward-gold.png" alt="" /><b>امتحانات خلصتها</b><span id="rewardExams">—</span></div>
     </div>
-    <div class="stat">
-      <div class="lbl">سلسلة المذاكرة</div>
-      <div class="val"><b id="streakValue">—</b><small>يوم ورا بعض</small></div>
-      <div class="dots" id="streakDots"></div>
+    <div class="info">
+      <div class="card">
+        <h4>ترتيبك الأسبوعي</h4>
+        <b id="rankTitle">—</b>
+        <p id="rankMeta">سجّل دخولك عشان تعرف ترتيبك</p>
+      </div>
+      <div class="card">
+        <h4>مذاكرة النهارده</h4>
+        <b id="todayStudy">—</b>
+        <p>وقت المذاكرة المسجل فعلياً اليوم</p>
+        <span class="tag" id="examTag" style="display:none"></span>
+      </div>
     </div>
-  </div>
-
-
-  <section class="ask">
-    <div class="txt">
-      <h3>مش فاهم حاجة؟ اسأل المعلم</h3>
-      <p>بيفهم المنهج وبيجاوبك بالمصدر — في أي وقت.</p>
-      <a href="chat.html">اسأل سؤالك</a>
+    <div class="d3-branch">
+      <span>النظام:</span>
+      <span id="branchInfoText">عام</span>
+      <select id="homeBranchSelect" aria-label="النظام التعليمي">
+        <option value="عام">عام</option>
+        <option value="أزهر">أزهر</option>
+      </select>
     </div>
-    <img src="mascot-wave.png" alt="" />
   </section>
 
-  <div class="sect"><h2>جوائزك</h2><a href="profile.html">ملفي وشهاداتي</a></div>
-  <div class="rewards">
-    <div class="reward"><img src="reward-cert.png" alt="" /><b>شهاداتك</b><span id="rewardCerts">سجّل دخولك لعرضها</span></div>
-    <div class="reward"><img src="reward-gem.png" alt="" /><b>إجابات صحيحة</b><span id="rewardCorrect">—</span></div>
-    <div class="reward"><img src="reward-gold.png" alt="" /><b>امتحانات خلصتها</b><span id="rewardExams">—</span></div>
-  </div>
+  <section class="d3-dark">
+    <span class="d3-dark-chip">ابدأ في ٣ خطوات</span>
+    <h2>من أول درس لحد الصدارة</h2>
+    <ol class="d3-steps">
+      <li><b>01</b><div><h3>اختار نظامك ومادتك</h3><p>عام أو أزهر، وبعدها اختار المادة من شبكة المواد.</p></div></li>
+      <li><b>02</b><div><h3>ذاكر وامتحن</h3><p>اقرأ الملخص، وبعدها اختبر نفسك بامتحان قصير بتصحيح فوري.</p></div></li>
+      <li><b>03</b><div><h3>اطلع في الصدارة</h3><p>اجمع النقاط، حافظ على سلسلتك، ونافس على مراكز الأوائل.</p></div></li>
+    </ol>
+  </section>
 
-  <div class="info">
-    <div class="card">
-      <h4>ترتيبك الأسبوعي</h4>
-      <b id="rankTitle">—</b>
-      <p id="rankMeta">سجّل دخولك عشان تعرف ترتيبك</p>
-    </div>
-    <div class="card">
-      <h4>مذاكرة النهارده</h4>
-      <b id="todayStudy">—</b>
-      <p>وقت المذاكرة المسجل فعلياً اليوم</p>
-      <span class="tag" id="examTag" style="display:none"></span>
-    </div>
-  </div>
-
-  <div class="support-strip">
-    <span style="font-size:18px"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg></span></span>
-    <div>
-      <h4>حاجة مش واضحة؟</h4>
-      <p>ابعت للإدارة وهنرد عليك.</p>
-    </div>
-    <button type="button" onclick="var b=document.getElementById('supportWidgetBtn'); if(b) b.click();">كلّم الدعم</button>
-  </div>
-
-  <div style="display:flex; align-items:center; gap:10px; justify-content:center; margin: 6px 0 4px;">
-    <span style="font-size:11px; font-weight:700; color:var(--muted)">النظام:</span>
-    <select id="homeBranchSelect" style="padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-family: inherit; font-size: 11.5px;">
-      <option value="عام">عام</option>
-      <option value="أزهر">أزهر</option>
-    </select>
-  </div>
+  <footer class="d3-foot">
+    <span>© 2026 دكتور مستقبلي</span>
+    <nav aria-label="روابط الفوتر">
+      <a href="index.html">الرئيسية</a>
+      <a href="notes.html">المذكرات</a>
+      <a href="exams.html">الامتحانات</a>
+      <a href="chat.html">المعلم الذكي</a>
+      <a href="leaderboard.html">الصدارة</a>
+      <a href="challenge.html">تحدي صاحبك</a>
+    </nav>
+    <a class="d3-wa" href="https://wa.me/201278070208" target="_blank" rel="noopener">تواصل معنا على واتساب</a>
+  </footer>
 </main>
 
 <nav class="tabbar">
-  <a class="tab active" href="index.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>الرئيسية</a>
-  <a class="tab" href="notes.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span>المواد</a>
-  <a class="tab" href="exams.html"><span class="mi mi-green tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span>الامتحانات</a>
-  <a class="tab" href="chat.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg></span>الشات</a>
-  <a class="tab" href="profile.html"><span class="mi mi-purple tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.5"/><path d="M5 20c1.5-3.4 4-5 7-5s5.5 1.6 7 5"/></svg></span>حسابي</a>
+  <a class="tab active" href="index.html">الرئيسية</a>
 </nav>
 
 <div id="winBanner" class="win-banner" style="display: none;">

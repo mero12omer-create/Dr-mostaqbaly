@@ -94,8 +94,12 @@ mark{background:#FFE27A}
 @media print{body{background:none}.tool{display:none}#book{zoom:1!important}.page{margin:0;break-after:page}.page:last-child{break-after:auto}}
 </style>
     <link rel="stylesheet" href="app-nav.css" />
+    <link rel="stylesheet" href="theme-3d.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
-<body>
+<body class="d3-page d3-memo">
 <div class="tool">
 <b>الصق محتوى الدرس هنا</b> (امسح المثال الأول)
 <textarea id="src" aria-label="محتوى المذكرة"></textarea>
@@ -374,6 +378,34 @@ src.value=$('sample').textContent.trim();
 try{var s=localStorage.getItem('dm-memo');if(s)src.value=s}catch(e){}
 src.oninput=function(){try{localStorage.setItem('dm-memo',src.value)}catch(e){}};
 Promise.all([400,700,900].map(function(w){return document.fonts.load(w+' 16px Cairo','ابت Ab 12')})).then(render,render);
+// وضع العرض: memo.html?note=ID بيعرض ملخص وحدة منشور من وكيل المحتوى بنفس هوية المذكرة
+var noteId=new URLSearchParams(location.search).get('note');
+if(noteId){
+  document.querySelector('.tool').hidden=true;
+  var bar=document.createElement('div');
+  bar.style.cssText='max-width:794px;margin:10px auto 0;padding:0 14px;display:flex;gap:8px;justify-content:space-between;align-items:center;font-family:Cairo,sans-serif;font-weight:700';
+  var printBtn=document.createElement('button');printBtn.type='button';printBtn.textContent='اطبع / احفظ PDF';
+  printBtn.style.cssText='font:700 15px Cairo,sans-serif;border:0;border-radius:10px;padding:8px 16px;background:#5B3DF0;color:#fff;cursor:pointer';
+  printBtn.onclick=function(){render();setTimeout(function(){window.print()},200)};
+  var back=document.createElement('a');back.href='notes.html';back.textContent='→ رجوع للمذكرات';
+  back.style.cssText='color:#1E1548;text-decoration:none';
+  bar.appendChild(printBtn);bar.appendChild(back);
+  book.parentNode.insertBefore(bar,book);
+  book.style.visibility='hidden';
+  book.textContent='';
+  fetch('/api/notes/'+encodeURIComponent(noteId)+'/memo',{headers:{'x-student-token':localStorage.getItem('studentAuthToken')||''}})
+    .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d}})})
+    .then(function(x){
+      if(!x.ok||!x.d.success)throw Error((x.d&&x.d.message)||'تعذر تحميل المذكرة');
+      src.value=x.d.memo;document.title=(x.d.title||'مذكرة')+' — دكتور مستقبلي';render();book.style.visibility='visible';
+    })
+    .catch(function(e){
+      book.textContent='';var p=document.createElement('p');
+      p.style.cssText='max-width:794px;margin:20px auto;padding:14px;background:#fff;border:3px solid #1E1548;border-radius:14px;font-family:Cairo,sans-serif;font-weight:700';
+      p.textContent=e.message+(localStorage.getItem('studentAuthToken')?'':' — سجّل دخولك الأول من صفحة الدخول.');
+      book.appendChild(p);book.style.visibility='visible';
+    });
+}
 </script>
     <script src="app-nav.js" defer></script>
 </body>
