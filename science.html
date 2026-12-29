@@ -1049,6 +1049,7 @@
               el("sciNext").hidden = false;
               el("sciReveal").disabled = true;
             }
+            loadSavedGrade(q);
           }
         }
 
@@ -1176,6 +1177,8 @@
             method: "POST",
             headers: { "Content-Type": "application/json", "x-student-token": TOKEN },
             body: JSON.stringify({
+              unit: state.unit,
+              number: q.n,
               question: q.text || "",
               answer: answer,
               modelAnswer: q.answer || "",
@@ -1193,29 +1196,53 @@
                 box.innerHTML = '<p class="sci-ai-note">' + esc(d.message || "تعذر التصحيح دلوقتي، جرّب تاني.") + "</p>";
                 return;
               }
-              var html = "";
-              if (typeof d.score === "number") {
-                html += '<div class="sci-ai-score">' + ar(d.score) + " / " + ar(100) + "</div>";
-              }
-              if (d.verdict) html += '<p class="sci-ai-verdict">' + esc(d.verdict) + "</p>";
-              function listBlock(items, cls, title) {
-                if (!items || !items.length) return "";
-                return (
-                  '<div class="sci-ai-list ' + cls + '"><b>' + title + "</b><ul>" +
-                  items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
-                  "</ul></div>"
-                );
-              }
-              html += listBlock(d.correct, "ok", "اللي صح في إجابتك");
-              html += listBlock(d.missing, "no", "اللي ناقص");
-              html += listBlock(d.improve, "tips", "إزاي تحسّنها");
-              box.innerHTML = html || '<p class="sci-ai-note">المصحح مارجّعش تفاصيل، جرّب تاني.</p>';
+              renderAiGrade(box, d);
             })
             .catch(function () {
               box.innerHTML = '<p class="sci-ai-note">تعذر الاتصال بالمصحح الذكي، جرّب تاني.</p>';
             });
         }
 
+
+        function renderAiGrade(box, d) {
+          if (!box) return;
+          var html = "";
+          if (typeof d.score === "number") {
+            html += '<div class="sci-ai-score">' + ar(d.score) + " / " + ar(d.maxScore || 100) + "</div>";
+          }
+          if (d.verdict) html += '<p class="sci-ai-verdict">' + esc(d.verdict) + "</p>";
+          function listBlock(items, cls, title) {
+            if (!items || !items.length) return "";
+            return (
+              '<div class="sci-ai-list ' + cls + '"><b>' + title + "</b><ul>" +
+              items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+              "</ul></div>"
+            );
+          }
+          html += listBlock(d.correct, "ok", "اللي صح في إجابتك");
+          html += listBlock(d.missing, "no", "اللي ناقص");
+          html += listBlock(d.improve, "tips", "إزاي تحسّنها");
+          box.hidden = false;
+          box.innerHTML = html || '<p class="sci-ai-note">المصحح مارجّعش تفاصيل، جرّب تاني.</p>';
+        }
+
+        // التصحيح محفوظ في الداتابيز: لو الطالب رجع للسؤال بترجع له نتيجته فوراً.
+        function loadSavedGrade(q) {
+          var box = el("sciAiBox");
+          if (!box || !TOKEN || !q || q.type === "mcq") return;
+          box.hidden = true;
+          box.innerHTML = "";
+          fetch("/api/essay-grade?unit=" + encodeURIComponent(state.unit) + "&number=" + encodeURIComponent(q.n), {
+            headers: { "x-student-token": TOKEN },
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d && d.success && d.grade && typeof d.grade.score === "number") {
+                renderAiGrade(box, d.grade);
+              }
+            })
+            .catch(function () {});
+        }
 
         function revealEssay(q) {
           if (state.busy) return;
