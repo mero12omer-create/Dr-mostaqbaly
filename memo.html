@@ -98,12 +98,143 @@ mark{background:#FFE27A}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<style id="memo-ui">
+/* ============ مولّد المذكرات: واجهة المولّد ============ */
+body.d3-page.d3-memo{padding-bottom:calc(var(--v2-nav-h,68px) + 26px)!important}
+@media (min-width:900px){body.d3-page.d3-memo{padding-top:84px!important}}
+
+body.d3-memo .tool.gen{max-width:794px;margin:10px auto 0;padding:14px;background:#fff;border:3px solid var(--n);border-radius:20px;box-shadow:-4px 5px 0 var(--n);font-family:Cairo,sans-serif;text-align:right}
+body.d3-memo .gen-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+body.d3-memo .gen-t{flex:1 1 auto;min-width:0}
+body.d3-memo .gen-h b{display:block;font-size:20px;font-weight:900;color:var(--p);line-height:1.45}
+body.d3-memo .gen-sub{display:block;font-size:12.5px;font-weight:700;color:#5B5580;line-height:1.75;margin-top:2px}
+body.d3-memo .gen-badge{flex:0 0 auto;background:var(--n);color:#fff;border-radius:999px;padding:4px 12px;font-size:11.5px;font-weight:900;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+body.d3-memo .gen-lbl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px;font-weight:900;color:var(--n)}
+body.d3-memo .gen-lbl span{font-weight:700;color:#6B6880;font-size:11.5px}
+body.d3-memo .tool.gen textarea#src{width:100%;height:170px;min-height:140px;font:600 13.5px/1.85 Cairo,sans-serif;padding:12px 14px!important;border:2.5px solid var(--n);border-radius:14px;background:#FBFAFF;color:var(--n);resize:vertical;box-shadow:inset 0 2px 0 rgba(30,21,72,.06)}
+body.d3-memo .tool.gen textarea#src:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 4px #EDE8FF}
+body.d3-memo .gen-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}
+body.d3-memo .gen-hint{font-size:11.5px;font-weight:700;color:#6B6880}
+body.d3-memo .tool.gen .chip{background:#EFEAFF;color:var(--n);border:2px solid var(--n);border-radius:999px;box-shadow:none;font:900 12px Cairo,sans-serif;padding:5px 14px;margin:0;cursor:pointer}
+body.d3-memo .tool.gen .chip:active{transform:translateY(1px)}
+body.d3-memo .gen-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+body.d3-memo .tool.gen .act{flex:1 1 auto;min-width:140px;font:900 14px Cairo,sans-serif;color:#fff;background:var(--p);border:2.5px solid var(--n);border-radius:14px;box-shadow:-2px 3px 0 var(--n);padding:11px 14px;margin:0;cursor:pointer}
+body.d3-memo .tool.gen .act.ghost{background:#fff;color:var(--p)}
+body.d3-memo .tool.gen .act:active{transform:translate(1px,2px);box-shadow:none}
+body.d3-memo #warn{margin:12px 0 0;padding:10px 12px;background:#FFF3F4;border:2px solid #E4233E;border-radius:12px;color:#A11224;font:800 12.5px/1.85 Cairo,sans-serif;list-style:none}
+body.d3-memo #warn:empty{display:none}
+body.d3-memo #warn li{margin:2px 0}
+body.d3-memo #warn li:before{content:"⚠ ";font-weight:900}
+body.d3-memo #prompt{width:100%;margin-top:10px;font:600 12px/1.75 Cairo,sans-serif;padding:10px;border:2px dashed var(--p);border-radius:12px;background:#FBFAFF;color:var(--n)}
+
+/* ============ الغلاف: رجّع هويته ============ */
+body.d3-memo #book .page.cover{background:var(--p) radial-gradient(rgba(255,255,255,.2) 3px,transparent 3.5px)!important;background-size:22px 22px!important;border:3px solid var(--n)!important;color:#fff!important}
+body.d3-memo #book .page.cover .brand,body.d3-memo #book .page.cover .kind{color:#fff!important}
+body.d3-memo .bubble{white-space:nowrap!important}
+.foot .sig b{display:block;font-size:12.5px;font-weight:900;line-height:1.35}
+.foot .sig small{display:block;font-size:10.5px;font-weight:700;line-height:1.35;color:#5B5580}
+
+body.d3-memo .tblwrap{max-width:100%}
+
+
+/* ============ الطبع: صفحة A4 واحدة لكل ورقة ============ */
+@media print{
+  body.d3-page.d3-memo{padding:0!important;margin:0!important;background:#fff!important}
+  body.d3-memo .v2-nav{display:none!important}
+  body.d3-memo .tool{display:none!important}
+  body.d3-memo #book{width:auto!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;zoom:1!important}
+  body.d3-memo .page{width:793px!important;height:1122px!important;margin:0!important;border-radius:0!important;box-shadow:none!important;border:0!important;break-after:page;page-break-after:always;overflow:hidden!important}
+  body.d3-memo .page:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+<style id="mob" media="screen and (max-width:820px)">
+/* ============ قراءة المذكرة على الموبايل ============ */
+body.d3-memo #book{max-width:none;margin:12px 0 0;padding:0 10px}
+body.d3-memo .page{width:auto;height:auto;min-height:0;margin:0 0 12px;padding:14px 12px 0;border-radius:20px;overflow:visible;font-size:15px;line-height:1.75;background:#fff}
+body.d3-memo .head{height:auto;min-height:80px;padding:10px 14px 10px 88px;border-radius:16px;display:block;text-align:right}
+body.d3-memo .head b{font-size:17px;line-height:1.45}
+body.d3-memo .head span{font-size:11.5px;line-height:1.65}
+body.d3-memo .head img{position:absolute;left:10px;bottom:6px;height:62px}
+body.d3-memo .head .bubble{display:none}
+body.d3-memo .body{height:auto;padding:12px 0 0;overflow:visible;display:block}
+body.d3-memo .foot{position:static;margin:14px 0 0;padding:9px 0 12px;font-size:11px;border-top:2px dashed #DCD4FF}
+body.d3-memo .blk{min-width:0;margin:0 0 11px}
+body.d3-memo h2.lesson{font-size:21px;line-height:1.5;margin:2px 0 10px}
+body.d3-memo h3.sec{font-size:15.5px;padding:2px 14px;border-width:2.5px;box-shadow:-2px 2px 0 var(--n);margin-bottom:9px;border-radius:9px}
+body.d3-memo .card{padding:9px 13px;border-width:2.5px;border-radius:14px;box-shadow:-2px 2px 0 var(--n)}
+body.d3-memo .card h4{font-size:16px;line-height:1.5}
+body.d3-memo .card h4 small{font-size:11.5px}
+body.d3-memo .card p{font-size:14.5px;line-height:1.9}
+body.d3-memo .idea{border-right-width:9px}
+body.d3-memo .duo{grid-template-columns:minmax(0,1fr);gap:10px}
+body.d3-memo #book{overflow-x:clip}
+body.d3-memo .map{display:flex;flex-direction:column;gap:8px}
+body.d3-memo .map .hub{order:-1;width:100%;width:auto;height:auto;border-radius:14px;padding:8px 10px;font-size:16px;justify-self:stretch}
+body.d3-memo .map .node{width:100%;min-width:0;overflow-wrap:anywhere;font-size:12.5px;padding:9px 6px;border-width:2.5px;box-shadow:-2px 2px 0 var(--n);border-radius:12px}
+body.d3-memo .node:after{display:none}
+body.d3-memo .water{grid-template-columns:minmax(0,1fr);gap:10px}
+body.d3-memo .drops{grid-template-columns:repeat(10,17px);justify-content:center}
+body.d3-memo .steps{flex-direction:column;gap:8px}
+body.d3-memo .steps .arrow{transform:rotate(-90deg);align-self:center;font-size:13px}
+body.d3-memo .step{border-radius:12px;padding:8px 10px}
+body.d3-memo .step b{font-size:14px}
+body.d3-memo .q .opts{grid-template-columns:1fr}
+body.d3-memo .q{border-width:2.5px;border-radius:14px;box-shadow:-2px 2px 0 var(--n)}
+body.d3-memo .q h4{font-size:15px;padding:3px 12px}
+body.d3-memo .q>div{padding:7px 12px}
+body.d3-memo .q p{font-size:14.5px;line-height:1.8}
+body.d3-memo .q .opts span{font-size:14px}
+body.d3-memo .ans{font-size:14px}
+body.d3-memo .caps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.d3-memo .cap{min-width:0;overflow-wrap:anywhere}
+body.d3-memo .cap{font-size:13px;padding:8px 6px;border-width:2.5px;border-radius:12px}
+body.d3-memo .revrow{grid-template-columns:1fr;gap:10px}
+body.d3-memo .stks{gap:12px;flex-wrap:wrap}
+body.d3-memo .stk{width:82px;height:82px}
+body.d3-memo .tblwrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;padding-bottom:2px}
+body.d3-memo table{font-size:12.5px;border-width:2.5px;box-shadow:-2px 2px 0 var(--n)}
+body.d3-memo th,body.d3-memo td{padding:6px 9px;white-space:normal}
+body.d3-memo table{table-layout:auto;width:100%}
+body.d3-memo .focus{font-size:13.5px;border-radius:16px;padding:9px 14px;line-height:1.85}
+body.d3-memo .end{font-size:14px;line-height:1.9}
+body.d3-memo .wrong{padding:9px 13px}
+/* الغلاف على الموبايل */
+body.d3-memo .page.cover{height:auto;min-height:0;padding:16px 16px 0;display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--p) radial-gradient(rgba(255,255,255,.2) 3px,transparent 3.5px);background-size:22px 22px;color:#fff;border:3px solid var(--n);overflow:hidden}
+body.d3-memo .page.cover>*{position:static;top:auto;left:auto;right:auto;bottom:auto}
+body.d3-memo .page.cover .rays{position:absolute;inset:0;opacity:.5}
+body.d3-memo .page.cover .brand{font-size:14px;opacity:.95;align-self:flex-start;margin-bottom:2px;position:relative}
+body.d3-memo .page.cover .term{background:#fff;color:var(--n);border-radius:999px;padding:1px 14px;font-size:12px;align-self:flex-start;margin-bottom:8px;position:relative}
+body.d3-memo .page.cover .kind{font-size:14px;opacity:.95;margin-top:2px;position:relative}
+body.d3-memo .page.cover .s1{font-size:40px;line-height:1.35;text-shadow:-2px 3px 0 rgba(30,21,72,.85);white-space:normal;width:100%;margin-top:6px;position:relative}
+body.d3-memo .page.cover .s2{font-size:26px;color:#FFE27A;-webkit-text-stroke:0;white-space:normal;width:100%;margin-top:2px;position:relative}
+body.d3-memo .page.cover .ring{display:none}
+body.d3-memo .page.cover .hero{position:static;width:100%;max-width:236px;height:auto;object-fit:cover;aspect-ratio:1;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 6px rgba(30,21,72,.18);display:block;margin:14px auto 0;background:var(--b)}
+body.d3-memo .page.cover .badge{width:74px;height:74px;font-size:11px;margin:16px auto 0;transform:rotate(-7deg);position:relative}
+body.d3-memo .page.cover .band{align-self:stretch;position:static;width:auto;height:auto;margin:12px -16px 0;padding:12px 16px 14px;border-top:0;border-radius:0 0 17px 17px}
+body.d3-memo .page.cover .band b{font-size:20px}
+body.d3-memo .page.cover .band span{font-size:13px}
+body.d3-memo .page.cover .band small{font-size:11.5px}
+
+</style>
 </head>
 <body class="d3-page d3-memo">
-<div class="tool">
-<b>الصق محتوى الدرس هنا</b> (امسح المثال الأول)
-<textarea id="src" aria-label="محتوى المذكرة"></textarea>
-<button id="show">اعرض</button><button id="print">اطبع / احفظ PDF</button><button id="copy">انسخ برومبت الـ AI</button>
+<div class="tool gen">
+<div class="gen-h">
+  <div class="gen-t"><b>مولّد المذكرات</b><span class="gen-sub">الصق محتوى الدرس بأقسامه، وشوف المذكرة جاهزة للطبع على طول.</span></div>
+  <span class="gen-badge">دكتور مستقبلي</span>
+</div>
+<div class="gen-lbl"><label for="src">محتوى الدرس</label><span id="cnt"></span></div>
+<textarea id="src" aria-label="محتوى المذكرة" spellcheck="false"></textarea>
+<div class="gen-chips">
+  <button type="button" class="chip" id="demo">حمّل المثال</button>
+  <button type="button" class="chip" id="clear">امسح</button>
+  <span class="gen-hint">سيب سطر فاضي بين كل قسم والتاني</span>
+</div>
+<div class="gen-acts">
+  <button id="show" class="act">اعرض المذكرة</button>
+  <button id="print" class="act">اطبع / احفظ PDF</button>
+  <button id="copy" class="act ghost">انسخ برومبت الـ AI</button>
+</div>
 <textarea id="prompt" hidden readonly aria-label="البرومبت"></textarea>
 <ul id="warn"></ul>
 </div>
@@ -286,7 +417,7 @@ function build(b){
     else v.forEach(function(n,j){for(i=0;i<n;i++)el('i','d'+(j%3),null,c)});
   }
   else if(b.k==='جدول'){
-    if(b.t)el('p','',b.t,d);var tb=el('table','',null,d),cols=0;
+    if(b.t)el('p','',b.t,d);var tw=el('div','tblwrap',null,d),tb=el('table','',null,tw),cols=0;
     b.l.forEach(function(row,r){var cells=row.replace(/^\||\|$/g,'').split('|');
       if(/^[\s|:-]+$/.test(row))return;
       if(!r)cols=cells.length;else if(cells.length!==cols)warns.push('صف في الجدول عدد خاناته مختلف: '+row);
@@ -331,7 +462,7 @@ function newPage(m){
   el('b','','دكتور مستقبلي',h);el('span','','مذكرة المراجعة المتكاملة'+(m['مادة']?' — '+m['مادة']:''),h);
   el('span','',[m['صف'],m['ترم']&&'الترم '+m['ترم'],m['وحدة']&&'الوحدة '+m['وحدة']].filter(Boolean).join(' | '),h);
   var im=el('img','',null,h);im.src=IMG[1+i%2];im.alt='';el('i','bubble',i%2?'ركّز معايا في دي':'يلا بينا نبدأ!',h);
-  var body=el('div','body',null,p),f=el('div','foot',null,p);el('span','','دكتور مستقبلي | إعداد وتصميم عمر جابر',f);el('i','',num(i+1),f);
+  var body=el('div','body',null,p),f=el('div','foot',null,p);var sg=el('div','sig',null,f);el('b','','دكتور مستقبلي',sg);el('small','','عمر جابر',sg);el('i','',num(i+1),f);
   return body;
 }
 function over(body){var last=body.lastElementChild;return last&&last.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom+0.5}
@@ -364,11 +495,12 @@ function render(){
   });
   if(src.value.indexOf('[تحقق]')>-1)warns.push('لسه فيه [تحقق] في المحتوى، راجعه على الكتاب قبل النشر');
   var ul=$('warn');ul.textContent='';warns.forEach(function(x){el('li','',x,ul)});
-  book.style.zoom=Math.min(1,document.documentElement.clientWidth/810);
+  book.style.zoom=isMobile()?1:Math.min(1,document.documentElement.clientWidth/810);
+  updateCount();
 }
 var PROMPT='من الكتاب المرفق فقط (صفحات [من - إلى])، اكتب مراجعة لدرس [اسم الدرس] بنفس تنسيق المثال اللي تحت بالظبط.\nالقواعد:\n- ممنوع أي معلومة من برا الصفحات. أي حاجة مش واضحة اكتب جنبها [تحقق].\n- غيّر المحتوى بس، وسيب أسماء الأقسام اللي بين [ ] زي ما هي.\n- سيب سطر فاضي بين كل قسم والتاني، ومن غير أي كلام قبل أو بعد.\n- استخدم القسم لو مناسب للدرس بس: [مخطط] لازم ٤ عناصر، و[قطرات] لنسب مجموعها ١٠٠ فقط، و[خطوات] من ٣ لـ ٥، و[ستيكر] سطر لكل ملصق (كلمة أو كلمتين).\n- كل اختيار في السؤال يبدأ بـ - وبعدهم سطر «الإجابة: (الحرف)».\n\nالمثال (شكله بس، ماتنقلش معلوماته):\n\n';
 $('show').onclick=render;
-$('print').onclick=function(){render();setTimeout(function(){window.print()},200)};
+$('print').onclick=printDoc;
 $('copy').onclick=function(){
   var t=PROMPT+$('sample').textContent.trim(),box=$('prompt'),btn=this;
   function show(){box.hidden=false;box.value=t;box.focus();box.select()}
@@ -376,7 +508,22 @@ $('copy').onclick=function(){
 };
 src.value=$('sample').textContent.trim();
 try{var s=localStorage.getItem('dm-memo');if(s)src.value=s}catch(e){}
-src.oninput=function(){try{localStorage.setItem('dm-memo',src.value)}catch(e){}};
+function isMobile(){return window.matchMedia&&matchMedia('(max-width:820px)').matches}
+function saveMemo(){try{localStorage.setItem('dm-memo',src.value)}catch(e){}}
+function updateCount(){var c=$('cnt');if(c)c.textContent=num(src.value.replace(/\s+/g,' ').trim().length)+' حرف'}
+src.oninput=function(){saveMemo();updateCount()};
+$('demo').onclick=function(){src.value=$('sample').textContent.trim();saveMemo();render();$('book').scrollIntoView({behavior:'smooth',block:'start'})};
+$('clear').onclick=function(){src.value='';saveMemo();render();src.focus()};
+$('show').addEventListener('click',function(){if(isMobile())setTimeout(function(){$('book').scrollIntoView({behavior:'smooth',block:'start'})},120)});
+function printDoc(){
+  var m=$('mob'),wasOn=m&&!m.disabled;
+  if(m)m.disabled=true;
+  render();
+  setTimeout(function(){window.print()},250);
+  setTimeout(function(){if(m)m.disabled=!wasOn;render()},900);
+}
+addEventListener('afterprint',function(){var m=$('mob');if(m)m.disabled=false;render()});
+var rzT;addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(render,250)});
 Promise.all([400,700,900].map(function(w){return document.fonts.load(w+' 16px Cairo','ابت Ab 12')})).then(render,render);
 // وضع العرض: memo.html?note=ID بيعرض ملخص وحدة منشور من وكيل المحتوى بنفس هوية المذكرة
 var noteId=new URLSearchParams(location.search).get('note');
@@ -386,7 +533,7 @@ if(noteId){
   bar.style.cssText='max-width:794px;margin:10px auto 0;padding:0 14px;display:flex;gap:8px;justify-content:space-between;align-items:center;font-family:Cairo,sans-serif;font-weight:700';
   var printBtn=document.createElement('button');printBtn.type='button';printBtn.textContent='اطبع / احفظ PDF';
   printBtn.style.cssText='font:700 15px Cairo,sans-serif;border:0;border-radius:10px;padding:8px 16px;background:#5B3DF0;color:#fff;cursor:pointer';
-  printBtn.onclick=function(){render();setTimeout(function(){window.print()},200)};
+  printBtn.onclick=printDoc;
   var back=document.createElement('a');back.href='notes.html';back.textContent='→ رجوع للمذكرات';
   back.style.cssText='color:#1E1548;text-decoration:none';
   bar.appendChild(printBtn);bar.appendChild(back);
