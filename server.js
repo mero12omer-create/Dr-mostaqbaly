@@ -138,7 +138,6 @@ const PUBLIC_PAGE_FILES = new Set([
   "notes.png",
   "new-design-concept.png",
   "og-image.png",
-  "favicon.png",
 ]);
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -887,6 +886,18 @@ async function initializeDatabase() {
   await db.runAsync(`CREATE UNIQUE INDEX IF NOT EXISTS idx_certificates_phone_rank ON certificates(phone, rank_title)`, []);
   await db.runAsync(`DELETE FROM otp_codes WHERE expires_at < ?`, [new Date()]);
   await db.runAsync(`ALTER TABLE exam_answers ADD COLUMN IF NOT EXISTS answer_ms INTEGER`, []);
+  await db.runAsync(`CREATE TABLE IF NOT EXISTS exam_essay_progress (
+      exam_id INTEGER NOT NULL,
+      phone TEXT NOT NULL,
+      question_index INTEGER NOT NULL,
+      answer_text TEXT,
+      score INTEGER,
+      max_score INTEGER,
+      verdict TEXT,
+      points_awarded BOOLEAN DEFAULT FALSE,
+      graded_at TIMESTAMP DEFAULT NOW(),
+      PRIMARY KEY (exam_id, phone, question_index)
+    )`, []);
   // المعرّف العام لكل حساب (زي omar#4821) — عمود واحد إضافي، من غير أي تغيير في الأعمدة القديمة.
   await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS public_id TEXT`, []);
   await db.runAsync(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)`, []);
@@ -2248,16 +2259,62 @@ function requireStudentSession(req, res, next) {
 }
 
 // 5. حفظ امتحان/درس جديد (للأدمن فقط)
+// توحيد شكل أسئلة الامتحان: اختياري (٤ اختيارات وإجابة) أو مقالي (إجابة نموذجية).
+function normalizeExamQuestions(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((q) => {
+      if (!q || !String(q.q || "").trim()) return false;
+      if (q.type === "essay") return Boolean(String(q.modelAnswer || "").trim());
+      return Array.isArray(q.options) && q.options.filter((o) => String(o || "").trim()).length >= 2;
+    })
+    .map((q) => {
+      const isEssay = q.type === "essay";
+      const points = Number.isFinite(Number(q.points))
+        ? Math.max(1, Math.min(10, Math.round(Number(q.points))))
+        : isEssay
+          ? 5
+          : 2;
+      const passage = q.passage ? String(q.passage).trim().slice(0, 2000) : "";
+      if (isEssay) {
+        return {
+          type: "essay",
+          q: String(q.q).trim(),
+          passage,
+          modelAnswer: String(q.modelAnswer).trim().slice(0, 3000),
+          options: [],
+          exp: q.exp ? String(q.exp).trim() : "",
+          points,
+        };
+      }
+      const options = q.options.map((o) => String(o).trim());
+      return {
+        type: "mcq",
+        q: String(q.q).trim(),
+        passage,
+        options,
+        correct: Number.isInteger(q.correct)
+          ? Math.max(0, Math.min(Number(q.correct), options.length - 1))
+          : 0,
+        exp: q.exp ? String(q.exp).trim() : "",
+        points,
+      };
+    });
+}
+
 app.post("/api/exams", requireAdmin, (req, res) => {
   const rawSubjectKey = normalizeText(req.body.subjectKey);
   const examBranch = normalizeBranch(req.body.branch);
   const subjectKey = normalizeSubjectKey(rawSubjectKey);
   const subjectGroup = getSubjectGroup(subjectKey, examBranch);
   const subjectName = getSubjectLabel(subjectKey, examBranch, req.body.subjectName);
-  const { lessonTitle, content } = req.body;
+  const { lessonTitle } = req.body;
+  const cleanContent = normalizeExamQuestions(req.body.content);
+  if (!lessonTitle || !cleanContent.length) {
+    return res.status(400).json({ success: false, message: "بيانات الامتحان غير مكتملة" });
+  }
   db.run(
     `INSERT INTO exams (subjectKey, subjectName, subjectGroup, lessonTitle, branch, content) VALUES (?, ?, ?, ?, ?, ?)`,
-    [subjectKey, subjectName, subjectGroup, lessonTitle, examBranch, JSON.stringify(content)],
+    [subjectKey, subjectName, subjectGroup, lessonTitle, examBranch, JSON.stringify(cleanContent)],
     function (err) {
       if (err) {
         return res
@@ -2281,6 +2338,8 @@ function publicExamQuestions(rawContent) {
   if (!Array.isArray(parsed)) return [];
   return parsed.map((question) => ({
     q: question && question.q ? String(question.q) : "",
+    type: question && question.type === "essay" ? "essay" : "mcq",
+    passage: question && question.passage ? String(question.passage) : "",
     options: Array.isArray(question && question.options)
       ? question.options.map((option) => String(option))
       : [],
@@ -2315,6 +2374,58 @@ app.get("/api/exams", requireStudentSession, (req, res) => {
     },
   );
 });
+
+function loadAssessmentExam(examId, callback) {
+  db.get(
+    `SELECT id, subjectKey, subjectName, lessonTitle, branch, content FROM exams WHERE id = ?`,
+    [examId],
+    (err, exam) => {
+      if (err || !exam) return callback(err || new Error("missing"), null, []);
+      let questions = [];
+      try {
+        questions = JSON.parse(exam.content || "[]");
+      } catch (parseErr) {
+        questions = [];
+      }
+      callback(null, exam, Array.isArray(questions) ? questions : []);
+    },
+  );
+}
+
+const EXAM_ESSAY_POINTS = 3;
+function awardExamEssayPoints(examId, phone, questionIndex, score, maxScore, callback) {
+  const pct = Number(maxScore) > 0 ? (Number(score) / Number(maxScore)) * 100 : 0;
+  if (!(pct >= 60)) return callback({ pointsAwarded: 0, newPoints: null });
+  // لو الامتحان اتسلّم خلاص، نقاطه اتحسبت عند التسليم — مفيش نقاط تانية.
+  db.get(
+    `SELECT id FROM exam_attempts WHERE exam_id = ? AND phone = ?`,
+    [examId, phone],
+    (attemptErr, attempt) => {
+      if (attemptErr || attempt) return callback({ pointsAwarded: 0, newPoints: null });
+      awardExamEssayNow(examId, phone, questionIndex, callback);
+    },
+  );
+}
+
+function awardExamEssayNow(examId, phone, questionIndex, callback) {
+  db.get(
+    `UPDATE exam_essay_progress SET points_awarded = TRUE
+      WHERE exam_id = ? AND phone = ? AND question_index = ? AND COALESCE(points_awarded, FALSE) = FALSE
+      RETURNING question_index`,
+    [examId, phone, questionIndex],
+    (markErr, marked) => {
+      if (markErr || !marked) return callback({ pointsAwarded: 0, newPoints: null });
+      db.get(
+        `UPDATE users SET points = COALESCE(points, 0) + ? WHERE phone = ? RETURNING points`,
+        [EXAM_ESSAY_POINTS, phone],
+        (updateErr, updated) => {
+          if (updateErr || !updated) return callback({ pointsAwarded: 0, newPoints: null });
+          callback({ pointsAwarded: EXAM_ESSAY_POINTS, newPoints: Number(updated.points) });
+        },
+      );
+    },
+  );
+}
 
 function createNoteDraftFromContent(
   title,
@@ -3083,21 +3194,7 @@ app.post("/api/admin/exams/publish", requireAdmin, (req, res) => {
       .json({ success: false, message: "بيانات الامتحان غير مكتملة" });
   }
 
-  const cleanQuestions = questions
-    .filter(
-      (q) => q && q.q && Array.isArray(q.options) && q.options.length >= 2,
-    )
-    .map((q) => ({
-      q: String(q.q).trim(),
-      options: q.options.map((o) => String(o).trim()),
-      correct: Number.isInteger(q.correct)
-        ? Math.max(0, Math.min(q.correct, q.options.length - 1))
-        : 0,
-      exp: q.exp ? String(q.exp).trim() : "",
-      points: Number.isFinite(Number(q.points))
-        ? Math.max(1, Math.min(10, Math.round(Number(q.points))))
-        : 2,
-    }));
+  const cleanQuestions = normalizeExamQuestions(questions);
 
   if (!cleanQuestions.length) {
     return res
@@ -4526,6 +4623,167 @@ async function awardScienceEssayPoints(phone, unit, number, score, maxScore) {
     return { pointsAwarded: 0, newPoints: null };
   }
 }
+
+// ============================================================
+// الأسئلة المقالية في الامتحانات: الطالب يكتب إجابته والـAI يصححها
+// على الإجابة النموذجية المحفوظة في الامتحان (مش من المتصفح)،
+// و٣ نقاط مرة واحدة لو الدرجة ≥ ٦٠٪.
+// ============================================================
+app.post("/api/exams/:examId/essay", requireStudentAuth, essayGradeLimiter, (req, res) => {
+  const examId = Number(req.params.examId);
+  const questionIndex = Number(req.body && req.body.questionIndex);
+  const answer = normalizeText(req.body && req.body.answer).slice(0, 6000);
+  if (!Number.isInteger(examId) || examId <= 0 || !Number.isInteger(questionIndex) || questionIndex < 0) {
+    return res.status(400).json({ success: false, message: "بيانات السؤال غير صالحة" });
+  }
+  if (answer.length < 15) {
+    return res.status(400).json({
+      success: false,
+      code: "ANSWER_TOO_SHORT",
+      message: "اكتب إجابة أطول شوية (١٥ حرف على الأقل) عشان نقدر نقيّمها.",
+    });
+  }
+
+  loadAssessmentExam(examId, async (loadErr, exam, questions) => {
+    if (loadErr || !exam) return res.status(404).json({ success: false, message: "الامتحان غير موجود" });
+    const question = questions[questionIndex];
+    if (!question || question.type !== "essay") {
+      return res.status(400).json({ success: false, message: "السؤال ده مش سؤال مقالي" });
+    }
+    const modelAnswer = normalizeText(question.modelAnswer).slice(0, 3000);
+    const maxScore = Number.isFinite(Number(question.points))
+      ? Math.max(1, Math.min(10, Math.round(Number(question.points))))
+      : 5;
+
+    const cacheKey = essayCacheKey([
+      ESSAY_PROMPT_VERSION,
+      `q:exam:${examId}:${questionIndex}`,
+      modelAnswer,
+      String(maxScore),
+      answer,
+    ]);
+
+    const finish = async (payload, cached, score, effectiveMax) => {
+      try {
+        await pgRun(
+          `INSERT INTO exam_essay_progress (exam_id, phone, question_index, answer_text, score, max_score, verdict, graded_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+           ON CONFLICT (exam_id, phone, question_index) DO UPDATE
+             SET answer_text = EXCLUDED.answer_text, score = EXCLUDED.score,
+                 max_score = EXCLUDED.max_score, verdict = EXCLUDED.verdict, graded_at = NOW()`,
+          [examId, req.studentPhone, questionIndex, answer, score, effectiveMax, String((payload && payload.verdict) || "").slice(0, 400)],
+        );
+      } catch (storeErr) {
+        console.log("تعذر تخزين إجابة مقالية:", storeErr && storeErr.message);
+      }
+      awardExamEssayPoints(examId, req.studentPhone, questionIndex, score, effectiveMax, (award) => {
+        return res.status(200).json(
+          Object.assign({ success: true, cached }, payload, {
+            score,
+            maxScore: effectiveMax,
+            outOf: effectiveMax,
+            modelAnswer,
+            pointsAwarded: award.pointsAwarded,
+            newPoints: award.newPoints,
+          }),
+        );
+      });
+    };
+
+    let cachedRow = null;
+    try {
+      cachedRow = await pgGet(`SELECT score, max_score, payload FROM ai_essay_grades WHERE cache_key = ?`, [cacheKey]);
+    } catch (cacheErr) {
+      cachedRow = null;
+    }
+    if (cachedRow && cachedRow.payload) {
+      let cachedPayload = {};
+      try {
+        cachedPayload = typeof cachedRow.payload === "string" ? JSON.parse(cachedRow.payload) : cachedRow.payload;
+      } catch {
+        cachedPayload = {};
+      }
+      return finish(cachedPayload, true, Number(cachedRow.score), Number(cachedRow.max_score || maxScore));
+    }
+
+    const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
+    if (!geminiKey) {
+      return res.status(503).json({
+        success: false,
+        code: "AI_NOT_CONFIGURED",
+        message: "التصحيح بالـAI مش مفعّل على المنصة دلوقتي، راجع إجابتك من النموذج وجرّب بعد شوية.",
+      });
+    }
+
+    const prompt = [
+      "انت مصحح أسئلة مقالية في مادة " + (normalizeText(exam.subjectName) || "المادة") + " لطالب أولى ثانوي في مصر.",
+      "المطلوب: قيّم فكرة إجابة الطالب وفهمه، مش تطابق لفظي مع النموذج.",
+      "لو الطالب قال نفس المعنى بكلمات تانية، اعتبرها صح. لو ناقص عنصر أساسي، قوله إيه الناقص.",
+      "التزم بعناصر الإجابة النموذجية: أي عنصر أساسي فيها مش موجود في إجابة الطالب لازم يظهر في قائمة الناقص.",
+      "متجاملش ومتقسّيش: الدرجة تعكس الفهم الحقيقي، والدرجة النهائية من " + maxScore + ".",
+      "",
+      "السؤال:",
+      String(question.q || ""),
+      modelAnswer ? "\nالإجابة النموذجية (المرجع الأساسي):\n" + modelAnswer : "",
+      "",
+      "إجابة الطالب:",
+      answer,
+      "",
+      "رجّع JSON بس، من غير أي كلام قبله أو بعده، بالشكل ده بالظبط:",
+      '{"score": رقم من 0 لـ ' + maxScore + ', "verdict": "جملة واحدة تقييم", "correct": ["نقاط صح في إجابة الطالب"], "missing": ["نقاط ناقصة أو غلط"], "improve": ["خطوات محددة يحسّن بيها الإجابة"]}',
+      "خلي كل قائمة من ١ لـ ٤ عناصر، وبالعربي المصري البسيط.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const result = await callGeminiInteractions(geminiKey, prompt);
+    if (!result.ok) {
+      return res.status(503).json({
+        success: false,
+        code: result.reason === "busy" ? "AI_BUSY" : "AI_ERROR",
+        message: "المصحح الذكي مشغول دلوقتي، جرّب تاني بعد لحظات.",
+      });
+    }
+    const parsed = extractJsonObject(result.text);
+    const score = parsed ? clampScore(parsed.score, maxScore) : null;
+    if (!parsed || score === null) {
+      return res.status(200).json({
+        success: true,
+        degraded: true,
+        score: null,
+        maxScore,
+        outOf: maxScore,
+        verdict: normalizeText(result.text).slice(0, 800),
+        correct: [],
+        missing: [],
+        improve: [],
+        modelAnswer,
+        pointsAwarded: 0,
+        newPoints: null,
+        message: "المصحح رجّع ملاحظات مش منظمة، دي ملاحظاته الخام.",
+      });
+    }
+    const payload = {
+      verdict: normalizeText(String(parsed.verdict || "")).slice(0, 400),
+      correct: toLines(parsed.correct),
+      missing: toLines(parsed.missing),
+      improve: toLines(parsed.improve),
+      model: result.model || null,
+    };
+    try {
+      await pgRun(
+        `INSERT INTO ai_essay_grades (cache_key, phone, unit, number, score, max_score, payload)
+         VALUES (?, ?, NULL, NULL, ?, ?, ?)
+         ON CONFLICT (cache_key) DO UPDATE
+           SET score = EXCLUDED.score, max_score = EXCLUDED.max_score, payload = EXCLUDED.payload`,
+        [cacheKey, req.studentPhone, score, maxScore, JSON.stringify(payload)],
+      );
+    } catch (storeErr) {
+      console.log("تعذر تخزين تصحيح مقالي الامتحان:", storeErr && storeErr.message);
+    }
+    return finish(payload, false, score, maxScore);
+  });
+});
 
 app.get("/api/science/overview", requireStudentAuth, (req, res) => {
   const phone = req.studentPhone;
