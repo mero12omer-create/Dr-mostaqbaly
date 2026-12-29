@@ -62,6 +62,8 @@ const TABLES_WITHOUT_ID = new Set([
   "science_state",         // المفتاح الأساسي: (phone, unit)
   "challenge_friends",     // المفتاح الأساسي: (phone, friend_phone)
   "challenge_answers",     // المفتاح الأساسي: (challenge_id, phone, question_index)
+  "ai_essay_grades",       // المفتاح الأساسي: cache_key
+  "challenge_reviews",     // المفتاح الأساسي: (challenge_id, phone)
 ]);
 
 // لو الاستعلام INSERT ومحتاجين نعرف الـ id بتاع الصف الجديد (زي this.lastID في sqlite)
