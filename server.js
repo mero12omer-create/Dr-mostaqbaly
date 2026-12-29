@@ -14,6 +14,7 @@ const Tesseract = require("tesseract.js");
 const bcrypt = require("bcrypt");
 const rateLimit = require("express-rate-limit");
 const helmet = require("helmet");
+const { applySecurity, inputGuard, safeEqual } = require("./security.js");
 const { uploadLocalFileToStorage, getSignedFileUrl } = require("./storage.js");
 const {
   normalizeBranch,
@@ -79,6 +80,8 @@ app.use(
     },
   }),
 );
+// طبقة الحماية المشتركة لكل مسارات /api (هيدرز أمان + CORS/CSRF + تنقية مدخلات + حد طلبات).
+applySecurity(app);
 // تقديم ملفات الواجهة فقط؛ لا نعرض قاعدة البيانات أو كود الخادم أو ملفات الإعدادات.
 // حقن سكريبت الدعم في كل صفحة، من غير تعديل ملفات الصفحات نفسها.
 const SUPPORT_SCRIPT_TAG = '<script src="/support.js" defer></script>';
@@ -164,7 +167,11 @@ app.get("/", (req, res) => {
   });
 });
 app.get(["/admin", "/admin/"], (req, res) => res.redirect(302, "/admin.html"));
-app.use(express.json({ limit: "25mb" }));
+// جسم JSON صغير لباقي المسارات؛ شات الأدمن بالملفات له حد أكبر بشوية.
+app.use("/api/admin/ai-chat", express.json({ limit: "8mb" }));
+app.use(express.json({ limit: "1mb" }));
+// تنقية جسم الطلب بعد قراءة JSON (منع prototype pollution ورفض المدخلات المشبوهة).
+app.use("/api", inputGuard);
 // لا نعرض ملفات الرفع الخام أو مسودات الأدمن؛ الملف يصبح متاحاً بعد اعتماد المذكرة فقط.
 app.get("/uploads/:filename", requireStudentAuth, (req, res) => {
   const filename = path.basename(String(req.params.filename || ""));
@@ -936,6 +943,15 @@ app.post("/api/register", authLimiter, async (req, res) => {
       message: "الاسم ورقم الهاتف وكلمة المرور مطلوبة",
     });
   }
+  if (
+    name.length > 80 ||
+    phone.length > 20 ||
+    email.length > 160 ||
+    typeof password !== "string" ||
+    password.length > 128
+  ) {
+    return res.status(400).json({ success: false, message: "بيانات غير صالحة" });
+  }
 
   if (!isValidPhone(phone)) {
     return res
@@ -1027,7 +1043,7 @@ app.post("/api/register", authLimiter, async (req, res) => {
             html: `
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; direction: rtl; text-align: right; background-color: #f8fafc; padding: 30px; color: #0f172a;">
                     <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-top: 5px solid #2563eb;">
- <h2 style="color: #2563eb; margin-top: 0;">أهلاً بك يا دكتور ${name} في عائلة دكتور مستقبلي! </h2>
+ <h2 style="color: #2563eb; margin-top: 0;">أهلاً بك يا دكتور ${escapeHtmlServer(name)} في عائلة دكتور مستقبلي! </h2>
                         <p style="font-size: 16px; line-height: 1.6;">بكل حب وفخر، بنرحب بيك في المنصة التعليمية الأولى المصممة خصيصاً عشان تاخد بيديك وتوصلك لهدفك في الثانوية العامة.</p>
                         <div style="background: #eff6ff; border-right: 4px solid #2563eb; padding: 15px; margin: 20px 0; border-radius: 8px;">
  <p style="margin: 0; font-weight: bold; color: #1e40af;"> هدية الترحيب الخاصة بك:</p>
@@ -1156,13 +1172,13 @@ app.post("/api/admin-login", authLimiter, async (req, res) => {
     });
   }
 
-  const { password } = req.body;
-  if (!password) {
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!password || password.length > 200) {
     return res
       .status(400)
       .json({ success: false, message: "كلمة السر مطلوبة" });
   }
-  if (hashString(password) !== ADMIN_PASS_HASH) {
+  if (!safeEqual(hashString(password), ADMIN_PASS_HASH)) {
     registerAdminFailure(ip);
     return res
       .status(401)
@@ -1404,9 +1420,16 @@ app.post("/api/exams/:examId/check", requireStudentAuth, pointsLimiter, (req, re
     return res.status(400).json({ success: false, message: "رقم السؤال غير صالح" });
   }
 
+  db.get(`SELECT branch, disabled FROM users WHERE phone = ?`, [req.studentPhone], (userErr, user) => {
+    if (userErr || !user || Number(user.disabled) === 1) {
+      return res.status(401).json({ success: false, message: "حساب الطالب غير صالح" });
+    }
   db.get(`SELECT * FROM exams WHERE id = ?`, [examId], (examErr, exam) => {
     if (examErr || !exam) {
       return res.status(404).json({ success: false, message: "الامتحان غير موجود" });
+    }
+    if (exam.branch !== "مشترك" && normalizeBranch(exam.branch) !== normalizeBranch(user.branch)) {
+      return res.status(403).json({ success: false, message: "هذا الامتحان غير متاح لفرعك" });
     }
     let questions;
     try {
@@ -1463,6 +1486,7 @@ app.post("/api/exams/:examId/check", requireStudentAuth, pointsLimiter, (req, re
         );
       },
     );
+  });
   });
 });
 
@@ -1836,26 +1860,33 @@ function getUserBranchFromRequest(req) {
 // الأولوية دائماً لاختيار الطالب الظاهر في واجهة الموقع (زر "اختر نظامك")
 // وليس لفرع الحساب المسجل به، لأن الموقع يسمح للطالب بتصفح أي نظام.
 // كما أنه يسمح للزائر غير المسجل بتصفح المحتوى العام بدون تسجيل دخول إجباري.
+// المحتوى العام (الامتحانات/المواد) للموقع كله. بنحدد الفرع من اختيار الواجهة فقط،
+// ومش بنثق في أي رقم هاتف يبعته العميل عشان محدش يقرأ بيانات حساب غيره.
 function requireStudentSession(req, res, next) {
-  const phone = normalizeText(req.query.phone || req.body?.phone || "");
   const requestedBranch = getUserBranchFromRequest(req);
-
-  if (!phone) {
-    // زائر غير مسجل: يسمح له بتصفح المحتوى حسب النظام المختار في الواجهة فقط
-    req.userBranch = requestedBranch;
-    return next();
-  }
-
-  db.get(`SELECT branch FROM users WHERE phone = ?`, [phone], (err, row) => {
-    if (err || !row) {
-      // رقم غير معروف بالسيرفر (قد يكون بيانات محلية قديمة) - نعامله كزائر
-      req.userBranch = requestedBranch;
-      return next();
-    }
-    // النظام المختار في الواجهة له الأولوية، وإلا نستخدم فرع الحساب
-    req.userBranch = requestedBranch || row.branch || "عام";
+  const token =
+    req.headers["x-student-token"] ||
+    String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const fallback = () => {
+    req.userBranch = requestedBranch || "عام";
     next();
-  });
+  };
+  if (!token) return fallback();
+  db.get(
+    `SELECT s.phone, u.branch AS user_branch, u.disabled AS user_disabled
+       FROM sessions s
+       LEFT JOIN users u ON u.phone = s.phone
+      WHERE s.token = ? AND s.kind = 'student'`,
+    [token],
+    (err, session) => {
+      if (err || !session || Number(session.user_disabled) === 1) return fallback();
+      // النظام المختار في الواجهة له الأولوية، وإلا نستخدم فرع الحساب
+      req.userBranch = req.query.branch || req.body?.branch
+        ? requestedBranch
+        : normalizeBranch(session.user_branch) || "عام";
+      next();
+    },
+  );
 }
 
 // 5. حفظ امتحان/درس جديد (للأدمن فقط)
@@ -3606,7 +3637,8 @@ app.get("/api/search", (req, res) => {
               subject: note.subjectName || "",
               meta: note.size || "",
               link: "notes.html",
-              url: note.fileUrl || "",
+              // رابط الملف الحقيقي متاح للطلاب المسجلين بس من /api/notes.
+              url: "",
             });
           });
           (exams || []).forEach((exam) => {
@@ -3631,6 +3663,9 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
   if (!question) {
     return res.status(400).json({ success: false, message: "السؤال مطلوب" });
   }
+  if (question.length > 1500) {
+    return res.status(400).json({ success: false, message: "السؤال طويل جداً، اختصره شوية" });
+  }
 
   const userBranch = normalizeBranch(req.body.branch);
   const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
@@ -3652,7 +3687,8 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
       type: "memo",
       title: note.title,
       subject: note.subjectName || "",
-      url: note.fileUrl || "",
+      // مش بنبعت رابط الملف الخام للزوار؛ صفحة المذكرات بتطلب تسجيل الدخول وتجيب الرابط.
+      url: note.fileUrl ? "notes.html" : "",
       link: "notes.html",
     })),
     ...found.exams.map((exam) => {
@@ -4544,6 +4580,18 @@ async function challengePlayerScore(challengeId, phone, questions) {
   return { score, total, correct };
 }
 
+// عدد مباريات التحدي اللي أخد فيها اللاعب نقاط النهارده (لمنع تكرار المكافأة).
+const CHALLENGE_DAILY_REWARD_LIMIT = 8;
+async function challengeDailyRewards(phone) {
+  const row = await pgGet(
+    `SELECT count(*)::int AS count FROM challenges
+      WHERE status = 'finished' AND finished_at >= CURRENT_DATE
+        AND ((creator_phone = ? AND creator_points > 0) OR (opponent_phone = ? AND opponent_points > 0))`,
+    [phone, phone],
+  );
+  return Number((row && row.count) || 0);
+}
+
 // نقاط التحدي بتتحسب في نفس جدول نقاط المنصة.
 async function awardChallengePoints(phone, amount) {
   const value = Math.max(0, Math.round(Number(amount) || 0));
@@ -4960,6 +5008,10 @@ app.post("/api/challenge/answer", requireStudentAuth, challengeLimiter, async (r
     if (!Number.isInteger(index) || index < 0) return res.status(400).json({ success: false, message: "رقم السؤال غير صالح" });
     const questions = await challengeQuestionsFromRow(challenge);
     if (index >= questions.length) return res.status(400).json({ success: false, message: "رقم السؤال غير صالح" });
+    const optionCount = Array.isArray(questions[index] && questions[index].options) ? questions[index].options.length : 0;
+    if (!Number.isInteger(answer) || answer < 0 || answer >= optionCount) {
+      return res.status(400).json({ success: false, message: "الإجابة غير صالحة" });
+    }
     const ms = Number.isFinite(Number(req.body.ms)) ? Math.max(0, Math.min(600000, Math.round(Number(req.body.ms)))) : null;
     // التغيير قبل التسليم بيحدّث نفس الصف، فالدرجة بتتحسب من آخر إجابة.
     await pgRun(
@@ -5029,8 +5081,15 @@ app.post("/api/challenge/finish", requireStudentAuth, challengeLimiter, async (r
       );
       if (closed.changes > 0) {
         try {
-          await awardChallengePoints(after.creator_phone, creatorPoints);
-          await awardChallengePoints(after.opponent_phone, opponentPoints);
+          // حماية من مزارع النقاط: مفيش نقاط لو اللاعب جاوب صح على ولا سؤال،
+          // وفيه حد أقصى للمباريات اللي بتدي نقاط في اليوم الواحد.
+          const award = async (phone, pts, score) => {
+            if (!phone || !pts || Number(score) <= 0) return;
+            if ((await challengeDailyRewards(phone)) >= CHALLENGE_DAILY_REWARD_LIMIT) return;
+            await awardChallengePoints(phone, pts);
+          };
+          await award(after.creator_phone, creatorPoints, creatorScore);
+          await award(after.opponent_phone, opponentPoints, opponentScore);
         } catch (pointsErr) {
           console.log("تعذر إضافة نقاط التحدي:", pointsErr && pointsErr.message);
         }
@@ -5315,15 +5374,26 @@ require("./answer-grading")(app, {
 });
 require("./agent-api")(app, { db, requireStudentAuth, rateLimit });
 
+// أي مسار API غير معروف يرجع JSON موحّد بدل صفحة HTML.
+app.use("/api", (req, res) => {
+  res.status(404).json({ success: false, code: "NOT_FOUND", message: "المسار غير موجود" });
+});
+
 // التقاط أي أخطاء غير متوقعة في أي راوت (مثل ملفات كبيرة جداً عبر multer)
 app.use((err, req, res, next) => {
-  console.log("خطأ غير متوقع:", err.message);
+  console.log("خطأ غير متوقع:", err && err.message);
   if (res.headersSent) return next(err);
   if (err?.code === "INVALID_FILE_TYPE") {
     return res.status(400).json({ success: false, message: "نوع الملف غير مدعوم. استخدم PDF أو DOCX أو TXT أو صورة." });
   }
   if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
     return res.status(400).json({ success: false, message: "حجم الملف أكبر من الحد المسموح (20 ميجابايت)." });
+  }
+  if (err?.type === "entity.too.large" || err?.status === 413) {
+    return res.status(413).json({ success: false, code: "PAYLOAD_TOO_LARGE", message: "البيانات المرسلة أكبر من الحد المسموح" });
+  }
+  if (err instanceof SyntaxError && err?.status === 400 && "body" in err) {
+    return res.status(400).json({ success: false, code: "INVALID_JSON", message: "صيغة البيانات غير صالحة" });
   }
   res
     .status(500)
