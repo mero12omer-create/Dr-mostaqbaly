@@ -316,7 +316,10 @@
         font-size: 16px;
       }
 
-    </style>
+    
+.ex-shuffle{cursor:pointer;border:1px dashed currentColor;background:transparent;font-family:inherit;font-size:13px;font-weight:800}
+.ex-shuffle:active{transform:scale(.97)}
+</style>
     <style>
 /* theme-v2 inline (review batch 2) */
 /* ==========================================================
@@ -1888,6 +1891,9 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
       let activeLessonId = null;
       let activeExamId = null;
       let selectedAnswers = [];
+      // ترتيب عرض الأسئلة: بوزيشن العرض → رقم السؤال الأصلي.
+      // الأسئلة والإجابات بتفضل بترتيب السيرفر عشان التصحيح والتسليم يفضلوا صح.
+      let questionOrder = [];
       // حالة كل سؤال بعد التصحيح (الاختيار + صح/غلط + السبب) عشان لما ترجع
       // لسؤال متجاوب تلاقيه زي ما سيبته من غير ما ننده السيرفر تاني.
       let answeredState = [];
@@ -2106,6 +2112,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         activeExamId = String(lessonId).startsWith("S") ? Number(String(lessonId).slice(1)) : null;
         selectedAnswers = Array(activeQuestions.length).fill(null);
         answeredState = Array(activeQuestions.length).fill(null);
+        questionOrder = activeQuestions.map((_, i) => i);
         activeLessonTitle = lesson.title || "";
         examSubmitState = "idle";
         lastExamResult = null;
@@ -2143,6 +2150,29 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         let done = 0;
         activeQuestions.forEach((q, idx) => { if (examQuestionDone(idx)) done += 1; });
         return done;
+      }
+
+      // رقم السؤال الأصلي (ترتيب السيرفر) لبوزيشن العرض الحالي
+      function qIndexOf(pos) {
+        const i = questionOrder[pos];
+        return Number.isInteger(i) ? i : pos;
+      }
+
+      // خلط ترتيب الأسئلة: بيعيد ترتيب العرض بس. الإجابات بتفضل مربوطة
+      // بالسؤال نفسه لأنها متخزنة بترتيب السيرفر، فمفيش إجابة بتضيع.
+      function shuffleExamQuestions(lessonTitle) {
+        const n = activeQuestions.length;
+        if (n < 2) return;
+        const order = activeQuestions.map((_, i) => i);
+        for (let i = n - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = order[i];
+          order[i] = order[j];
+          order[j] = tmp;
+        }
+        questionOrder = order;
+        currentQIdx = 0;
+        renderQuestion(lessonTitle || activeLessonTitle);
       }
 
       // نص التغذية الراجعة والشرح — نفس الشكل سواء السؤال لسه اتجاوب
@@ -2211,9 +2241,10 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
       }
 
       function renderQuestion(lessonTitle) {
-        const qData = activeQuestions[currentQIdx] || {};
+        const qIdx = qIndexOf(currentQIdx);
+        const qData = activeQuestions[qIdx] || {};
         const quizBox = document.getElementById("examChallengeBox");
-        const recorded = answeredState[currentQIdx] || null;
+        const recorded = answeredState[qIdx] || null;
         const essay = isEssayQuestion(qData);
         const optionLetters = ["أ", "ب", "ج", "د"];
 
@@ -2221,7 +2252,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         if (essay) {
           optionsHtml = `
           <div class="exam-essay-box">
-            <textarea id="examEssayInput" placeholder="اكتب إجابتك هنا…">${escapeExamHtml(examEssayDraft(currentQIdx))}</textarea>
+            <textarea id="examEssayInput" placeholder="اكتب إجابتك هنا…">${escapeExamHtml(examEssayDraft(qIdx))}</textarea>
             <p class="exam-essay-note">سؤال مقالي — إجابتك بتتحفظ على جهازك وبتفضل معاك وانت بتتنقل بين الأسئلة.</p>
           </div>`;
         } else {
@@ -2239,7 +2270,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         const total = activeQuestions.length;
         const answered = examAnsweredCount();
         const dotsHtml = activeQuestions.map((q, idx) => {
-          const cls = "ex-qdot" + (examQuestionDone(idx) ? " done" : "") + (idx === currentQIdx ? " now" : "");
+          const cls = "ex-qdot" + (examQuestionDone(qIndexOf(idx)) ? " done" : "") + (idx === currentQIdx ? " now" : "");
           const current = idx === currentQIdx ? ' aria-current="true"' : "";
           return `<button type="button" class="${cls}" data-qdot="${idx}" aria-label="سؤال ${idx + 1}"${current}>${idx + 1}</button>`;
         }).join("");
@@ -2263,6 +2294,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         <div class="quiz-top-bar">
           <span class="score-badge">${escapeExamHtml(lessonTitle)}</span>
           <span class="score-badge">النقاط الحالية: <strong id="userScore">${earnedScore}</strong> </span>
+          <button class="score-badge ex-shuffle" id="examShuffleBtn" type="button" title="خلط ترتيب الأسئلة عشوائيًا">🔀 لخبط الأسئلة</button>
           <span class="score-badge gf-combo-badge" id="gfComboBadge" style="display:none;"></span>
           <button class="score-badge gf-mute" id="gfMuteBtn" type="button" title="تشغيل/كتم الصوت"></button>
         </div>
@@ -2304,11 +2336,13 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
             qData,
             button,
             lessonTitle,
+            qIdx,
           ));
         });
         document.getElementById("prevQBtn")?.addEventListener("click", () => goToExamQuestion(currentQIdx - 1, lessonTitle));
         document.getElementById("nextQBtn")?.addEventListener("click", () => goToExamQuestion(currentQIdx + 1, lessonTitle));
         document.getElementById("examSubmitBtn")?.addEventListener("click", openExamSubmitModal);
+        document.getElementById("examShuffleBtn")?.addEventListener("click", () => shuffleExamQuestions(lessonTitle));
         document.getElementById("exQdots")?.addEventListener("click", (event) => {
           const dot = event.target.closest("[data-qdot]");
           if (dot) goToExamQuestion(Number(dot.dataset.qdot), lessonTitle);
@@ -2316,7 +2350,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         const essayInput = document.getElementById("examEssayInput");
         if (essayInput) {
           essayInput.addEventListener("input", () => {
-            try { localStorage.setItem(examEssayKey(currentQIdx), essayInput.value); } catch (e) {}
+            try { localStorage.setItem(examEssayKey(qIndexOf(currentQIdx)), essayInput.value); } catch (e) {}
             refreshExamNav();
           });
         }
@@ -2572,7 +2606,8 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         startQuiz(pool[0], { allowCompleted: true, fromComprehensive: true });
       }
 
-      async function checkAnswer(selectedIdx, qData, selectedBtn, lessonTitle) {
+      async function checkAnswer(selectedIdx, qData, selectedBtn, lessonTitle, qIdx) {
+        const qIndex = Number.isInteger(qIdx) ? qIdx : qIndexOf(currentQIdx);
         const allBtns = document.querySelectorAll(".modern-opt-btn");
         allBtns.forEach((b) => (b.disabled = true));
 
@@ -2580,7 +2615,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         const expText = document.getElementById("explanationText");
         const feedback = document.getElementById("answerFeedback");
         const nextBtn = document.getElementById("nextQBtn");
-        selectedAnswers[currentQIdx] = selectedIdx;
+        selectedAnswers[qIndex] = selectedIdx;
 
         // الإجابة الصحيحة مش بتيجي مع الامتحان؛ السيرفر هو اللي يصحح ويرجّع النتيجة.
         // المحتوى القديم المحفوظ على الجهاز بس هو اللي لسه فيه الإجابة.
@@ -2600,7 +2635,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
                 "Content-Type": "application/json",
                 "x-student-token": token || "",
               },
-              body: JSON.stringify({ questionIndex: currentQIdx, answer: selectedIdx, ms: gfElapsedMs }),
+              body: JSON.stringify({ questionIndex: qIndex, answer: selectedIdx, ms: gfElapsedMs }),
             });
             const data = await res.json();
             if (!res.ok || !data.success) {
@@ -2632,7 +2667,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
           points: Number(points) || 2,
           speedBonus: Number(serverSpeedBonus) || 0,
         };
-        answeredState[currentQIdx] = record;
+        answeredState[qIndex] = record;
 
         if (isCorrect) {
           selectedBtn.classList.add("correct");
