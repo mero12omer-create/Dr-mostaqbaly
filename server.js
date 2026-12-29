@@ -128,6 +128,7 @@ const PUBLIC_PAGE_FILES = new Set([
   "subjects.js",
     "style.css",
     "app-nav.css",
+    "theme-3d.css",
     "app-nav.js",
     "study-bg.jpeg",
     "image.jpg",
@@ -139,7 +140,7 @@ app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   const requestPath = String(req.path || "").replace(/^\/+/, "");
   if (!requestPath || requestPath.startsWith("api/") || requestPath.startsWith("uploads/") || requestPath.includes("..")) return next();
-  const isAssetFile = /^(ic-|mascot-|reward-|student-|og-)[a-z0-9-]+\.png$/i.test(requestPath);
+  const isAssetFile = /^(ic-|mascot-|reward-|student-|og-)[a-z0-9-]+\.(?:jpe?g|png|webp)$/i.test(requestPath);
   if (!PUBLIC_PAGE_FILES.has(requestPath) && !isAssetFile) return next();
   if (/\.html$/i.test(requestPath)) return sendPageWithSupport(res, requestPath, next);
   return res.sendFile(path.join(__dirname, requestPath), { dotfiles: "deny" }, (err) => {
