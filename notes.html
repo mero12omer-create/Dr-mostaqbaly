@@ -444,6 +444,15 @@ button[type="submit"] {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    .home-back{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;min-width:0;width:auto;height:auto;padding:6px 10px;border:2px solid #1E1548;border-radius:12px;background:#7657FF;color:#fff;text-decoration:none;font:800 12px/1.2 Cairo,sans-serif;box-shadow:0 3px 0 #1E1548;white-space:nowrap;transition:transform .15s ease}
+    .home-back:active{transform:translateY(2px);box-shadow:0 1px 0 #1E1548}
+    .home-back:focus-visible{outline:3px solid #FFE27A;outline-offset:3px}
+    .memo-home-wrap{max-width:794px;margin:0 auto;padding:10px 14px 0;display:flex;justify-content:flex-start}
+    .nav-actions .home-back{flex:0 0 auto;width:auto;height:auto;min-height:36px}
+    @media(max-width:480px){.home-back{font-size:11px;padding:6px 8px;gap:5px}}
+  </style>
 </head>
   <body class="d3-page d3-notes">
     <div id="statusBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#dc2626; color:#fff; padding:14px; font-size:15px; text-align:center; direction:rtl; word-break:break-word;"></div>
@@ -451,7 +460,7 @@ button[type="submit"] {
       <div class="navbar">
         <h2 class="logo">دكتور مستقبلي</h2>
         <div class="nav-actions">
-          <a href="index.html" class="icon-btn" title="الرئيسية"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span></a>
+          <a href="index.html" class="icon-btn home-back" title="الرئيسية" aria-label="عودة للرئيسية"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span><span class="home-back-label">عودة للرئيسية</span></a>
           <button class="icon-btn" id="themeToggle" title="تغيير المظهر"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4 8.6 8.6 0 1 0 20 14.6z"/></svg></span></button>
         </div>
       </div>
@@ -581,6 +590,7 @@ button[type="submit"] {
 </main>
 
 
+    <script>
       // شبكة المواد: الضغط على مادة يفعّل فلتر المادة
       document.getElementById("subjGrid")?.addEventListener("click", function (e) {
         const card = e.target.closest(".subj-card");
@@ -590,6 +600,8 @@ button[type="submit"] {
         const btn = document.querySelector('#subjectFilterBar .filter-btn[data-key="' + key + '"]');
         if (btn) btn.click();
       });
+
+    </script>
 
     <script src="subjects.js"></script>
     <script src="script.js"></script>

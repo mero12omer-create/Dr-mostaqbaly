@@ -92,6 +92,15 @@ mark{background:#FFE27A}
 .band b{display:block;font-size:30px;font-weight:900}.band span{display:block;font-weight:700;font-size:17px}.band small{font-size:14px}
 @page{size:A4;margin:0}
 @media print{body{background:none}.tool{display:none}#book{zoom:1!important}.page{margin:0;break-after:page}.page:last-child{break-after:auto}}
+
+
+    .home-back{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;min-width:0;width:auto;height:auto;padding:6px 10px;border:2px solid #1E1548;border-radius:12px;background:#7657FF;color:#fff;text-decoration:none;font:800 12px/1.2 Cairo,sans-serif;box-shadow:0 3px 0 #1E1548;white-space:nowrap;transition:transform .15s ease}
+    .home-back:active{transform:translateY(2px);box-shadow:0 1px 0 #1E1548}
+    .home-back:focus-visible{outline:3px solid #FFE27A;outline-offset:3px}
+    .memo-home-wrap{max-width:794px;margin:0 auto;padding:10px 14px 0;display:flex;justify-content:flex-start}
+    .nav-actions .home-back{flex:0 0 auto}
+    @media(max-width:480px){.home-back{font-size:11px;padding:6px 8px;gap:5px}}
+
 </style>
     <link rel="stylesheet" href="app-nav.css" />
     <link rel="stylesheet" href="theme-3d.css" />
@@ -218,6 +227,8 @@ body.d3-memo .page.cover .band small{font-size:11.5px}
 </style>
 </head>
 <body class="d3-page d3-memo">
+<div class="memo-home-wrap"><a class="home-back" href="index.html" aria-label="عودة للرئيسية">عودة للرئيسية</a></div>
+
 <div class="tool gen">
 <div class="gen-h">
   <div class="gen-t"><b>مولّد المذكرات</b><span class="gen-sub">الصق محتوى الدرس بأقسامه، وشوف المذكرة جاهزة للطبع على طول.</span></div>
