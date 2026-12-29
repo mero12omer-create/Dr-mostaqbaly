@@ -47,6 +47,7 @@
           tabBtnAssessments: "assessmentsTab",
           tabBtnStudents: "studentsTab",
           tabBtnAnswers: "answersTab",
+          tabBtnProfile: "profileTab",
         };
         Object.keys(tabMap).forEach(function (btnId) {
           var b = document.getElementById(btnId);
@@ -181,6 +182,20 @@
         margin-bottom: 15px;
         text-align: right;
       }
+      /* ---------- بروفايل الأدمن ---------- */
+      .admin-profile-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+      .admin-avatar {
+        width: 76px; height: 76px; border-radius: 50%; overflow: hidden;
+        display: grid; place-items: center;
+        background: linear-gradient(140deg, #5B3DF0, #1B4FD8);
+        color: #fff; font-size: 30px; font-weight: 900; flex: 0 0 auto;
+      }
+      .admin-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .admin-profile-fields { flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; }
+      .admin-profile-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .admin-profile-row [hidden] { display: none !important; }
+      #adminProfileMsg.ok { color: #059669; }
+      #adminProfileMsg.err { color: #dc2626; }
       .form-group label {
         display: block;
         font-weight: bold;
@@ -587,6 +602,9 @@ button[type="submit"] {
         <button id="tabBtnAnswers" class="tab-btn">
           📷 تصحيح إجابات الطلاب
         </button>
+        <button id="tabBtnProfile" class="tab-btn">
+          👤 بروفايلي
+        </button>
       </div>
 
       <p style="text-align:center"><a href="admin-ai.html" style="display:inline-block;background:#5B3DF0;color:#fff;border-radius:12px;padding:10px 22px;font-weight:700;text-decoration:none">🤖 مساعد الـ AI ومولّد المذكرات</a></p>
@@ -908,6 +926,35 @@ button[type="submit"] {
         </div>
       </div>
 
+      <div id="profileTab" class="tab-content" style="display: none">
+        <div class="admin-card">
+          <h3>👤 بروفايلي — اسم وصورة الأدمن</h3>
+          <p style="font-size: 13px; color: gray; margin-bottom: 12px">
+            الاسم والصورة اللي بيظهروا في لوحة الإدارة. الصورة PNG أو JPG وأقصى حجم 2 ميجا،
+            وبتشوفها معاينة قبل الحفظ.
+          </p>
+          <div class="admin-profile-row">
+            <div class="admin-avatar" id="adminAvatarBox">
+              <img id="adminAvatarImg" alt="" hidden />
+              <span id="adminAvatarLetter">د</span>
+            </div>
+            <div class="admin-profile-fields">
+              <div class="form-group">
+                <label for="adminNameInput">الاسم</label>
+                <input type="text" id="adminNameInput" maxlength="40" placeholder="اسمك زي ما تحب يظهر" />
+              </div>
+              <div class="admin-profile-actions">
+                <button type="button" class="btn-outline" id="adminAvatarPickBtn">اختار صورة</button>
+                <button type="button" class="btn-outline" id="adminAvatarRemoveBtn" hidden>شيل الصورة</button>
+                <input type="file" id="adminAvatarFileInput" accept="image/png,image/jpeg" hidden />
+                <button type="button" class="btn-main" id="adminProfileSaveBtn">حفظ</button>
+                <span id="adminProfileMsg" role="status" aria-live="polite" style="font-size: 12.5px; font-weight: 700"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <button
         id="resetAllBtn"
         class="btn-outline"
@@ -981,6 +1028,8 @@ button[type="submit"] {
             loadAdminExams();
             loadAssessments();
             loadStudents();
+            initAdminProfile();
+            loadAdminProfile();
           } else {
             showBanner(" فشل الدخول: " + (data.message || "كلمة السر غير صحيحة!"));
           }
@@ -990,6 +1039,152 @@ button[type="submit"] {
         if (btn) {
           btn.disabled = false;
           btn.textContent = "دخول ";
+        }
+      }
+
+      // ====== بروفايل الأدمن: اسم + صورة ======
+      const adminProfileState = { name: "", avatarUrl: "", file: null, remove: false, previewUrl: "" };
+      let adminProfileWired = false;
+
+      function adminProfileInitial(name) {
+        const clean = String(name || "").trim();
+        return clean ? clean.charAt(0).toUpperCase() : "د";
+      }
+
+      function adminProfileMsg(text, kind) {
+        const el = document.getElementById("adminProfileMsg");
+        if (!el) return;
+        el.textContent = text || "";
+        el.className = kind || "";
+      }
+
+      function paintAdminAvatar(url, name) {
+        const img = document.getElementById("adminAvatarImg");
+        const letter = document.getElementById("adminAvatarLetter");
+        if (letter) letter.textContent = adminProfileInitial(name);
+        if (!img) return;
+        if (url) {
+          img.onload = function () { img.hidden = false; if (letter) letter.hidden = true; };
+          img.onerror = function () { img.hidden = true; img.removeAttribute("src"); if (letter) letter.hidden = false; };
+          img.src = url;
+        } else {
+          img.hidden = true;
+          img.removeAttribute("src");
+          if (letter) letter.hidden = false;
+        }
+      }
+
+      function clearAdminPendingFile() {
+        if (adminProfileState.previewUrl) URL.revokeObjectURL(adminProfileState.previewUrl);
+        adminProfileState.previewUrl = "";
+        adminProfileState.file = null;
+        const input = document.getElementById("adminAvatarFileInput");
+        if (input) input.value = "";
+      }
+
+      async function loadAdminProfile() {
+        if (!adminToken) return;
+        try {
+          const res = await fetch("/api/admin/profile", { headers: { "x-admin-token": adminToken } });
+          const data = await res.json().catch(function () { return null; });
+          if (!res.ok || !data || !data.success) return;
+          const profile = data.profile || {};
+          adminProfileState.name = profile.name || "";
+          adminProfileState.avatarUrl = profile.avatarUrl || "";
+          adminProfileState.remove = false;
+          clearAdminPendingFile();
+          const nameInput = document.getElementById("adminNameInput");
+          if (nameInput) nameInput.value = adminProfileState.name;
+          paintAdminAvatar(adminProfileState.avatarUrl, adminProfileState.name);
+          const removeBtn = document.getElementById("adminAvatarRemoveBtn");
+          if (removeBtn) removeBtn.hidden = !adminProfileState.avatarUrl;
+          adminProfileMsg("");
+        } catch (error) {
+          adminProfileMsg("تعذر تحميل البروفايل", "err");
+        }
+      }
+
+      function initAdminProfile() {
+        if (adminProfileWired) return;
+        adminProfileWired = true;
+        const fileInput = document.getElementById("adminAvatarFileInput");
+        const pickBtn = document.getElementById("adminAvatarPickBtn");
+        const removeBtn = document.getElementById("adminAvatarRemoveBtn");
+        const saveBtn = document.getElementById("adminProfileSaveBtn");
+
+        if (pickBtn && fileInput) {
+          pickBtn.addEventListener("click", function () { fileInput.click(); });
+          fileInput.addEventListener("change", function () {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+            const typeOk = /^image\/(png|jpe?g)$/i.test(file.type || "") || /\.(png|jpe?g)$/i.test(file.name || "");
+            if (!typeOk) { clearAdminPendingFile(); adminProfileMsg("الصورة لازم تكون PNG أو JPG", "err"); return; }
+            if (file.size > 2 * 1024 * 1024) { clearAdminPendingFile(); adminProfileMsg("حجم الصورة أكبر من 2 ميجا", "err"); return; }
+            clearAdminPendingFile();
+            adminProfileState.file = file;
+            adminProfileState.remove = false;
+            adminProfileState.previewUrl = URL.createObjectURL(file);
+            paintAdminAvatar(adminProfileState.previewUrl, document.getElementById("adminNameInput").value);
+            adminProfileMsg("معاينة الصورة — اضغط حفظ", "ok");
+          });
+        }
+
+        if (removeBtn) {
+          removeBtn.addEventListener("click", function () {
+            clearAdminPendingFile();
+            adminProfileState.remove = true;
+            paintAdminAvatar("", document.getElementById("adminNameInput").value);
+            adminProfileMsg("الصورة هتتشال لما تحفظ", "ok");
+          });
+        }
+
+        if (saveBtn) saveBtn.addEventListener("click", saveAdminProfile);
+      }
+
+      async function saveAdminProfile() {
+        const saveBtn = document.getElementById("adminProfileSaveBtn");
+        const nameInput = document.getElementById("adminNameInput");
+        const nameValue = String((nameInput && nameInput.value) || "").trim();
+        if (nameValue && nameValue.length < 2) { adminProfileMsg("الاسم قصير — حرفين على الأقل", "err"); return; }
+        if (/[<>{}]/.test(nameValue)) { adminProfileMsg("الاسم فيه رموز غير مسموحة", "err"); return; }
+        const nameChanged = Boolean(nameValue) && nameValue !== adminProfileState.name;
+        if (!nameChanged && !adminProfileState.file && !adminProfileState.remove) {
+          adminProfileMsg("مفيش حاجة تتغير", "err");
+          return;
+        }
+        const form = new FormData();
+        if (nameChanged) form.append("name", nameValue);
+        if (adminProfileState.file) form.append("avatar", adminProfileState.file);
+        if (adminProfileState.remove) form.append("removeAvatar", "1");
+
+        const originalText = saveBtn ? saveBtn.textContent : "";
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "جاري الحفظ..."; }
+        adminProfileMsg("");
+        try {
+          const res = await fetch("/api/admin/profile", {
+            method: "POST",
+            headers: { "x-admin-token": adminToken },
+            body: form,
+          });
+          const data = await res.json().catch(function () { return null; });
+          if (!res.ok || !data || !data.success) {
+            adminProfileMsg((data && data.message) || "تعذر الحفظ", "err");
+            return;
+          }
+          const profile = data.profile || {};
+          adminProfileState.name = profile.name || adminProfileState.name;
+          adminProfileState.avatarUrl = profile.avatarUrl || "";
+          adminProfileState.remove = false;
+          clearAdminPendingFile();
+          if (nameInput) nameInput.value = adminProfileState.name;
+          paintAdminAvatar(adminProfileState.avatarUrl, adminProfileState.name);
+          const removeBtn = document.getElementById("adminAvatarRemoveBtn");
+          if (removeBtn) removeBtn.hidden = !adminProfileState.avatarUrl;
+          adminProfileMsg("اتحفظ ✓", "ok");
+        } catch (error) {
+          adminProfileMsg("تعذر الاتصال بالسيرفر", "err");
+        } finally {
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = originalText; }
         }
       }
 
@@ -1123,6 +1318,8 @@ button[type="submit"] {
             loadAdminExams();
           } else if (id === "answersTab") {
             loadAnswerSubmissions();
+          } else if (id === "profileTab") {
+            loadAdminProfile();
           }
         } catch (e) {
           showBanner(" خطأ أثناء تبديل التاب: " + (e && e.message ? e.message : e));
