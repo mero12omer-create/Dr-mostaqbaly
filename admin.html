@@ -872,8 +872,8 @@ button[type="submit"] {
         </div>
         <div class="admin-card">
           <h3>المعاينة</h3>
-          <div style="background: #e9e5f7; border-radius: 14px; padding: 8px; overflow: auto">
-            <iframe id="memoFrame" title="معاينة المذكرة" src="about:blank" style="width: 100%; min-width: 880px; height: 940px; border: 0; border-radius: 10px; background: #fff"></iframe>
+          <div id="memoFrameWrap" style="background: #e9e5f7; border-radius: 14px; padding: 8px; overflow: hidden">
+            <iframe id="memoFrame" title="معاينة المذكرة" src="about:blank" style="width: 880px; height: 940px; border: 0; border-radius: 10px; background: #fff; transform-origin: top right; display: block"></iframe>
           </div>
         </div>
       </div>
@@ -2524,6 +2524,20 @@ button[type="submit"] {
           function setStatus(t) {
             if (statusEl) statusEl.textContent = t;
           }
+          /* المعاينة بتتصغّر لتناسب عرض الكونتينر بدل ما تتقص */
+          function fitPreview() {
+            var wrap = document.getElementById("memoFrameWrap");
+            if (!wrap) return;
+            var pad = 16;
+            var avail = Math.max(120, wrap.clientWidth - pad);
+            var base = 880, h = 940;
+            var s = Math.min(1, avail / base);
+            frame.style.transform = "scale(" + s + ")";
+            frame.style.transformOrigin = "top right";
+            wrap.style.height = Math.round(h * s + pad) + "px";
+          }
+          window.addEventListener("resize", fitPreview);
+          fitPreview();
           function meta() {
             return {
               "مادة": v("memoSubject"),
@@ -2544,6 +2558,7 @@ button[type="submit"] {
               var r = frame.contentWindow.dmSetContent(p.text, p.meta, p.style);
               var extra = r.warns && r.warns.length ? " · تنبيهات: " + r.warns.length : "";
               setStatus("المذكرة جاهزة: " + r.pages + " صفحة · نمط " + styleName(p.style) + extra);
+              fitPreview();
             } catch (e) {
               setStatus("تعذر عرض المذكرة: " + e.message);
             }
@@ -2563,6 +2578,7 @@ button[type="submit"] {
             var p = pending;
             pending = null;
             if (p && p.text) apply(p);
+            fitPreview();
           });
 
           document.getElementById("memoPreviewBtn").addEventListener("click", function () {
