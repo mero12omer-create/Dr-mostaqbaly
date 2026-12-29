@@ -479,12 +479,20 @@
       }
       /* شريط «كمّل بعدين» ثابت تحت — لازم يفضل فوق شريط التنقل السفلي (اللي اتضاف ٢٧ ديسمبر) */
       @media (max-width: 899px) {
+        /* شريط التنقل السفلي بيبقى ٨٢px على الموبايل — نضبط المتغيّر على الحقيقي */
+        :root, body.d3-page { --v2-nav-h: 82px; }
+        /* على الموبايل «كمّل بعدين» بيمشي في آخر المحتوى مش ثابت،
+           عشان مفيش حاجة تتغطى بالشريط السفلي ولا الأسئلة تتقطع. */
         .sci-pause {
-          bottom: calc(var(--v2-nav-h, 68px) + 28px + env(safe-area-inset-bottom));
-          z-index: 1300;
+          position: static;
+          bottom: auto;
+          inset-inline: auto;
+          padding: 14px 0 4px;
+          background: transparent;
+          z-index: auto;
         }
-        body.d3-science {
-          padding-bottom: calc(var(--v2-nav-h, 68px) + 96px);
+        body.d3-page.d3-science {
+          padding-bottom: calc(var(--v2-nav-h, 82px) + 28px + env(safe-area-inset-bottom)) !important;
         }
       }
       .sci-pause button {
