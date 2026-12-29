@@ -15,7 +15,7 @@ const bcrypt = require("bcrypt");
 const rateLimit = require("express-rate-limit");
 const helmet = require("helmet");
 const { applySecurity, inputGuard, safeEqual } = require("./security.js");
-const { uploadLocalFileToStorage, getSignedFileUrl } = require("./storage.js");
+const { uploadLocalFileToStorage, getSignedFileUrl, downloadStoredFile } = require("./storage.js");
 const {
   normalizeBranch,
   normalizeSubjectKey,
@@ -892,6 +892,20 @@ async function initializeDatabase() {
   // تحدي العلوم: الوحدة اللي التحدي بياخد منها أسئلته، والأسئلة نفسها محفوظة مع التحدي.
   await db.runAsync(`ALTER TABLE challenges ADD COLUMN IF NOT EXISTS science_unit INTEGER`, []);
   await db.runAsync(`ALTER TABLE challenges ADD COLUMN IF NOT EXISTS questions_json TEXT`, []);
+  // صورة البروفايل: مسار الصورة في التخزين + وقت آخر تغيير (للتحكم في كاش الصورة).
+  await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_path TEXT`, []);
+  await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_updated_at TIMESTAMP`, []);
+  // بروفايل الأدمن (صف واحد بس): الاسم والصورة اللي بيظهروا في لوحة الإدارة.
+  await db.runAsync(
+    `CREATE TABLE IF NOT EXISTS admin_profile (
+      id INTEGER PRIMARY KEY,
+      name TEXT,
+      avatar_path TEXT,
+      avatar_updated_at TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT NOW()
+    )`,
+    [],
+  );
 }
 
 const databaseReady = initializeDatabase().catch((err) => {
@@ -1840,6 +1854,8 @@ app.get("/api/profile", requireStudentAuth, async (req, res) => {
             points: user.points,
             branch: user.branch,
             publicId: user.public_id || "",
+            avatarUrl: avatarUrlFor("student", user.public_id, user.avatar_path, user.avatar_updated_at),
+            avatarVersion: avatarVersionOf(user.avatar_updated_at),
             rankTitle: rankTitle,
             certificatesCount: crow ? crow.cnt : 0,
             examsCompleted: crow ? (crow.examsCompleted ?? crow.examscompleted ?? 0) : 0,
@@ -1850,6 +1866,345 @@ app.get("/api/profile", requireStudentAuth, async (req, res) => {
       },
     );
   });
+});
+
+// ============================================================
+// البروفايل: اسم الطالب + صورته الشخصية (وكذلك بروفايل الأدمن)
+// الصورة بتتخزن في نفس تخزين المذكرات (Supabase Storage) تحت avatars/،
+// وبتتقدّم من السيرفر على /api/profile/avatar بدل رابط موقّت بيخلص.
+// ============================================================
+const PROFILE_NAME_MAX = 40;
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // ٢ ميجا
+
+// اسم العرض: من غير حروف تحكم، المسافات مضغوطة، ومفيش HTML.
+function normalizeProfileName(value) {
+  const raw = String(value ?? "")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!raw) return { error: "الاسم فاضي" };
+  if (/[<>{}]/.test(raw)) return { error: "الاسم فيه رموز غير مسموحة" };
+  if (raw.length < 2) return { error: "الاسم قصير — حرفين على الأقل" };
+  if (raw.length > PROFILE_NAME_MAX) return { error: `الاسم أطول من ${PROFILE_NAME_MAX} حرف` };
+  return { name: raw };
+}
+
+// رفع الصورة: ملف واحد، ٢ ميجا كحد أقصى، PNG أو JPG بس.
+const avatarUpload = multer({
+  dest: runtimeUploadDir,
+  limits: { fileSize: AVATAR_MAX_BYTES, files: 1 },
+  fileFilter: (req, file, callback) => {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    const mime = String(file.mimetype || "").toLowerCase();
+    const extOk = ext === ".png" || ext === ".jpg" || ext === ".jpeg";
+    const mimeOk = mime === "image/png" || mime === "image/jpeg" || mime === "image/jpg";
+    if (!extOk || !mimeOk) {
+      const error = new Error("الصورة لازم تكون PNG أو JPG");
+      error.code = "INVALID_AVATAR_TYPE";
+      return callback(error);
+    }
+    return callback(null, true);
+  },
+});
+
+// ملف امتداده صورة لكن محتواه مش صورة (بايتات البداية) = مرفوض.
+function isRealImageFile(localPath) {
+  try {
+    const fd = fs.openSync(localPath, "r");
+    const head = Buffer.alloc(8);
+    fs.readSync(fd, head, 0, 8, 0);
+    fs.closeSync(fd);
+    const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+    const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    return isPng || isJpeg;
+  } catch (error) {
+    return false;
+  }
+}
+
+function handleAvatarUpload(req, res, next) {
+  avatarUpload.single("avatar")(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json({ success: false, message: "حجم الصورة أكبر من 2 ميجا" });
+    }
+    if (err.code === "INVALID_AVATAR_TYPE") {
+      return res.status(415).json({ success: false, message: "الصورة لازم تكون PNG أو JPG" });
+    }
+    return res.status(400).json({ success: false, message: "تعذر رفع الصورة، حاول تاني" });
+  });
+}
+
+async function storeAvatarFile(file) {
+  if (!file) return "";
+  if (!isRealImageFile(file.path)) {
+    await fs.promises.unlink(file.path).catch(() => {});
+    const error = new Error("الملف مش صورة صالحة");
+    error.code = "INVALID_AVATAR_TYPE";
+    throw error;
+  }
+  const ext = /\.png$/i.test(file.originalname || "") ? ".png" : ".jpg";
+  try {
+    return await uploadLocalFileToStorage(file.path, `avatar${ext}`, {
+      folder: "avatars",
+      fallbackDir: runtimeUploadDir,
+    });
+  } finally {
+    await fs.promises.unlink(file.path).catch(() => {});
+  }
+}
+
+async function readStoredAvatar(storedPath) {
+  if (String(storedPath || "").startsWith("local:")) {
+    const name = path.basename(String(storedPath).slice("local:".length));
+    return fs.promises.readFile(path.join(runtimeUploadDir, name));
+  }
+  return downloadStoredFile(storedPath);
+}
+
+function avatarContentType(storedPath) {
+  return /\.png$/i.test(String(storedPath || "")) ? "image/png" : "image/jpeg";
+}
+
+function avatarVersionOf(updatedAt) {
+  const time = updatedAt ? new Date(updatedAt).getTime() : 0;
+  return Number.isFinite(time) && time > 0 ? String(time) : "";
+}
+
+// رابط الصورة لازم يشتغل من غير هيدرز (وسم <img> مابيبعتش توكن)،
+// فنوقّعه بـ HMAC زي صور إجابات الطلاب: رابط غير قابل للتخمين وثابت لنفس الصورة.
+function avatarUrlSecret() {
+  return (
+    normalizeText(process.env.AVATAR_URL_SECRET) ||
+    normalizeText(process.env.ANSWER_IMAGE_SECRET) ||
+    normalizeText(process.env.ADMIN_PASSWORD) ||
+    "mostaqbaly-avatars"
+  );
+}
+
+function avatarUrlToken(kind, ref, version) {
+  return crypto
+    .createHmac("sha256", avatarUrlSecret())
+    .update(`${kind}:${ref}:${version}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+function checkAvatarUrlToken(kind, ref, version, token) {
+  const given = String(token || "");
+  const expected = avatarUrlToken(kind, ref, version);
+  if (!given || given.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}
+
+// رابط الصورة على نفس الموقع (مش رابط Supabase موقّت) عشان يفضل شغال بعد ساعة.
+function avatarUrlFor(kind, ref, avatarPath, updatedAt) {
+  if (!avatarPath) return "";
+  const version = avatarVersionOf(updatedAt) || "0";
+  const token = avatarUrlToken(kind, ref, version);
+  if (kind === "admin") {
+    return `/api/admin/profile/avatar?v=${version}&t=${token}`;
+  }
+  if (!ref) return "";
+  return `/api/profile/avatar?u=${encodeURIComponent(ref)}&v=${version}&t=${token}`;
+}
+
+// صاحب الجلسة من الهيدر (للطلبات البرمجية اللي بتـبعت التوكن).
+async function studentPhoneFromRequest(req) {
+  const token = req.headers["x-student-token"] || String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!token) return "";
+  const session = await pgGet(`SELECT phone, expires_at FROM sessions WHERE token = ? AND kind = 'student'`, [token]).catch(() => null);
+  if (!session || new Date(session.expires_at).getTime() < Date.now()) return "";
+  return session.phone || "";
+}
+
+async function adminSessionValid(req) {
+  const token = req.headers["x-admin-token"];
+  if (!token) return false;
+  const session = await pgGet(`SELECT expires_at FROM sessions WHERE token = ? AND kind = 'admin'`, [token]).catch(() => null);
+  return Boolean(session && new Date(session.expires_at).getTime() >= Date.now());
+}
+
+function wantsAvatarRemoval(body) {
+  const value = String((body && body.removeAvatar) || "").toLowerCase();
+  return value === "1" || value === "true" || value === "yes";
+}
+
+// تعديل اسم/صورة الطالب الحالي
+app.post("/api/profile", requireStudentAuth, handleAvatarUpload, async (req, res) => {
+  const phone = req.studentPhone;
+  const removeAvatar = wantsAvatarRemoval(req.body);
+  const rawName = req.body && typeof req.body.name === "string" ? req.body.name : "";
+  const hasName = rawName.trim() !== "";
+  let newName = "";
+  if (hasName) {
+    const parsed = normalizeProfileName(rawName);
+    if (parsed.error) return res.status(400).json({ success: false, message: parsed.error });
+    newName = parsed.name;
+  }
+  if (!newName && !req.file && !removeAvatar) {
+    return res.status(400).json({ success: false, message: "مفيش حاجة تتغير" });
+  }
+  try {
+    const user = await pgGet(`SELECT phone, name, public_id, avatar_path, avatar_updated_at FROM users WHERE phone = ?`, [phone]);
+    if (!user) return res.status(404).json({ success: false, message: "الطالب غير موجود" });
+    let publicId = user.public_id || "";
+    if (!publicId) {
+      publicId = await ensurePublicId(phone, user.name).catch(() => "");
+    }
+    let avatarPath = user.avatar_path || "";
+    let avatarUpdated = user.avatar_updated_at || null;
+    if (req.file) {
+      avatarPath = await storeAvatarFile(req.file);
+      avatarUpdated = new Date();
+    } else if (removeAvatar) {
+      avatarPath = "";
+      avatarUpdated = new Date();
+    }
+    const finalName = newName || user.name;
+    await pgRun(`UPDATE users SET name = ?, avatar_path = ?, avatar_updated_at = ? WHERE phone = ?`, [
+      finalName,
+      avatarPath,
+      avatarUpdated,
+      phone,
+    ]);
+    return res.status(200).json({
+      success: true,
+      user: {
+        name: finalName,
+        avatarUrl: avatarUrlFor("student", publicId, avatarPath, avatarUpdated),
+        avatarVersion: avatarVersionOf(avatarUpdated),
+      },
+    });
+  } catch (error) {
+    if (error && error.code === "INVALID_AVATAR_TYPE") {
+      return res.status(415).json({ success: false, message: "الملف مش صورة صالحة (PNG أو JPG)" });
+    }
+    console.log("تعذر تحديث البروفايل:", error && error.message);
+    return res.status(500).json({ success: false, message: "تعذر حفظ التعديلات، حاول تاني" });
+  }
+});
+
+// صورة الطالب: رابط موقّع (يشتغل من <img> من غير هيدرز) أو جلسة الطالب نفسها.
+app.get("/api/profile/avatar", async (req, res) => {
+  try {
+    const version = String(req.query.v || "0");
+    const ref = String(req.query.u || "");
+    const signed = Boolean(ref) && checkAvatarUrlToken("student", ref, version, req.query.t);
+    let user = null;
+    if (signed) {
+      user = await pgGet(`SELECT avatar_path FROM users WHERE public_id = ? LIMIT 1`, [ref]);
+    } else {
+      const phone = await studentPhoneFromRequest(req);
+      if (!phone) return res.status(401).end();
+      user = await pgGet(`SELECT avatar_path FROM users WHERE phone = ?`, [phone]);
+    }
+    if (!user || !user.avatar_path) return res.status(404).end();
+    const buffer = await readStoredAvatar(user.avatar_path);
+    res.set("Content-Type", avatarContentType(user.avatar_path));
+    res.set("Cache-Control", "private, max-age=300");
+    return res.send(buffer);
+  } catch (error) {
+    return res.status(404).end();
+  }
+});
+
+// ---------- بروفايل الأدمن: نفس الحاجة من لوحة الإدارة ----------
+const ADMIN_DEFAULT_NAME = "دكتور مستقبلي";
+
+async function getAdminProfileRow() {
+  const row = await pgGet(`SELECT name, avatar_path, avatar_updated_at FROM admin_profile WHERE id = 1`);
+  return {
+    name: (row && row.name) || "",
+    avatarPath: (row && row.avatar_path) || "",
+    avatarUpdatedAt: (row && row.avatar_updated_at) || null,
+  };
+}
+
+app.get("/api/admin/profile", requireAdmin, async (req, res) => {
+  try {
+    const profile = await getAdminProfileRow();
+    return res.status(200).json({
+      success: true,
+      profile: {
+        name: profile.name || ADMIN_DEFAULT_NAME,
+        avatarUrl: avatarUrlFor("admin", "admin", profile.avatarPath, profile.avatarUpdatedAt),
+        avatarVersion: avatarVersionOf(profile.avatarUpdatedAt),
+      },
+    });
+  } catch (error) {
+    console.log("تعذر تحميل بروفايل الأدمن:", error && error.message);
+    return res.status(500).json({ success: false, message: "تعذر تحميل بروفايل الأدمن" });
+  }
+});
+
+app.post("/api/admin/profile", requireAdmin, handleAvatarUpload, async (req, res) => {
+  const removeAvatar = wantsAvatarRemoval(req.body);
+  const rawName = req.body && typeof req.body.name === "string" ? req.body.name : "";
+  const hasName = rawName.trim() !== "";
+  let newName = "";
+  if (hasName) {
+    const parsed = normalizeProfileName(rawName);
+    if (parsed.error) return res.status(400).json({ success: false, message: parsed.error });
+    newName = parsed.name;
+  }
+  if (!newName && !req.file && !removeAvatar) {
+    return res.status(400).json({ success: false, message: "مفيش حاجة تتغير" });
+  }
+  try {
+    const current = await getAdminProfileRow();
+    let avatarPath = current.avatarPath;
+    let avatarUpdated = current.avatarUpdatedAt;
+    if (req.file) {
+      avatarPath = await storeAvatarFile(req.file);
+      avatarUpdated = new Date();
+    } else if (removeAvatar) {
+      avatarPath = "";
+      avatarUpdated = new Date();
+    }
+    const finalName = newName || current.name || ADMIN_DEFAULT_NAME;
+    await pgRun(
+      `INSERT INTO admin_profile (id, name, avatar_path, avatar_updated_at, updated_at)
+       VALUES (1, ?, ?, ?, NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name,
+         avatar_path = EXCLUDED.avatar_path,
+         avatar_updated_at = EXCLUDED.avatar_updated_at,
+         updated_at = NOW()`,
+      [finalName, avatarPath, avatarUpdated],
+    );
+    return res.status(200).json({
+      success: true,
+      profile: {
+        name: finalName,
+        avatarUrl: avatarUrlFor("admin", "admin", avatarPath, avatarUpdated),
+        avatarVersion: avatarVersionOf(avatarUpdated),
+      },
+    });
+  } catch (error) {
+    if (error && error.code === "INVALID_AVATAR_TYPE") {
+      return res.status(415).json({ success: false, message: "الملف مش صورة صالحة (PNG أو JPG)" });
+    }
+    console.log("تعذر تحديث بروفايل الأدمن:", error && error.message);
+    return res.status(500).json({ success: false, message: "تعذر حفظ التعديلات، حاول تاني" });
+  }
+});
+
+// صورة الأدمن: رابط موقّع أو جلسة أدمن.
+app.get("/api/admin/profile/avatar", async (req, res) => {
+  try {
+    const version = String(req.query.v || "0");
+    const signed = checkAvatarUrlToken("admin", "admin", version, req.query.t);
+    if (!signed && !(await adminSessionValid(req))) return res.status(401).end();
+    const profile = await getAdminProfileRow();
+    if (!profile.avatarPath) return res.status(404).end();
+    const buffer = await readStoredAvatar(profile.avatarPath);
+    res.set("Content-Type", avatarContentType(profile.avatarPath));
+    res.set("Cache-Control", "private, max-age=300");
+    return res.send(buffer);
+  } catch (error) {
+    return res.status(404).end();
+  }
 });
 
 function getUserBranchFromRequest(req) {

@@ -699,9 +699,21 @@ button[type="submit"] {
               handleEl.hidden = false;
             }
             var avatar = document.querySelector(".d3-avatar");
-            if (avatar && data.user.name) {
-              var first = String(data.user.name).trim().charAt(0);
-              if (first) avatar.textContent = first;
+            if (avatar) {
+              if (data.user.avatarUrl) {
+                avatar.textContent = "";
+                var img = document.createElement("img");
+                img.alt = "";
+                img.src = data.user.avatarUrl;
+                img.addEventListener("error", function () {
+                  var first = String(data.user.name || "").trim().charAt(0) || "د";
+                  avatar.textContent = first;
+                });
+                avatar.appendChild(img);
+              } else if (data.user.name) {
+                var first = String(data.user.name).trim().charAt(0);
+                if (first) avatar.textContent = first;
+              }
             }
           })
           .catch(function () {});

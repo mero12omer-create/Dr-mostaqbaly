@@ -865,7 +865,7 @@ async function initProfilePage() {
 
   if (elName) elName.innerText = savedName;
   if (elPhone) elPhone.innerText = savedPhone;
-  if (elAvatar) elAvatar.innerText = savedName.charAt(0).toUpperCase();
+  if (elAvatar) paintProfileAvatar("", savedName);
   if (elWelcome) {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "صباح الخير" : "مساء الخير";
@@ -930,6 +930,11 @@ async function initProfilePage() {
       }
       if (elBadgeExam && Number(u.examsCompleted) > 0) elBadgeExam.classList.remove("locked");
       if (elBadgePoints && Number(u.points) >= 100) elBadgePoints.classList.remove("locked");
+
+      // الاسم والصورة من السيرفر (مصدر الحقيقة)، وبعدها محرّر البروفايل.
+      if (elName && u.name) elName.innerText = u.name;
+      paintProfileAvatar(u.avatarUrl || "", u.name || savedName);
+      initProfileEditor(u, token);
     }
   } catch (e) {
     console.log("تعذر جلب بيانات البروفايل من السيرفر:", e);
@@ -955,6 +960,179 @@ async function initProfilePage() {
       }
     };
   }
+}
+
+// ---------- البروفايل: صورة الطالب + تعديل الاسم والصورة ----------
+function profileInitial(name) {
+  const clean = String(name || "").trim();
+  return clean ? clean.charAt(0).toUpperCase() : "د";
+}
+
+// بيرسم صورة البروفايل الكبيرة، ولو مفيش صورة بيرجع للحرف.
+function paintProfileAvatar(avatarUrl, name) {
+  const letterEl = document.getElementById("avatarLetterText");
+  const imgEl = document.getElementById("profileAvatarImg");
+  if (letterEl) letterEl.textContent = profileInitial(name);
+  if (!imgEl) return;
+  if (avatarUrl) {
+    imgEl.onerror = function () {
+      imgEl.hidden = true;
+      imgEl.removeAttribute("src");
+      if (letterEl) letterEl.hidden = false;
+    };
+    imgEl.onload = function () {
+      imgEl.hidden = false;
+      if (letterEl) letterEl.hidden = true;
+    };
+    imgEl.src = avatarUrl;
+  } else {
+    imgEl.hidden = true;
+    imgEl.removeAttribute("src");
+    if (letterEl) letterEl.hidden = false;
+  }
+}
+
+function initProfileEditor(user, token) {
+  const section = document.getElementById("profileEditSection");
+  if (!section || !token) return;
+  const nameInput = document.getElementById("profileNameInput");
+  const fileInput = document.getElementById("avatarFileInput");
+  const pickBtn = document.getElementById("avatarPickBtn");
+  const removeBtn = document.getElementById("avatarRemoveBtn");
+  const saveBtn = document.getElementById("profileSaveBtn");
+  const cancelBtn = document.getElementById("profileCancelBtn");
+  const msg = document.getElementById("profileEditMsg");
+  const previewImg = document.getElementById("avatarPreviewImg");
+  const previewLetter = document.getElementById("avatarPreviewLetter");
+  if (!nameInput || !saveBtn) return;
+
+  const state = {
+    file: null,
+    remove: false,
+    previewUrl: "",
+    currentName: String((user && user.name) || "").trim(),
+    currentAvatar: (user && user.avatarUrl) || "",
+  };
+
+  function setMsg(text, kind) {
+    if (!msg) return;
+    msg.textContent = text || "";
+    msg.className = "pf-msg" + (kind ? " " + kind : "");
+  }
+
+  function paintPreview(url, name) {
+    if (previewLetter) previewLetter.textContent = profileInitial(name);
+    if (!previewImg) return;
+    if (url) {
+      previewImg.onerror = function () {
+        previewImg.hidden = true;
+        if (previewLetter) previewLetter.hidden = false;
+      };
+      previewImg.onload = function () {
+        previewImg.hidden = false;
+        if (previewLetter) previewLetter.hidden = true;
+      };
+      previewImg.src = url;
+    } else {
+      previewImg.hidden = true;
+      previewImg.removeAttribute("src");
+      if (previewLetter) previewLetter.hidden = false;
+    }
+  }
+
+  function clearPendingFile() {
+    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+    state.previewUrl = "";
+    state.file = null;
+    if (fileInput) fileInput.value = "";
+  }
+
+  function resetForm() {
+    clearPendingFile();
+    state.remove = false;
+    nameInput.value = state.currentName;
+    paintPreview(state.currentAvatar, state.currentName);
+    if (removeBtn) removeBtn.hidden = !state.currentAvatar;
+    setMsg("");
+  }
+
+  resetForm();
+
+  if (pickBtn && fileInput) {
+    pickBtn.addEventListener("click", function () { fileInput.click(); });
+    fileInput.addEventListener("change", function () {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const typeOk = /^image\/(png|jpe?g)$/i.test(file.type || "") || /\.(png|jpe?g)$/i.test(file.name || "");
+      if (!typeOk) { clearPendingFile(); setMsg("الصورة لازم تكون PNG أو JPG", "err"); return; }
+      if (file.size > 2 * 1024 * 1024) { clearPendingFile(); setMsg("حجم الصورة أكبر من 2 ميجا", "err"); return; }
+      clearPendingFile();
+      state.file = file;
+      state.remove = false;
+      state.previewUrl = URL.createObjectURL(file);
+      paintPreview(state.previewUrl, nameInput.value);
+      setMsg("معاينة الصورة — اضغط حفظ عشان تتسجل", "ok");
+    });
+  }
+
+  if (removeBtn) {
+    removeBtn.addEventListener("click", function () {
+      clearPendingFile();
+      state.remove = true;
+      paintPreview("", nameInput.value);
+      setMsg("الصورة هتتشال لما تحفظ", "ok");
+    });
+  }
+
+  if (cancelBtn) cancelBtn.addEventListener("click", resetForm);
+
+  saveBtn.addEventListener("click", async function () {
+    const nameValue = String(nameInput.value || "").trim();
+    if (nameValue && nameValue.length < 2) { setMsg("الاسم قصير — حرفين على الأقل", "err"); return; }
+    if (/[<>{}]/.test(nameValue)) { setMsg("الاسم فيه رموز غير مسموحة", "err"); return; }
+    const nameChanged = Boolean(nameValue) && nameValue !== state.currentName;
+    if (!nameChanged && !state.file && !state.remove) { setMsg("مفيش حاجة تتغير", "err"); return; }
+
+    const form = new FormData();
+    if (nameChanged) form.append("name", nameValue);
+    if (state.file) form.append("avatar", state.file);
+    if (state.remove) form.append("removeAvatar", "1");
+
+    const originalText = saveBtn.textContent;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "جاري الحفظ...";
+    setMsg("");
+    try {
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "x-student-token": token },
+        body: form,
+      });
+      const data = await res.json().catch(function () { return null; });
+      if (!res.ok || !data || !data.success) {
+        setMsg((data && data.message) || "تعذر حفظ التعديلات، حاول تاني", "err");
+        return;
+      }
+      const updated = data.user || {};
+      state.currentName = updated.name || state.currentName;
+      state.currentAvatar = updated.avatarUrl || "";
+      state.remove = false;
+      clearPendingFile();
+      localStorage.setItem("userName", state.currentName);
+      nameInput.value = state.currentName;
+      paintProfileAvatar(state.currentAvatar, state.currentName);
+      paintPreview(state.currentAvatar, state.currentName);
+      if (removeBtn) removeBtn.hidden = !state.currentAvatar;
+      const nameEl = document.getElementById("userName");
+      if (nameEl) nameEl.textContent = state.currentName;
+      setMsg("اتحفظ ✓", "ok");
+    } catch (error) {
+      setMsg("تعذر الاتصال بالسيرفر، حاول تاني", "err");
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = originalText;
+    }
+  });
 }
 
 function getClientRankTitle(points) {
