@@ -6,6 +6,9 @@
     <title>تحدي أصحابك - دكتور مستقبلي</title>
     <meta name="description" content="اتحدى صاحبك في نفس الامتحان: نفس الأسئلة، مؤقت، والفايز بياخد نقاط." />
     <meta name="theme-color" content="#F6F3FE" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="style.css" />
@@ -13,237 +16,328 @@
     <link rel="stylesheet" href="app-nav.css" />
     <link rel="stylesheet" href="theme-3d.css" />
     <style>
-      .ch-wrap { max-width: 760px; margin: 0 auto; padding: 10px 14px 40px; }
-      .ch-head { margin: 6px 2px 16px; }
-      .ch-head h1 { margin: 0 0 4px; font-size: 24px; font-weight: 900; color: var(--ink); }
-      .ch-head p { margin: 0; font-size: 14px; color: var(--mut); }
+/* ==========================================================
+   تحدي أصحابك — الشكل (نفس المنطق والـ DOM، تصميم بس)
+   هوية 3D نيو-بروتاليزم + إحساس لعبة (أرينا)
+   ========================================================== */
+body.d3-challenge{
+  background:
+    radial-gradient(720px 420px at 108% -6%, #DCCFFF 0%, rgba(220,207,255,0) 62%),
+    radial-gradient(620px 380px at -12% 10%, #D8F2FF 0%, rgba(216,242,255,0) 58%),
+    #F1ECFF !important;
+}
+.ch-wrap{ max-width:880px; margin:0 auto; padding:12px 14px calc(var(--v2-nav-h, 80px) + 46px); }
 
-      .ch-card {
-        background: var(--card);
-        border: 1px solid var(--line-2);
-        border-radius: 22px;
-        padding: 18px 16px;
-        margin-bottom: 14px;
-        box-shadow: 0 10px 24px -20px rgba(35, 25, 90, .55);
-      }
-      .ch-card h2 { margin: 0 0 12px; font-size: 17px; font-weight: 900; color: var(--ink); }
-      .ch-kicker {
-        display: inline-block; font-size: 13px; font-weight: 800;
-        color: var(--primary); background: var(--pur-soft);
-        border-radius: 999px; padding: 4px 12px; margin-bottom: 10px;
-      }
-      .ch-note { margin: 10px 0 0; font-size: 13px; color: var(--mut); font-weight: 600; }
-      .ch-msg { margin: 10px 0 0; font-size: 13.5px; font-weight: 800; min-height: 18px; }
-      .ch-msg.ok { color: var(--green); }
-      .ch-msg.bad { color: var(--red); }
+/* ---------- الهيدر ---------- */
+.ch-head{
+  position:relative; overflow:hidden;
+  margin:8px 0 18px; padding:22px 20px 20px;
+  border:2.5px solid var(--d-ink); border-radius:24px;
+  background:
+    radial-gradient(140px 140px at 88% 10%, rgba(201,247,63,.50), transparent 70%),
+    radial-gradient(220px 220px at 4% 118%, rgba(39,196,255,.42), transparent 72%),
+    linear-gradient(140deg,#2A1560 0%,#4B1FD6 58%,#6A3CFF 100%);
+  box-shadow:-4px 5px 0 var(--d-ink), 0 22px 40px -26px rgba(75,31,214,.95);
+}
+.ch-head::after{
+  content:"١ ضد ١";
+  position:absolute; inset-inline-start:16px; top:16px;
+  font-size:11.5px; font-weight:900; letter-spacing:.3px;
+  color:#243000; background:var(--d-lime);
+  border:1.5px solid var(--d-ink); border-radius:999px; padding:3px 10px;
+}
+.ch-head h1{
+  margin:28px 0 6px; font-size:30px; font-weight:900; line-height:1.15;
+  color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.28);
+}
+.ch-head p{ margin:0; font-size:13.5px; font-weight:600; line-height:1.75; color:#E7E0FF; max-width:36ch; }
 
-      .ch-idrow { display: flex; gap: 8px; align-items: center; }
-      .ch-idrow input {
-        flex: 1 1 auto; min-width: 0; height: 50px;
-        border: 1.5px dashed var(--pur-line); border-radius: 14px;
-        background: var(--pur-soft); color: var(--ink);
-        font-family: inherit; font-size: 19px; font-weight: 900;
-        letter-spacing: .5px; text-align: center; direction: ltr;
-      }
-      .ch-row { display: flex; gap: 8px; align-items: center; }
-      .ch-row input {
-        flex: 1 1 auto; min-width: 0; height: 48px;
-        border: 1.5px solid var(--line-2); border-radius: 14px;
-        background: var(--field); color: var(--ink);
-        font-family: inherit; font-size: 15px; font-weight: 700; padding: 0 12px;
-      }
-      .ch-row input:focus { outline: 2px solid var(--pur-line); outline-offset: 1px; }
+/* ---------- الكروت ---------- */
+.ch-card{
+  position:relative; background:#fff;
+  border:2.5px solid var(--d-ink); border-radius:20px;
+  padding:16px 15px; margin-bottom:14px;
+  box-shadow:-3px 4px 0 var(--d-ink);
+}
+.ch-card h2{ display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:17.5px; font-weight:900; color:var(--d-ink); }
+.ch-card h2::before{
+  content:""; flex:none; width:9px; height:20px; border-radius:5px;
+  background:linear-gradient(180deg,#6A3CFF,#27C4FF); border:1.5px solid var(--d-ink);
+}
+.ch-count{
+  font-size:12px; font-weight:900; color:var(--d-pur-d);
+  background:var(--d-pur-l); border:1.5px solid var(--d-ink);
+  border-radius:999px; padding:1px 9px;
+}
+.ch-kicker{
+  display:inline-block; font-size:12px; font-weight:900; color:#fff;
+  background:var(--d-ink); border-radius:8px; padding:4px 11px; margin-bottom:10px;
+}
+.ch-note{ margin:10px 0 0; font-size:12.5px; color:var(--d-muted); font-weight:600; line-height:1.75; }
+.ch-msg{ margin:10px 0 0; font-size:13px; font-weight:900; min-height:16px; }
+.ch-msg.ok{ color:var(--d-ok); }
+.ch-msg.bad{ color:var(--d-bad); }
 
-      .ch-btn {
-        min-height: 48px; padding: 0 18px; border-radius: 14px;
-        border: 1.5px solid var(--line-2); background: #fff; color: var(--ink);
-        font-family: inherit; font-size: 15px; font-weight: 900;
-        display: inline-flex; align-items: center; justify-content: center;
-        cursor: pointer; text-decoration: none; white-space: nowrap;
-      }
-      .ch-btn:active { transform: translateY(1px); }
-      .ch-btn.primary {
-        background: var(--grad); border-color: transparent; color: var(--on-primary);
-        box-shadow: 0 12px 22px -14px rgba(91, 61, 245, .9);
-      }
-      .ch-btn.ghost { background: var(--pur-soft); border-color: var(--pur-line); color: var(--primary); }
-      .ch-btn.wa { background: #E7F8EF; border-color: #B7E7CD; color: #137A46; }
-      .ch-btn.block { width: 100%; }
-      .ch-btn[disabled] { opacity: .55; cursor: default; }
+/* ---------- الحقول ---------- */
+.ch-idrow{ display:flex; gap:8px; align-items:stretch; }
+.ch-idrow input{
+  flex:1 1 auto; min-width:0; height:52px;
+  border:2px dashed var(--d-ink); border-radius:14px; background:var(--d-pur-l);
+  color:var(--d-ink); font-family:inherit; font-size:20px; font-weight:900;
+  letter-spacing:.6px; text-align:center; direction:ltr;
+}
+.ch-row{ display:flex; gap:8px; align-items:stretch; flex-wrap:wrap; }
+.ch-row input{
+  flex:1 1 160px; min-width:0; height:48px;
+  border:2px solid var(--d-ink); border-radius:14px; background:#fff;
+  color:var(--d-ink); font-family:inherit; font-size:15px; font-weight:700; padding:0 12px;
+}
+.ch-row input::placeholder{ color:#9A93BC; font-weight:600; }
+.ch-row input:focus{ outline:none; border-color:var(--d-pur); box-shadow:0 0 0 3px rgba(106,60,255,.24); }
+.ch-card label{ display:block; font-size:12.5px; font-weight:900; color:var(--d-muted); margin:12px 0 6px; letter-spacing:.2px; }
+.ch-card select{
+  width:100%; height:50px; border-radius:14px; border:2px solid var(--d-ink);
+  background:#fff; color:var(--d-ink); font-family:inherit; font-size:15px; font-weight:800; padding:0 12px;
+}
+.ch-card select:disabled{ opacity:.55; }
 
-      .ch-list { display: flex; flex-direction: column; gap: 10px; }
-      .ch-friend {
-        display: flex; align-items: center; gap: 10px;
-        border: 1px solid var(--line); border-radius: 16px; padding: 12px;
-        background: var(--card);
-      }
-      .ch-avatar {
-        width: 42px; height: 42px; flex: none; border-radius: 14px;
-        display: grid; place-items: center; font-size: 16px; font-weight: 900;
-        background: var(--pur-soft); color: var(--primary);
-      }
-      .ch-friend-info { flex: 1 1 auto; min-width: 0; }
-      .ch-friend-info b { display: block; font-size: 15px; font-weight: 900; color: var(--ink); }
-      .ch-friend-info span { display: block; font-size: 12.5px; color: var(--mut); font-weight: 700; }
-      .ch-friend-stats { text-align: left; font-size: 12.5px; color: var(--mut); font-weight: 800; }
-      .ch-friend-stats b { color: var(--primary); }
-      .ch-empty { font-size: 13.5px; color: var(--mut); font-weight: 700; text-align: center; padding: 14px 6px; }
-      .ch-del {
-        border: 1px solid var(--line-2); background: #fff; color: var(--red);
-        border-radius: 12px; min-height: 36px; padding: 0 10px;
-        font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
-      }
+/* ---------- الأزرار ---------- */
+.ch-btn{
+  min-height:48px; padding:0 16px; border-radius:14px; border:2px solid var(--d-ink);
+  background:#fff; color:var(--d-ink); font-family:inherit; font-size:14.5px; font-weight:900;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  cursor:pointer; text-decoration:none; white-space:nowrap;
+  box-shadow:-2px 3px 0 var(--d-ink);
+  transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+.ch-btn:active{ transform:translateY(2px); box-shadow:0 0 0 var(--d-ink); }
+.ch-btn.primary{ background:linear-gradient(135deg,#6A3CFF,#4B1FD6); color:#fff; }
+.ch-btn.ghost{ background:var(--d-pur-l); color:var(--d-pur-d); }
+.ch-btn.wa{ background:var(--d-lime); color:var(--d-lime-ink); }
+.ch-btn.block{ width:100%; }
+.ch-btn[disabled]{ opacity:.5; box-shadow:none; cursor:default; }
+.ch-btn[disabled]:active{ transform:none; }
 
-      .ch-card label { display: block; font-size: 13px; font-weight: 800; color: var(--mut); margin: 12px 0 6px; }
-      .ch-card select {
-        width: 100%; height: 48px; border-radius: 14px;
-        border: 1.5px solid var(--line-2); background: var(--field);
-        color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 700; padding: 0 10px;
-      }
-      .ch-card select:disabled { opacity: .6; }
-      .ch-card .ch-btn.primary { margin-top: 14px; }
+/* ---------- الأصحاب ---------- */
+.ch-list{ display:flex; flex-direction:column; gap:10px; }
+.ch-friend{
+  display:grid; grid-template-columns:auto 1fr auto;
+  grid-template-areas:"av info del" "stats stats stats";
+  gap:6px 10px; align-items:center;
+  border:2px solid var(--d-ink); border-radius:16px; padding:11px; background:#fff;
+}
+.ch-avatar{
+  grid-area:av; width:44px; height:44px; border-radius:13px;
+  display:grid; place-items:center; font-size:17px; font-weight:900; color:#fff;
+  background:linear-gradient(140deg,#6A3CFF,#9B7BFF); border:2px solid var(--d-ink);
+  box-shadow:-2px 2px 0 var(--d-ink);
+}
+.ch-friend-info{ grid-area:info; min-width:0; }
+.ch-friend-info b{ display:block; font-size:15px; font-weight:900; color:var(--d-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ch-friend-info span{ display:block; font-size:11.5px; font-weight:700; color:var(--d-muted); letter-spacing:.3px; }
+.ch-friend-stats{
+  grid-area:stats; font-size:11.5px; font-weight:800; color:var(--d-muted);
+  line-height:1.65; background:#F6F2FF; border-radius:10px; padding:6px 10px;
+}
+.ch-friend-stats b{ color:var(--d-pur-d); }
+.ch-del{
+  grid-area:del; align-self:start;
+  border:2px solid var(--d-ink); background:#fff; color:var(--d-bad);
+  border-radius:11px; min-height:34px; padding:0 9px;
+  font-family:inherit; font-size:12px; font-weight:900; cursor:pointer;
+  box-shadow:-1px 2px 0 var(--d-ink);
+}
+.ch-del:active{ transform:translateY(1px); box-shadow:none; }
+.ch-empty{
+  font-size:13px; font-weight:700; color:var(--d-muted); text-align:center;
+  padding:16px 10px; border:2px dashed var(--d-line); border-radius:14px; background:#FAF7FF;
+}
 
-      .ch-code {
-        font-size: 34px; font-weight: 900; letter-spacing: 6px;
-        text-align: center; direction: ltr; color: var(--primary);
-        background: var(--pur-soft); border-radius: 18px;
-        padding: 14px 10px; margin: 6px 0 12px;
-      }
-      .ch-vs {
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        margin: 16px 0; padding: 14px 12px;
-        border: 1px solid var(--line); border-radius: 18px; background: var(--card-2);
-      }
-      .ch-vs .side { flex: 1 1 0; min-width: 0; text-align: center; }
-      .ch-vs .side b { display: block; font-size: 15px; font-weight: 900; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .ch-vs .side span { display: block; font-size: 12.5px; color: var(--mut); font-weight: 700; direction: ltr; }
-      .ch-vs .mid { font-size: 13px; font-weight: 900; color: var(--primary); flex: none; }
-      .ch-ready-ok { color: var(--green); font-size: 12.5px; font-weight: 800; }
+/* ---------- كارت «اعمل تحدي» (الأكشن الأساسي) ---------- */
+.ch-card:has(#createBtn){
+  background:linear-gradient(150deg,#221046 0%,#3A1AA6 62%,#4B1FD6 100%);
+  color:#fff;
+}
+.ch-card:has(#createBtn) h2{ color:#fff; }
+.ch-card:has(#createBtn) h2::before{ background:var(--d-lime); border-color:#0B0722; }
+.ch-card:has(#createBtn) label{ color:#CFC4F7; }
+.ch-card:has(#createBtn) .ch-note{ color:#CFC4F7; }
+.ch-card:has(#createBtn) #createBtn{
+  margin-top:14px; min-height:54px; font-size:16px;
+  background:var(--d-lime); color:var(--d-lime-ink); border-color:#0B0722;
+  box-shadow:-2px 4px 0 #0B0722;
+}
 
-      .ch-playtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-      .ch-playtop span { font-size: 13px; font-weight: 800; color: var(--mut); }
-      .ch-timer {
-        font-size: 16px; font-weight: 900; color: var(--ink);
-        background: var(--card-2); border-radius: 999px; padding: 4px 12px; direction: ltr;
-      }
-      .ch-bar { height: 8px; border-radius: 999px; background: var(--track); margin: 12px 0 16px; overflow: hidden; }
-      .ch-bar > div { height: 100%; border-radius: 999px; background: var(--grad); width: 0; transition: width .25s ease; }
-      #playQuestion { margin: 0 0 14px; font-size: 18px; font-weight: 900; line-height: 1.6; color: var(--ink); }
-      .ch-options { display: flex; flex-direction: column; gap: 10px; }
-      .ch-opt {
-        text-align: right; min-height: 54px; padding: 12px 14px;
-        border: 1.5px solid var(--line-2); border-radius: 16px;
-        background: #fff; color: var(--ink);
-        font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-      }
-      .ch-opt:active { background: var(--pur-soft); }
+/* ---------- إحصائيات المباريات ---------- */
+.ch-totals{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px; }
+.ch-total{
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  font-size:12px; font-weight:900; border-radius:12px; padding:9px 8px;
+  border:2px solid var(--d-ink); background:#fff; color:var(--d-ink);
+  box-shadow:-2px 2px 0 var(--d-ink);
+}
+.ch-total:nth-child(1){ background:var(--d-pur-l); color:var(--d-pur-d); }
+.ch-total:nth-child(2){ background:var(--d-ok-bg); color:var(--d-ok); }
+.ch-total:nth-child(3){ background:var(--d-bad-bg); color:var(--d-bad); }
+.ch-total:nth-child(4){ background:#E2F6FF; color:#0B6E8F; }
+.ch-total:nth-child(5){ background:#FFF6D6; color:#7A5A00; grid-column:1/-1; }
 
-      .ch-result-title { font-size: 22px; font-weight: 900; text-align: center; margin: 4px 0 14px; }
-      .ch-result-title.win { color: var(--green); }
-      .ch-result-title.lose { color: var(--red); }
-      .ch-result-title.draw { color: var(--primary); }
-      .ch-scoreboard { display: flex; gap: 10px; margin-bottom: 14px; }
-      .ch-score {
-        flex: 1 1 0; text-align: center; border: 1px solid var(--line);
-        border-radius: 18px; padding: 14px 8px; background: var(--card-2);
-      }
-      .ch-score b { display: block; font-size: 26px; font-weight: 900; color: var(--ink); }
-      .ch-score span { display: block; font-size: 12.5px; color: var(--mut); font-weight: 800; }
-      .ch-score.me { border-color: var(--pur-line); background: var(--pur-soft); }
-      .ch-totals { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-      .ch-total { font-size: 12.5px; font-weight: 800; color: var(--ink); background: var(--card-2); border-radius: 999px; padding: 6px 12px; }
-      .ch-history-row {
-        display: flex; align-items: center; gap: 10px;
-        border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13.5px;
-      }
-      .ch-history-row .res { font-weight: 900; }
-      .ch-history-row .res.win { color: var(--green); }
-      .ch-history-row .res.lose { color: var(--red); }
-      .ch-history-row .res.draw { color: var(--primary); }
-      .ch-history-row .who { flex: 1 1 auto; min-width: 0; color: var(--ink); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .ch-history-row .sc { color: var(--mut); font-weight: 800; direction: ltr; }
+.ch-history-row{
+  display:flex; align-items:center; gap:8px;
+  border:2px solid var(--d-ink); border-radius:13px; padding:9px 11px;
+  font-size:13px; background:#fff;
+}
+.ch-history-row .res{ flex:none; font-weight:900; font-size:11.5px; border-radius:999px; padding:3px 9px; border:1.5px solid currentColor; }
+.ch-history-row .res.win{ color:var(--d-ok); background:var(--d-ok-bg); }
+.ch-history-row .res.lose{ color:var(--d-bad); background:var(--d-bad-bg); }
+.ch-history-row .res.draw{ color:var(--d-pur-d); background:var(--d-pur-l); }
+.ch-history-row .who{ flex:1 1 auto; min-width:0; color:var(--d-ink); font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ch-history-row .sc{
+  flex:none; color:var(--d-ink); font-weight:900; direction:ltr;
+  font-variant-numeric:tabular-nums; background:#F6F2FF; border-radius:8px; padding:3px 8px;
+}
 
-      @media (prefers-reduced-motion: reduce) {
-        .ch-bar > div, .ch-btn, .ch-opt { transition: none !important; }
-        .ch-btn:active { transform: none; }
-      }
+/* ---------- شاشة كود التحدي ---------- */
+.ch-code{
+  font-size:38px; font-weight:900; letter-spacing:10px; text-align:center; direction:ltr;
+  color:var(--d-lime); background:linear-gradient(150deg,#221046,#4B1FD6);
+  border:2.5px solid var(--d-ink); border-radius:18px;
+  padding:16px 10px 16px 20px; margin:8px 0 12px;
+  box-shadow:-3px 4px 0 var(--d-ink); text-shadow:0 2px 0 rgba(0,0,0,.35);
+}
+.ch-vs{ display:flex; align-items:center; gap:8px; margin:16px 0; }
+.ch-vs .side{
+  flex:1 1 0; min-width:0; text-align:center;
+  border:2px solid var(--d-ink); border-radius:14px; background:#F6F2FF; padding:12px 8px;
+}
+.ch-vs .side b{ display:block; font-size:14.5px; font-weight:900; color:var(--d-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ch-vs .side span{ display:block; font-size:11.5px; color:var(--d-muted); font-weight:700; direction:ltr; margin-top:2px; }
+.ch-vs .mid{
+  flex:none; width:44px; height:44px; display:grid; place-items:center;
+  border-radius:12px; transform:rotate(-6deg);
+  background:var(--d-lime); color:var(--d-lime-ink);
+  border:2px solid var(--d-ink); font-size:12.5px; font-weight:900;
+  box-shadow:-2px 3px 0 var(--d-ink);
+}
+.ch-vs .side span.ch-ready-ok{
+  display:inline-block; margin-top:6px; font-size:11px; font-weight:900;
+  color:#fff; background:var(--d-ok); border-radius:999px; padding:2px 9px; direction:rtl;
+}
 
-      /* ===== ستايل 3D فوق صفحة التحدي (شكل بس، نفس المنطق والـ API) ===== */
-      body.d3-challenge .ch-wrap { max-width: 860px; padding-bottom: calc(var(--v2-nav-h, 80px) + 56px); }
-      body.d3-challenge .ch-head { margin: 4px 2px 16px; }
-      body.d3-challenge .ch-head h1 { font-size: 27px; font-weight: 900; color: var(--d-pur-d); }
-      body.d3-challenge .ch-head p { color: var(--d-muted); font-weight: 600; line-height: 1.8; }
-      body.d3-challenge .ch-card {
-        background: #fff; border: 2.5px solid var(--d-ink); border-radius: 18px;
-        padding: 16px; box-shadow: -3px 4px 0 var(--d-ink);
-      }
-      body.d3-challenge .ch-card h2 { font-size: 19px; }
-      body.d3-challenge .ch-kicker {
-        background: var(--d-pur-l); color: var(--d-pur-d);
-        border: 1.5px solid var(--d-ink); font-weight: 900; border-radius: 10px;
-      }
-      body.d3-challenge .ch-note { color: var(--d-muted); font-weight: 600; }
-      body.d3-challenge .ch-msg.ok { color: var(--d-ok); }
-      body.d3-challenge .ch-msg.bad { color: var(--d-bad); }
-      body.d3-challenge .ch-idrow input {
-        background: var(--d-surface-2); border: 2px dashed var(--d-ink);
-        border-radius: 12px; color: var(--d-ink); font-weight: 900;
-      }
-      body.d3-challenge .ch-row { flex-wrap: wrap; }
-      body.d3-challenge .ch-row input {
-        flex: 1 1 180px; border: 2px solid var(--d-ink); border-radius: 12px;
-        background: #fff; color: var(--d-ink); font-weight: 700;
-      }
-      body.d3-challenge .ch-row input:focus { outline: 2px solid var(--d-pur); outline-offset: 1px; }
-      body.d3-challenge .ch-card select {
-        border: 2px solid var(--d-ink); border-radius: 12px; background: #fff;
-        color: var(--d-ink); font-weight: 700;
-      }
-      body.d3-challenge .ch-card label { color: var(--d-ink); font-weight: 800; }
-      body.d3-challenge .ch-btn {
-        border: 2px solid var(--d-ink); border-radius: 14px; background: #fff; color: var(--d-ink);
-        font-weight: 900; box-shadow: -2px 3px 0 var(--d-ink);
-        transition: transform .12s ease, box-shadow .12s ease;
-      }
-      body.d3-challenge .ch-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--d-ink); }
-      body.d3-challenge .ch-btn.primary { background: var(--d-pur); color: #fff; border-color: var(--d-ink); box-shadow: -2px 3px 0 var(--d-ink); }
-      body.d3-challenge .ch-btn.ghost { background: var(--d-pur-l); color: var(--d-pur-d); }
-      body.d3-challenge .ch-btn.wa { background: var(--d-lime); color: var(--d-lime-ink); border-color: var(--d-ink); }
-      body.d3-challenge .ch-btn[disabled] { opacity: .5; box-shadow: none; }
-      body.d3-challenge .ch-btn.wa[disabled], body.d3-challenge a.ch-btn { display: inline-flex; align-items: center; justify-content: center; }
-      body.d3-challenge .ch-friend { border: 2px solid var(--d-ink); border-radius: 14px; background: #fff; }
-      body.d3-challenge .ch-avatar { background: var(--d-pur); color: #fff; border: 1.5px solid var(--d-ink); border-radius: 12px; }
-      body.d3-challenge .ch-del { border: 1.5px solid var(--d-ink); color: var(--d-bad); box-shadow: -1px 2px 0 var(--d-ink); font-weight: 800; }
-      body.d3-challenge .ch-code {
-        background: var(--d-ink); color: #fff; border-radius: 14px;
-        letter-spacing: 8px; font-size: 32px; box-shadow: none;
-      }
-      body.d3-challenge .ch-vs { background: var(--d-bg); border: 2px solid var(--d-ink); border-radius: 14px; }
-      body.d3-challenge .ch-vs .mid { color: var(--d-pur-d); }
-      body.d3-challenge .ch-ready-ok { color: var(--d-ok); }
-      body.d3-challenge .ch-timer { background: var(--d-ink); color: #fff; border-radius: 10px; }
-      body.d3-challenge .ch-bar { background: var(--d-pur-l); border: 2px solid var(--d-ink); height: 12px; }
-      body.d3-challenge .ch-bar > div { background: var(--d-pur); }
-      body.d3-challenge .ch-opt {
-        border: 2.5px solid var(--d-ink); border-radius: 14px; background: #fff;
-        box-shadow: -2px 3px 0 var(--d-ink); font-weight: 700;
-      }
-      body.d3-challenge .ch-opt:active { background: var(--d-pur-l); }
-      body.d3-challenge .ch-result-title.win { color: var(--d-ok); }
-      body.d3-challenge .ch-result-title.lose { color: var(--d-bad); }
-      body.d3-challenge .ch-result-title.draw { color: var(--d-pur-d); }
-      body.d3-challenge .ch-score { border: 2px solid var(--d-ink); border-radius: 14px; background: var(--d-bg); }
-      body.d3-challenge .ch-score.me { background: var(--d-pur-l); border-color: var(--d-ink); }
-      body.d3-challenge .ch-total { background: #fff; border: 1.5px solid var(--d-ink); color: var(--d-ink); font-weight: 800; }
-      body.d3-challenge .ch-history-row { border: 2px solid var(--d-ink); border-radius: 12px; background: #fff; }
-      body.d3-challenge .ch-history-row .res.win { color: var(--d-ok); }
-      body.d3-challenge .ch-history-row .res.lose { color: var(--d-bad); }
-      body.d3-challenge .ch-history-row .res.draw { color: var(--d-pur-d); }
-      body.d3-challenge .ch-empty { color: var(--d-muted); }
-      @media (prefers-reduced-motion: reduce) {
-        body.d3-challenge * { transition: none !important; animation: none !important; }
-        body.d3-challenge .ch-btn:active { transform: none; }
-      }
+/* ---------- شاشة اللعب ---------- */
+.ch-playtop{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ch-playtop span{
+  font-size:12.5px; font-weight:900; color:var(--d-pur-d);
+  background:var(--d-pur-l); border:1.5px solid var(--d-ink);
+  border-radius:999px; padding:4px 11px;
+}
+.ch-timer{
+  font-size:15px; font-weight:900; color:#fff; background:var(--d-ink);
+  border-radius:11px; padding:5px 12px; direction:ltr;
+  display:inline-flex; align-items:center; gap:7px;
+  font-variant-numeric:tabular-nums;
+}
+.ch-timer::before{
+  content:""; width:7px; height:7px; border-radius:50%;
+  background:var(--d-lime); box-shadow:0 0 0 3px rgba(201,247,63,.25);
+}
+.ch-bar{ height:12px; border-radius:999px; background:#EDE7FF; border:2px solid var(--d-ink); margin:12px 0 16px; overflow:hidden; }
+.ch-bar > div{ height:100%; border-radius:999px; background:linear-gradient(90deg,#6A3CFF,#27C4FF); width:0; transition:width .3s ease; }
+#playQuestion{ margin:0 0 16px; font-size:19px; font-weight:900; line-height:1.75; color:var(--d-ink); }
+.ch-options{ display:flex; flex-direction:column; gap:10px; counter-reset:opt; }
+.ch-opt{
+  counter-increment:opt;
+  display:flex; align-items:center; gap:11px; text-align:right;
+  min-height:56px; padding:12px 13px;
+  border:2px solid var(--d-ink); border-radius:15px; background:#fff; color:var(--d-ink);
+  font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;
+  box-shadow:-2px 3px 0 var(--d-ink);
+  transition:transform .12s ease, box-shadow .12s ease, background .12s ease, border-color .12s ease;
+}
+.ch-opt::before{
+  content:counter(opt, arabic-indic); flex:none;
+  width:30px; height:30px; display:grid; place-items:center;
+  border-radius:9px; background:var(--d-pur-l); border:1.5px solid var(--d-ink);
+  font-size:13.5px; font-weight:900; color:var(--d-pur-d);
+}
+.ch-opt:active{ transform:translateY(2px); box-shadow:none; background:var(--d-pur-l); }
+@media (hover:hover){ .ch-opt:hover{ border-color:var(--d-pur); } }
+
+/* ---------- شاشة النتيجة ---------- */
+.ch-result-title{ font-size:26px; font-weight:900; text-align:center; margin:2px 0 16px; letter-spacing:-.3px; }
+.ch-result-title.win{ color:var(--d-ok); }
+.ch-result-title.lose{ color:var(--d-bad); }
+.ch-result-title.draw{ color:var(--d-pur-d); }
+.ch-scoreboard{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.ch-score{ text-align:center; border:2px solid var(--d-ink); border-radius:16px; padding:14px 8px; background:#F6F2FF; }
+.ch-score b{ display:block; font-size:25px; font-weight:900; color:var(--d-ink); font-variant-numeric:tabular-nums; }
+.ch-score span{ display:block; font-size:11.5px; font-weight:800; color:var(--d-muted); margin-top:2px; }
+.ch-score.me{ background:linear-gradient(150deg,#6A3CFF,#4B1FD6); }
+.ch-score.me b{ color:#fff; }
+.ch-score.me span{ color:#DDD3FF; }
+
+/* ---------- شاشة اللعب: تركيز أكتر ---------- */
+body:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
+body:has(#viewPlay:not([hidden])) .ch-wrap{ padding-top:6px; }
+
+/* ---------- ديسكتوب ---------- */
+@media (min-width:820px){
+  .ch-head{ padding:26px 26px 24px; }
+  .ch-head h1{ font-size:34px; }
+  #viewHome{ display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+  #viewHome > .ch-card{ margin-bottom:0; }
+  #viewHome > .ch-card:last-child{ grid-column:1/-1; }
+  .ch-card{ padding:18px; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  body.d3-challenge *{ transition:none !important; animation:none !important; }
+  .ch-btn:active, .ch-opt:active, .ch-del:active{ transform:none; }
+}
+
+/* ---------- تصحيحات أولوية (theme-3d بيقفل لون العناوين بـ !important) ---------- */
+body.d3-challenge .ch-head h1{ color:#fff !important; text-shadow:0 2px 0 rgba(0,0,0,.28); }
+body.d3-challenge .ch-card:has(#createBtn) h2{ color:#fff !important; }
+body.d3-challenge .ch-playtop .ch-timer{
+  font-size:15px; font-weight:900; color:#fff; background:var(--d-ink);
+  border:2px solid var(--d-ink); border-radius:11px; padding:5px 12px;
+  display:inline-flex; align-items:center; gap:7px;
+}
+body.d3-challenge #playQuestion::before{ display:none; }
+body.d3-challenge #playQuestion{ display:block; }
+.ch-head::before{
+  content:""; position:absolute; inset-inline-end:-46px; bottom:-72px;
+  width:210px; height:210px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, rgba(255,255,255,.20), rgba(255,255,255,0) 70%);
+  border:2px dashed rgba(255,255,255,.22);
+}
+.ch-head h1, .ch-head p{ position:relative; }
+
+/* شاشات اللعب/الانتظار/النتيجة: من غير هيدر — تركيز على الماتش */
+body.d3-challenge:has(#viewWait:not([hidden])) .ch-head,
+body.d3-challenge:has(#viewResult:not([hidden])) .ch-head,
+body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
+
+/* ---------- شعار الأرينا في الهيدر (ديسكتوب بس) ---------- */
+.ch-hero-emblem{ display:none; }
+@media (min-width:820px){
+  .ch-head{ padding-inline-end:250px; }
+  .ch-hero-emblem{
+    display:flex; align-items:center; gap:10px;
+    position:absolute; inset-inline-end:28px; top:50%; transform:translateY(-50%);
+  }
+  .ch-hero-emblem span{
+    display:grid; place-items:center; font-weight:900;
+    border:2.5px solid #0B0722; box-shadow:-3px 4px 0 #0B0722;
+  }
+  .ch-hero-emblem svg{ width:30px; height:30px; }
+  .ch-hero-emblem .p1{ width:64px; height:64px; border-radius:20px; background:var(--d-lime); color:var(--d-lime-ink); font-size:24px; }
+  .ch-hero-emblem .p2{ width:64px; height:64px; border-radius:20px; background:var(--d-sky); color:#062A38; font-size:24px; }
+  .ch-hero-emblem .vs{
+    width:46px; height:46px; border-radius:14px; transform:rotate(-8deg);
+    background:#fff; color:var(--d-ink); font-size:13px; letter-spacing:.5px;
+  }
+}
     </style>
   </head>
   <body class="d3-page d3-challenge">
@@ -259,6 +353,9 @@
 
     <main class="container ch-wrap">
       <div class="ch-head">
+        <div class="ch-hero-emblem" aria-hidden="true">
+          <span class="p1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.4"/><path d="M5 20c1.6-3.4 4-5 7-5s5.4 1.6 7 5"/></svg></span><span class="vs">VS</span><span class="p2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.4"/><path d="M5 20c1.6-3.4 4-5 7-5s5.4 1.6 7 5"/></svg></span>
+        </div>
         <h1>تحدي أصحابك</h1>
         <p>نفس الامتحان لنفس الاتنين: اللي درجته أعلى يكسب، ولو الدرجات زي بعض الأسرع يكسب.</p>
       </div>
@@ -456,7 +553,7 @@
           var stats = document.createElement("div");
           stats.className = "ch-friend-stats";
           stats.innerHTML = friend.matches
-            ? "مباريات: <b>" + friend.matches + "</b><br>كسبت " + friend.myWins + " · هو " + friend.theirWins
+            ? "مباريات: <b>" + friend.matches + "</b><br>كسبت " + (friend.myWins || 0) + " · هو " + (friend.theirWins || 0)
             : "لسه مفيش مباريات";
           var del = document.createElement("button");
           del.type = "button";
@@ -541,7 +638,7 @@
               who.textContent = "مع " + (match.opponentName || "طالب");
               var sc = document.createElement("span");
               sc.className = "sc";
-              sc.textContent = match.myScore + " - " + match.theirScore;
+              sc.textContent = (match.myScore === null || match.myScore === undefined ? "—" : match.myScore) + " - " + (match.theirScore === null || match.theirScore === undefined ? "—" : match.theirScore);
               row.appendChild(res);
               row.appendChild(who);
               row.appendChild(sc);
@@ -601,10 +698,10 @@
           var examSelect = $("examSelect");
           examSelect.innerHTML = "";
           if (!chosen) { examSelect.disabled = true; return; }
-          chosen.exams.forEach(function (exam) {
+          chosen.exams.forEach(function (exam, examIndex) {
             var option = document.createElement("option");
             option.value = exam.id;
-            option.textContent = exam.lessonTitle || ("امتحان #" + exam.id);
+            option.textContent = exam.lessonTitle || ("امتحان " + (examIndex + 1));
             examSelect.appendChild(option);
           });
           examSelect.disabled = false;
@@ -798,7 +895,7 @@
             var box = document.createElement("div");
             box.className = "ch-score" + (item.me ? " me" : "");
             var score = document.createElement("b");
-            score.textContent = item.data && item.data.score !== null ? item.data.score + " من " + ch.totalPoints : "—";
+            score.textContent = item.data && item.data.score !== null && item.data.score !== undefined ? item.data.score + " من " + ch.totalPoints : "—";
             var label = document.createElement("span");
             label.textContent = item.label + (item.data && item.data.ms !== null && item.data.ms !== undefined ? " · " + fmtTime(item.data.ms) : "");
             box.appendChild(score);
