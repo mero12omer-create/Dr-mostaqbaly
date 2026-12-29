@@ -5020,34 +5020,55 @@ app.post("/api/challenge/finish", requireStudentAuth, challengeLimiter, async (r
 // بتفتح للاعب بعد ما يسلّم بس (مش قبلها)، وبتتخزن في الداتابيز عشان
 // متتحسبش تاني ولا تتبعت للموديل أكتر من مرة.
 // ============================================================
-const CHALLENGE_REVIEW_VERSION = "review-v1";
+const CHALLENGE_REVIEW_VERSION = "review-v2";
+
+// الشرح بيتكلم عن نص الإجابات، مش عن ترتيبها: أي كلام عن (الأولى/التانية…)
+// معناه إن الموديل بيتخيل ترتيب مش موجود، فبنعتبره شرح مش آمن وبنعيده مرة.
+function explanationLooksUnsafe(text) {
+  return /(الأولى|التانية|الثانية|التالتة|الثالثة|الرابعة|الخامسة)/.test(String(text || ""));
+}
 
 // شرح قصير لكل سؤال: ليه الإجابة الصح صح، ولو اللاعب اختار غلط يبقى غلطه فين.
 // الأسئلة اللي عندها شرح جاهز في الداتابيز مش بتبعت للموديل أصلاً.
-async function aiExplainChallengeQuestions(items) {
+async function aiExplainChallengeQuestions(items, strict) {
   const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
   if (!geminiKey || !items.length) return {};
   const lines = items
     .map((item, index) => {
       const options = item.options.map((option, i) => `${i + 1}) ${option}`).join(" | ");
+      const verdict =
+        item.myIndex === null || item.myIndex === undefined || item.myIndex < 0
+          ? "مسيبتوش"
+          : item.myIndex === item.correctIndex
+            ? "صح"
+            : "غلط";
       const mine =
-        item.myIndex !== null && item.myIndex >= 0
-          ? `\nاختار الطالب: ${item.myIndex + 1}) ${item.options[item.myIndex] || ""}`
-          : "\nالطالب مسابش إجابة";
-      return `س${index + 1}: ${item.text}\nالاختيارات: ${options}\nالصح: ${item.correctIndex + 1}) ${item.options[item.correctIndex] || ""}${mine}`;
+        verdict === "غلط"
+          ? `\nاختار الطالب: ${item.options[item.myIndex] || ""}`
+          : verdict === "مسيبتوش"
+            ? "\nالطالب مسابش إجابة"
+            : "";
+      return `س${index + 1}: ${item.text}\nالاختيارات: ${options}\nالصح: ${item.options[item.correctIndex] || ""}\nتقييم الطالب: ${verdict}${mine}`;
     })
     .join("\n\n");
   const prompt = [
     "انت مدرس علوم أولى ثانوي في مصر، بتراجع مع طالب إجاباته في تحدي بعد ما سلّم.",
-    "لكل سؤال اكتب سطرين بالكتير، بالعربي المصري البسيط: ليه الإجابة الصح هي الصح، ولو الطالب اختار غلط قوله غلطته فين.",
+    "لكل سؤال اكتب سطرين بالكتير بالعربي المصري البسيط.",
+    "اتكلم عن الإجابات بنصها اللي مكتوب تحت. ممنوع خالص تكتب (الأولى/التانية/التالتة/الرابعة) أو أرقام اختيارات، وممنوع تقول إن الطالب اختار حاجة مش مكتوبة.",
+    "لو تقييم الطالب (صح): اشرح ليه الإجابة الصح صح، ومتقولش إنه اختار حاجة غلط.",
+    "لو (غلط): قول ليه اختياره غلط، وليه الإجابة الصح هي الصح.",
+    "لو (مسيبتوش): اشرح ليه الإجابة الصح صح بس.",
     "متكتبش مقدمات ولا تلخيص، ومتكررش نص السؤال، ومتتكلمش عن النتيجة أو الدرجة.",
+    strict ? "تنبيه: الشرح اللي قبله كان فيه كلام عن ترتيب الاختيارات، وده مرفوض. اكتب الشرح بالاعتماد على نص الإجابات بس." : "",
     "",
     lines,
     "",
     "رجّع JSON بس بالشكل ده:",
     '[{"i": 1, "why": "الشرح"}]',
     "بحيث i هو رقم السؤال زي ما هو مكتوب فوق.",
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   const result = await callGeminiInteractions(geminiKey, prompt);
   if (!result.ok) return {};
   const parsed = extractJsonArray(result.text);
@@ -5086,7 +5107,8 @@ app.get("/api/challenge/review/:code", requireStudentAuth, challengeLimiter, asy
     } catch (cacheErr) {
       cached = null;
     }
-    if (cached && cached.payload) {
+    // النسخة جزء من الكاش: لو حسّنّا الشرح، المراجعة القديمة بتتحسب من جديد.
+    if (cached && cached.payload && cached.payload.version === CHALLENGE_REVIEW_VERSION) {
       return res.status(200).json({ success: true, review: cached.payload, cached: true });
     }
 
@@ -5124,15 +5146,14 @@ app.get("/api/challenge/review/:code", requireStudentAuth, challengeLimiter, asy
     const needAi = items
       .map((item, index) => ({ item, index }))
       .filter((entry) => !entry.item.explanation);
+    const toAiPayload = (entry) => ({
+      text: entry.item.text,
+      options: entry.item.options,
+      correctIndex: entry.item.correctIndex,
+      myIndex: entry.item.myIndex,
+    });
     if (needAi.length) {
-      const generated = await aiExplainChallengeQuestions(
-        needAi.map((entry) => ({
-          text: entry.item.text,
-          options: entry.item.options,
-          correctIndex: entry.item.correctIndex,
-          myIndex: entry.item.myIndex,
-        })),
-      );
+      const generated = await aiExplainChallengeQuestions(needAi.map(toAiPayload));
       Object.keys(generated).forEach((key) => {
         const entry = needAi[Number(key)];
         if (entry && generated[key]) {
@@ -5140,6 +5161,15 @@ app.get("/api/challenge/review/:code", requireStudentAuth, challengeLimiter, asy
           entry.item.aiExplanation = true;
         }
       });
+      // شرح اتكلم عن ترتيب الاختيارات = بيتخيل حاجة مش موجودة، فبنعيده مرة واحدة.
+      const unsafe = needAi.filter((entry) => explanationLooksUnsafe(entry.item.explanation));
+      if (unsafe.length) {
+        const retried = await aiExplainChallengeQuestions(unsafe.map(toAiPayload), true);
+        unsafe.forEach((entry, position) => {
+          const why = retried[position];
+          entry.item.explanation = why && !explanationLooksUnsafe(why) ? why : "";
+        });
+      }
     }
 
     const review = {
