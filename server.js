@@ -4776,7 +4776,7 @@ app.post("/api/challenge/ready", requireStudentAuth, challengeLimiter, async (re
   }
 });
 
-// تسجيل إجابة: أول إجابة بس هي اللي بتتحسب.
+// تسجيل إجابة: الطالب يقدر يغيّر إجابته قبل ما يسلّم، وآخر إجابة هي اللي بتتحسب.
 app.post("/api/challenge/answer", requireStudentAuth, challengeLimiter, async (req, res) => {
   const index = Number(req.body.index);
   const answer = Number(req.body.answer);
@@ -4785,13 +4785,24 @@ app.post("/api/challenge/answer", requireStudentAuth, challengeLimiter, async (r
     if (!challenge) return res.status(404).json({ success: false, message: "التحدي مش موجود" });
     if (challenge.status !== "active") return res.status(409).json({ success: false, message: "المباراة مش شغالة" });
     if (isChallengeExpired(challenge)) return res.status(410).json({ success: false, message: "وقت المباراة خلص" });
-    const isPlayer = challenge.creator_phone === req.studentPhone || challenge.opponent_phone === req.studentPhone;
-    if (!isPlayer) return res.status(403).json({ success: false, message: "انت مش في التحدي ده" });
+    const isCreator = challenge.creator_phone === req.studentPhone;
+    const isOpponent = Boolean(challenge.opponent_phone) && challenge.opponent_phone === req.studentPhone;
+    if (!isCreator && !isOpponent) return res.status(403).json({ success: false, message: "انت مش في التحدي ده" });
+    // بعد التسليم مفيش تغيير: الدرجة بتتحسب وقت التسليم وخلاص.
+    const myFinishedAt = isCreator ? challenge.creator_finished_at : challenge.opponent_finished_at;
+    if (myFinishedAt) {
+      return res.status(409).json({ success: false, message: "سلّمت التحدي خلاص، مش هينفع تغيّر إجابتك" });
+    }
     if (!Number.isInteger(index) || index < 0) return res.status(400).json({ success: false, message: "رقم السؤال غير صالح" });
+    const questions = await challengeQuestionsFromRow(challenge);
+    if (index >= questions.length) return res.status(400).json({ success: false, message: "رقم السؤال غير صالح" });
     const ms = Number.isFinite(Number(req.body.ms)) ? Math.max(0, Math.min(600000, Math.round(Number(req.body.ms)))) : null;
+    // التغيير قبل التسليم بيحدّث نفس الصف، فالدرجة بتتحسب من آخر إجابة.
     await pgRun(
       `INSERT INTO challenge_answers (challenge_id, phone, question_index, answer, answer_ms)
-       VALUES (?, ?, ?, ?, ?) ON CONFLICT (challenge_id, phone, question_index) DO NOTHING`,
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (challenge_id, phone, question_index)
+       DO UPDATE SET answer = EXCLUDED.answer, answer_ms = EXCLUDED.answer_ms`,
       [challenge.id, req.studentPhone, index, Number.isFinite(answer) ? answer : null, ms],
     );
     return res.status(200).json({ success: true });

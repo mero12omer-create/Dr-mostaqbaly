@@ -280,9 +280,8 @@ body.d3-challenge{
 }
 .ch-opt.is-picked{ background:var(--d-lime); color:var(--d-lime-ink); border-color:#0B0722; box-shadow:-2px 3px 0 #0B0722; }
 .ch-opt.is-picked::before{ background:#fff; border-color:#0B0722; color:var(--d-lime-ink); }
-.ch-opt.is-locked{ cursor:default; opacity:.55; box-shadow:none; }
-.ch-opt.is-locked.is-picked{ opacity:1; }
-.ch-opt.is-locked:active{ transform:none; }
+/* بعد ما تختار إجابة، باقي الاختيارات بتفضل قابلة للضغط عشان تقدر تغيّر قبل التسليم */
+.ch-opt.is-changeable{ opacity:.9; }
 /* شريط التنقل والتسليم ثابت فوق شريط التنقل السفلي عشان الزرار الأساسي دايماً في الإيد */
 .ch-playfoot{
   position:fixed; left:0; right:0; z-index:26;
@@ -951,7 +950,7 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           if (left === 0) {
             hint.textContent = "جاوبت على كل الأسئلة — دوس تسليم.";
           } else if (S.answered[S.qIndex] !== undefined) {
-            hint.textContent = "الإجابة اتسجلت — مش بتتغير بعد كده.";
+            hint.textContent = "إجابتك محفوظة — تقدر تغيّرها لغاية ما تسلّم.";
           } else {
             hint.textContent = "فاضل " + arNum(left) + " سؤال من غير إجابة.";
           }
@@ -973,14 +972,9 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           (question.options || []).forEach(function (optionText, index) {
             var button = document.createElement("button");
             button.type = "button";
-            button.className = "ch-opt" + (chosen === index ? " is-picked" : "") + (chosen !== undefined ? " is-locked" : "");
+            button.className = "ch-opt" + (chosen === index ? " is-picked" : "") + (chosen !== undefined && chosen !== index ? " is-changeable" : "");
             button.textContent = optionText;
-            if (chosen === undefined) {
-              button.addEventListener("click", function () { answerQuestion(index); });
-            } else {
-              button.setAttribute("aria-disabled", "true");
-              button.tabIndex = -1;
-            }
+            button.addEventListener("click", function () { answerQuestion(index); });
             box.appendChild(button);
           });
           $("prevQ").disabled = S.qIndex === 0;
@@ -1000,9 +994,11 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
 
         function answerQuestion(index) {
           if (S.sending || S.finished) return;
-          if (S.answered[S.qIndex] !== undefined) return;
           var questions = questionsList();
           var qIndex = S.qIndex;
+          var previous = S.answered[qIndex];
+          if (previous === index) return;
+          var changing = previous !== undefined;
           var ms = Date.now() - S.qStart;
           S.sending = true;
           api("/api/challenge/answer", {
@@ -1011,16 +1007,19 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           }).then(function () {
             S.answered[qIndex] = index;
             S.sending = false;
-            var next = -1;
-            for (var i = qIndex + 1; i < questions.length; i += 1) {
-              if (S.answered[i] === undefined) { next = i; break; }
-            }
-            if (next === -1) {
-              for (var j = 0; j < questions.length; j += 1) {
-                if (S.answered[j] === undefined) { next = j; break; }
+            // التغيير بيفضل في نفس السؤال؛ النقل التلقائي للسؤال اللي بعده أول إجابة بس.
+            if (!changing) {
+              var next = -1;
+              for (var i = qIndex + 1; i < questions.length; i += 1) {
+                if (S.answered[i] === undefined) { next = i; break; }
               }
+              if (next === -1) {
+                for (var j = 0; j < questions.length; j += 1) {
+                  if (S.answered[j] === undefined) { next = j; break; }
+                }
+              }
+              if (next !== -1) S.qIndex = next;
             }
-            if (next !== -1) S.qIndex = next;
             renderQuestion();
           }).catch(function (err) {
             S.sending = false;
