@@ -138,6 +138,7 @@ const PUBLIC_PAGE_FILES = new Set([
   "notes.png",
   "new-design-concept.png",
   "og-image.png",
+  "favicon.png",
 ]);
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
