@@ -893,6 +893,8 @@ async function initializeDatabase() {
   await db.runAsync(`ALTER TABLE challenges ADD COLUMN IF NOT EXISTS science_unit INTEGER`, []);
   await db.runAsync(`ALTER TABLE challenges ADD COLUMN IF NOT EXISTS questions_json TEXT`, []);
   // صورة البروفايل: مسار الصورة في التخزين + وقت آخر تغيير (للتحكم في كاش الصورة).
+  // نقاط المقالي: عمود بيتحدد أول مرة السؤال ياخد نقاط عشان مفيش تكرار.
+  await db.runAsync(`ALTER TABLE science_progress ADD COLUMN IF NOT EXISTS points_awarded BOOLEAN DEFAULT FALSE`, []);
   await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_path TEXT`, []);
   await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_updated_at TIMESTAMP`, []);
   // بروفايل الأدمن (صف واحد بس): الاسم والصورة اللي بيظهروا في لوحة الإدارة.
@@ -4340,11 +4342,16 @@ app.post("/api/essay-grade", requireStudentAuth, essayGradeLimiter, async (req, 
     cached = null;
   }
   if (cached && cached.payload) {
+    const cachedAward = dbQuestion
+      ? await awardScienceEssayPoints(req.studentPhone, unit, number, Number(cached.score), Number(cached.max_score || maxScore))
+      : { pointsAwarded: 0, newPoints: null };
     return res.status(200).json(
       Object.assign({ success: true, cached: true }, cached.payload, {
         score: Number(cached.score),
         maxScore: Number(cached.max_score || maxScore),
         outOf: Number(cached.max_score || maxScore),
+        pointsAwarded: cachedAward.pointsAwarded,
+        newPoints: cachedAward.newPoints,
       }),
     );
   }
@@ -4428,8 +4435,15 @@ app.post("/api/essay-grade", requireStudentAuth, essayGradeLimiter, async (req, 
     console.log("تعذر تخزين تصحيح المقالي:", storeErr && storeErr.message);
   }
 
+  const award = dbQuestion
+    ? await awardScienceEssayPoints(req.studentPhone, unit, number, score, maxScore)
+    : { pointsAwarded: 0, newPoints: null };
+
   return res.status(200).json(
-    Object.assign({ success: true, cached: false, score, maxScore, outOf: maxScore }, payload),
+    Object.assign(
+      { success: true, cached: false, score, maxScore, outOf: maxScore, pointsAwarded: award.pointsAwarded, newPoints: award.newPoints },
+      payload,
+    ),
   );
 });
 
@@ -4451,6 +4465,9 @@ const SCIENCE_UNITS = {
   2: { title: "الوحدة الثانية", weeks: "الأسابيع ١٠ – ١٣" },
 };
 const SCIENCE_POINTS_PER_CORRECT = 2;
+// المقالي: ٣ نقاط مرة واحدة لكل سؤال لو الـAI اداه ٦٠٪ أو أكتر.
+const SCIENCE_ESSAY_POINTS = 3;
+const SCIENCE_ESSAY_PASS_RATIO = 0.6;
 
 function scienceUnitLabel(unit) {
   return SCIENCE_UNITS[unit] ? SCIENCE_UNITS[unit].title : "وحدة " + unit;
@@ -4475,6 +4492,38 @@ function scienceQuestionForClient(question) {
     note: question.note || "",
     answer: mcq ? null : question.answer || "",
   };
+}
+
+// نقاط السؤال المقالي: ٣ نقاط مرة واحدة لكل سؤال لو الـAI اداه ٦٠٪ أو أكتر.
+// بترجع { pointsAwarded, newPoints } — pointsAwarded = 0 لو اتاخدت قبل كده أو الدرجة أقل.
+async function awardScienceEssayPoints(phone, unit, number, score, maxScore) {
+  const max = Number(maxScore) || 0;
+  const value = Number(score);
+  if (!phone || !max || !Number.isFinite(value) || value / max < SCIENCE_ESSAY_PASS_RATIO) {
+    return { pointsAwarded: 0, newPoints: null };
+  }
+  try {
+    // لازم يكون فيه صف تقدم للسؤال (ممكن الطالب رفع صورة بس من غير نص).
+    await pgRun(
+      `INSERT INTO science_progress (phone, unit, number, selected, is_correct) VALUES (?, ?, ?, NULL, NULL) ON CONFLICT (phone, unit, number) DO NOTHING`,
+      [phone, unit, number],
+    );
+    const marked = await pgGet(
+      `UPDATE science_progress SET points_awarded = TRUE
+        WHERE phone = ? AND unit = ? AND number = ? AND COALESCE(points_awarded, FALSE) = FALSE
+        RETURNING number`,
+      [phone, unit, number],
+    );
+    if (!marked) return { pointsAwarded: 0, newPoints: null };
+    const updated = await pgGet(
+      `UPDATE users SET points = COALESCE(points, 0) + ? WHERE phone = ? RETURNING points`,
+      [SCIENCE_ESSAY_POINTS, phone],
+    );
+    return { pointsAwarded: SCIENCE_ESSAY_POINTS, newPoints: updated ? Number(updated.points) : null };
+  } catch (error) {
+    console.log("تعذر إضافة نقاط المقالي:", error && error.message);
+    return { pointsAwarded: 0, newPoints: null };
+  }
 }
 
 app.get("/api/science/overview", requireStudentAuth, (req, res) => {
