@@ -1505,7 +1505,7 @@ body.exams-page .ex-playfoot-inner {
   box-shadow: 0 5px 0 var(--x-ink);
 }
 body.exams-page.exam-playing {
-  padding-bottom: calc(var(--v2-nav-h, 68px) + 140px) !important;
+  padding-bottom: calc(var(--v2-nav-h, 68px) + 170px) !important;
 }
 body.exams-page .ex-playnav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 body.exams-page .ex-navbtn {
@@ -2284,14 +2284,14 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         <div class="explanation-box" id="explanationBox" style="display:${expVisible ? "block" : "none"}; margin-top:12px; padding:15px; background:var(--bg); border-radius:12px; border:1px solid var(--border); font-size:14px;">
           <span id="explanationText">${expHtml}</span>
         </div>
-        <div class="ex-playfoot">
-          <div class="ex-playfoot-inner">
-            <button class="btn-outline ex-navbtn" id="prevQBtn" type="button"${currentQIdx === 0 ? " disabled" : ""}>السابق</button>
-            <button class="btn-outline ex-navbtn" id="nextQBtn" type="button"${currentQIdx >= total - 1 ? " disabled" : ""}>التالي</button>
-            <button class="btn-main ex-submit" id="examSubmitBtn" type="button">تسليم الامتحان</button>
-          </div>
-        </div>
         <button class="ex-exit" id="examExitBtn" type="button">إنهاء الامتحان من غير تسليم</button>
+      </div>
+      <div class="ex-playfoot">
+        <div class="ex-playfoot-inner">
+          <button class="btn-outline ex-navbtn" id="prevQBtn" type="button"${currentQIdx === 0 ? " disabled" : ""}>السابق</button>
+          <button class="btn-outline ex-navbtn" id="nextQBtn" type="button"${currentQIdx >= total - 1 ? " disabled" : ""}>التالي</button>
+          <button class="btn-main ex-submit" id="examSubmitBtn" type="button">تسليم الامتحان</button>
+        </div>
       </div>
     `;
         gfQuestionStart = Date.now();
