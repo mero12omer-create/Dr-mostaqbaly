@@ -82,6 +82,7 @@ mark{background:#FFE27A}
 .cover>*{position:absolute}
 .brand{top:38px;right:46px;font-weight:900;font-size:19px}
 .term{top:34px;left:46px;background:#fff;color:var(--n);border-radius:30px;padding:2px 18px;font-weight:900;font-size:17px}
+.unitpill{position:absolute;top:74px;left:48px;color:#fff;font-weight:900;font-size:15.5px;background:none;border:0;padding:0;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .kind{top:88px;width:100%;font-size:38px;font-weight:900}
 .s1{top:150px;width:100%;font-weight:900;font-size:124px;line-height:1.3;text-shadow:-9px 9px 0 var(--n);white-space:nowrap}
 .s2{top:315px;width:100%;font-weight:900;font-size:68px;line-height:1.3;color:var(--n);-webkit-text-stroke:11px #fff;paint-order:stroke fill;white-space:nowrap}
@@ -300,18 +301,24 @@ svg.diag .hubt{font-size:13px;fill:#fff}
 }
 
 /* --- مذكرة وحدة كاملة: تايبوغرافي أكثف --- */
-#book.compact .page:not(.cover){font-size:12.5px;line-height:1.5}
+#book .keygrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:6px 0 10px}
+#book .keygrid span{display:flex;align-items:center;justify-content:center;gap:6px;background:#fff;border:2px solid var(--n);border-radius:10px;padding:6px 4px;font-weight:900;font-size:13px;box-shadow:-2px 2px 0 var(--n)}
+#book .keygrid span b{color:var(--p);font-size:13px}
+#book .keygrid span i{font-style:normal;font-size:14px;color:var(--n)}
+#book.compact .keygrid{gap:6px}
+#book.compact .keygrid span{padding:5px 3px;font-size:12.5px}
+#book.compact .page:not(.cover){font-size:14px;line-height:1.55}
 #book.compact .blk{margin:0 0 7px}
 #book.compact h2.lesson{font-size:23px;margin:0 0 6px}
 #book.compact h3.sec,#book.compact h3.sec2,#book.compact h3.sec3{font-size:16px;margin:0 0 7px}
 #book.compact .card{padding:6px 12px;border-width:2.5px;border-radius:12px;box-shadow:-2px 3px 0 var(--n)}
 #book.compact .card h4{font-size:15.5px}
-#book.compact .card p{font-size:12.5px;line-height:1.55}
-#book.compact .drow .dval p,#book.compact .defnote p{font-size:12.5px}
-#book.compact table{font-size:12px}
+#book.compact .card p{font-size:13.5px;line-height:1.6}
+#book.compact .drow .dval p,#book.compact .defnote p{font-size:13.5px}
+#book.compact table{font-size:12.8px}
 #book.compact th,#book.compact td{padding:3px 7px}
 #book.compact .q h4{font-size:14px}
-#book.compact .q p,#book.compact .q .opts span{font-size:12.5px}
+#book.compact .q p,#book.compact .q .opts span{font-size:13.2px}
 #book.compact .q>div{padding:4px 12px}
 #book.compact .diagwrap{padding:6px 8px 4px;margin:0 0 7px}
 #book.compact .dt{font-size:13px;margin:0 2px 2px}
@@ -571,8 +578,8 @@ function pickStyle(m,text){
 }
 
 /* ================== قراءة المحتوى ================== */
-var NAMES=['فكرة','مفهوم','مخطط','قطرات','جدول','خطوات','خطأ','ركز','سؤال','مراجعة','كبسولة','ختام','ستيكر','صفحة','قائمة','فقرة','دورة','طبقات','سلسلة','نسب','أرقام'];
-var TAGGED=/\[(فكرة|مفهوم|مخطط|قطرات|جدول|خطوات|خطأ|ركز|سؤال|مراجعة|كبسولة|ختام|ستيكر|صفحة|قائمة|فقرة|دورة|طبقات|سلسلة|نسب|أرقام)\s*\]/;
+var NAMES=['فكرة','مفهوم','مخطط','قطرات','جدول','خطوات','خطأ','ركز','سؤال','مراجعة','كبسولة','ختام','ستيكر','صفحة','قائمة','فقرة','دورة','طبقات','سلسلة','نسب','أرقام','امتحان','مفتاح'];
+var TAGGED=/\[(فكرة|مفهوم|مخطط|قطرات|جدول|خطوات|خطأ|ركز|سؤال|مراجعة|كبسولة|ختام|ستيكر|صفحة|قائمة|فقرة|دورة|طبقات|سلسلة|نسب|أرقام|امتحان|مفتاح)\s*\]/;
 
 function parse(text){
   var meta={},list=[],cur=null;
@@ -674,7 +681,7 @@ function makeList(run,opt){
 }
 
 /* ================== عناصر مساعدة ================== */
-var qn=0,sn=0;
+var qn=0,sn=0,xn=0;
 var STK=[['#7657FF','#fff','برافو!'],['#397BFF','#fff','ركّز'],['#FFD34D','#1E1548','مهم'],['#FF5C8A','#1E1548','انت قدها']];
 function sticker(label,parent){
   var st=STK[sn%STK.length],ns='http://www.w3.org/2000/svg',i,pts=[];
@@ -853,7 +860,11 @@ function build(b,S){
       c=el('div','map',null,d);
       if(clean.length!==4)warns.push('[مخطط] لازم ٤ عناصر بالظبط');
       [0,1,2,3].forEach(function(j){
-        if(j===1){var h=el('div','hub',b.t,c);h.style.gridRow='1 / span 2'}
+        if(j===1){var h=el('div','hub',b.t,c);h.style.gridRow='1 / span 2';
+          var L=(b.t||'').length;
+          if(L>32){h.style.fontSize='12px';h.style.width='150px';h.style.height='150px';h.style.lineHeight='1.4'}
+          else if(L>24){h.style.fontSize='13px';h.style.width='132px';h.style.height='132px';h.style.lineHeight='1.4'}
+          else if(L>17){h.style.fontSize='15px';h.style.width='120px';h.style.height='120px'}}
         if(clean[j]!=null){var n=el('div','node '+(j%2?'l':'r'),clean[j],c);n.style.gridColumn=j%2?3:1;n.style.gridRow=j<2?1:2;
           if(j>1){n.className+=' low'}}
       });
@@ -904,6 +915,19 @@ function build(b,S){
   else if(b.k==='سلسلة')svgChain(b,d);
   else if(b.k==='نسب')svgDonut(b,d);
   else if(b.k==='أرقام')numsBlock(b,d);
+  else if(b.k==='امتحان'){
+    xn++;c=el('div','q exam',null,d);el('h4','','سؤال '+num(xn),c);var wx=el('div','',null,c),gx=null;
+    b.l.forEach(function(x){
+      if(/^[-•*–]\s+/.test(x)||/^[أ-د]\s*[)\-]\s+/.test(x)){if(!gx)gx=el('div','opts',null,wx);var nx=gx.children.length;
+        el('span','',['أ','ب','ج','د','هـ','و'][nx]+') '+String(x).replace(/^[-•*–]\s+/,'').replace(/^[أ-د]\s*[)\-]\s+/,''),gx)}
+      else el('p','',x,wx);
+    });
+  }
+  else if(b.k==='مفتاح'){
+    var kg=el('div','keygrid',null,d);
+    b.l.forEach(function(x){var pr=String(x).split('|');if(pr.length<2)return;
+      var cell=el('span','',null,kg);el('b','',num(pr[0].trim()),cell);el('i','',pr[1].trim(),cell)});
+  }
   else if(b.k==='خطأ'){
     c=el('div','card wrong',null,d);el('h4','','خطأ شائع !',c);all.forEach(function(x){rich(x,c)});
   }
@@ -941,6 +965,7 @@ function cover(m,T){
   T=T||THEMES.general;
   var p=el('section','page cover cover-'+T.id,null,book);el('div','rays',null,p);
   el('div','brand','دكتور مستقبلي',p);if(m['ترم'])el('div','term','الترم '+m['ترم'],p);
+  if(m['وحدة'])el('div','unitpill',m['وحدة'],p);
   el('div','kind','مذكرة المراجعة',p);
   var w=(m['مادة']||'').split(/\s+/),a=el('div','s1',w[0],p),b=el('div','s2',w.slice(1).join(' '),p);
   el('div','ring',null,p);var h=el('img','hero',null,p);h.src=IMG[0];h.alt='';
@@ -968,7 +993,7 @@ function metaFromText(t){
   return m;
 }
 function render(){
-  warns=[];qn=0;sn=0;secN=0;book.textContent='';book.style.zoom=1;
+  warns=[];qn=0;sn=0;xn=0;secN=0;book.textContent='';book.style.zoom=1;
   var text=src.value||'';
   var tagged=TAGGED.test(text);
   var r=tagged?parse(text):autostruct(text);
