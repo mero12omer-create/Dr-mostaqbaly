@@ -824,6 +824,25 @@ async function initializeDatabase() {
       answered_at TIMESTAMP DEFAULT NOW(),
       PRIMARY KEY (challenge_id, phone, question_index)
     )`,
+    // كاش تصحيح المقالي بالـAI: نفس الإجابة بترجع من هنا بدل ما ننده الموديل تاني.
+    `CREATE TABLE IF NOT EXISTS ai_essay_grades (
+      cache_key TEXT PRIMARY KEY,
+      phone TEXT,
+      unit INTEGER,
+      number INTEGER,
+      score INTEGER,
+      max_score INTEGER,
+      payload JSONB,
+      created_at TIMESTAMP DEFAULT NOW()
+    )`,
+    // مراجعة التحدي بعد التسليم: بتتخزن مرة واحدة لكل لاعب في كل تحدي.
+    `CREATE TABLE IF NOT EXISTS challenge_reviews (
+      challenge_id INTEGER NOT NULL,
+      phone TEXT NOT NULL,
+      payload JSONB,
+      created_at TIMESTAMP DEFAULT NOW(),
+      PRIMARY KEY (challenge_id, phone)
+    )`,
   ];
 
   for (const statement of statements) await db.runAsync(statement, []);
@@ -3758,6 +3777,7 @@ app.post("/api/admin/support/status", requireAdmin, (req, res) => {
 // ============================================================
 // تصحيح المقالي بالـAI — يقيّم الفكرة مش يطابقها بنموذج
 // الراوت محمي (طالب مسجّل) + rate-limited، ولو مفيش مفتاح AI بيرد برسالة واضحة
+// التصحيح بيتخزن في قاعدة البيانات، فنفس الإجابة بترجع فوراً في المرة الجاية
 // ============================================================
 const essayGradeLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -3767,6 +3787,11 @@ const essayGradeLimiter = rateLimit({
   keyGenerator: (req) => String(req.studentPhone || req.ip || "anon"),
   message: { success: false, message: "طلبات كثيرة جداً، استنى شوية وجرّب تاني" },
 });
+
+// درجة السؤال المقالي الافتراضية في تقييمات العلوم (الجدول مفيهوش عمود درجات).
+const ESSAY_DEFAULT_MAX = 5;
+// لو غيّرنا شكل الطلب للموديل، بنغيّر النسخة دي عشان الكاش القديم ميتستخدمش.
+const ESSAY_PROMPT_VERSION = "essay-v2";
 
 // بنستخرج أول كائن JSON من رد الموديل (بيرجّع ساعات ```json ... ```)
 function extractJsonObject(text) {
@@ -3781,10 +3806,24 @@ function extractJsonObject(text) {
   }
 }
 
-function clampScore(value) {
+function extractJsonArray(text) {
+  const raw = String(text || "");
+  const start = raw.indexOf("[");
+  const end = raw.lastIndexOf("]");
+  if (start === -1 || end === -1 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(raw.slice(start, end + 1));
+    return Array.isArray(parsed) ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function clampScore(value, max) {
   const n = Number(value);
+  const top = Math.max(1, Math.round(Number(max) || 100));
   if (!Number.isFinite(n)) return null;
-  return Math.max(0, Math.min(100, Math.round(n)));
+  return Math.max(0, Math.min(top, Math.round(n)));
 }
 
 function toLines(value) {
@@ -3795,11 +3834,64 @@ function toLines(value) {
     .slice(0, 8);
 }
 
+function essayCacheKey(parts) {
+  return crypto.createHash("sha256").update(parts.map((part) => String(part || "")).join("\u0000")).digest("hex");
+}
+
+async function loadScienceQuestion(unit, number) {
+  try {
+    return await pgGet(`SELECT unit, number, text, answer, note FROM science_questions WHERE unit = ? AND number = ?`, [unit, number]);
+  } catch (error) {
+    return null;
+  }
+}
+
+// آخر تصحيح محفوظ لسؤال معيّن للطالب نفسه (عشان يظهر تاني لما يرجع للسؤال).
+app.get("/api/essay-grade", requireStudentAuth, async (req, res) => {
+  const unit = Number(req.query.unit);
+  const number = Number(req.query.number);
+  if (!Number.isInteger(unit) || unit <= 0 || !Number.isInteger(number) || number <= 0) {
+    return res.status(400).json({ success: false, message: "رقم الوحدة والسؤال مطلوبين" });
+  }
+  try {
+    const row = await pgGet(
+      `SELECT score, max_score, payload FROM ai_essay_grades
+        WHERE phone = ? AND unit = ? AND number = ?
+        ORDER BY created_at DESC LIMIT 1`,
+      [req.studentPhone, unit, number],
+    );
+    if (!row || !row.payload) return res.status(200).json({ success: true, grade: null });
+    return res.status(200).json({
+      success: true,
+      grade: Object.assign(
+        { score: Number(row.score), maxScore: Number(row.max_score), cached: true },
+        row.payload && typeof row.payload === "object" ? row.payload : {},
+      ),
+    });
+  } catch (error) {
+    return res.status(200).json({ success: true, grade: null });
+  }
+});
+
 app.post("/api/essay-grade", requireStudentAuth, essayGradeLimiter, async (req, res) => {
-  const question = normalizeText(req.body.question).slice(0, 2000);
+  const unit = Number(req.body.unit);
+  const number = Number(req.body.number);
   const answer = normalizeText(req.body.answer).slice(0, 6000);
-  const modelAnswer = normalizeText(req.body.modelAnswer).slice(0, 3000);
-  const subject = normalizeText(req.body.subject).slice(0, 80);
+  let question = normalizeText(req.body.question).slice(0, 2000);
+  let modelAnswer = normalizeText(req.body.modelAnswer).slice(0, 3000);
+  let subject = normalizeText(req.body.subject).slice(0, 80);
+  let maxScore = clampScore(req.body.maxScore, 100);
+
+  // لو المتصفح بعت رقم السؤال، السؤال ونموذج الإجابة بييجوا من قاعدة البيانات
+  // (مش من المتصفح) عشان مفيش حد يعدّل النموذج ويجيب درجة أعلى.
+  const hasQuestionRef = Number.isInteger(unit) && unit > 0 && Number.isInteger(number) && number > 0;
+  const dbQuestion = hasQuestionRef ? await loadScienceQuestion(unit, number) : null;
+  if (dbQuestion) {
+    question = normalizeText(dbQuestion.text) || question;
+    modelAnswer = normalizeText(dbQuestion.answer) || modelAnswer;
+    if (!subject) subject = "علوم";
+  }
+  if (!maxScore) maxScore = dbQuestion ? ESSAY_DEFAULT_MAX : 100;
 
   if (!question) {
     return res.status(400).json({ success: false, message: "السؤال مطلوب" });
@@ -3810,6 +3902,30 @@ app.post("/api/essay-grade", requireStudentAuth, essayGradeLimiter, async (req, 
       code: "ANSWER_TOO_SHORT",
       message: "اكتب إجابة أطول شوية (١٥ حرف على الأقل) عشان نقدر نقيّمها.",
     });
+  }
+
+  const cacheKey = essayCacheKey([
+    ESSAY_PROMPT_VERSION,
+    dbQuestion ? `q:${unit}:${number}` : `t:${question}`,
+    modelAnswer,
+    String(maxScore),
+    answer,
+  ]);
+
+  let cached = null;
+  try {
+    cached = await pgGet(`SELECT score, max_score, payload FROM ai_essay_grades WHERE cache_key = ?`, [cacheKey]);
+  } catch (cacheErr) {
+    cached = null;
+  }
+  if (cached && cached.payload) {
+    return res.status(200).json(
+      Object.assign({ success: true, cached: true }, cached.payload, {
+        score: Number(cached.score),
+        maxScore: Number(cached.max_score || maxScore),
+        outOf: Number(cached.max_score || maxScore),
+      }),
+    );
   }
 
   const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
@@ -3823,19 +3939,21 @@ app.post("/api/essay-grade", requireStudentAuth, essayGradeLimiter, async (req, 
   }
 
   const prompt = [
-    "انت مصحح مقالات في مادة " + (subject || "علوم") + " لطالب أولى ثانوي في مصر.",
+    "انت مصحح أسئلة مقالية في مادة " + (subject || "علوم") + " لطالب أولى ثانوي في مصر.",
     "المطلوب: قيّم فكرة إجابة الطالب وفهمه، مش تطابق لفظي مع النموذج.",
     "لو الطالب قال نفس المعنى بكلمات تانية، اعتبرها صح. لو ناقص عنصر أساسي، قوله إيه الناقص.",
-    "متجاملش ومتقسّيش: الدرجة تعكس الفهم الحقيقي.",
+    "لو فيه نموذج إجابة تحت، التزم بعناصره: أي عنصر أساسي في النموذج مش موجود في إجابة الطالب لازم يظهر في قائمة الناقص.",
+    "متجاملش ومتقسّيش: الدرجة تعكس الفهم الحقيقي، والدرجة النهائية من " + maxScore + ".",
     "",
     "السؤال:",
     question,
-    modelAnswer ? "\nالنموذج المرجعي (للاسترشاد بس، مش للمطابقة الحرفية):\n" + modelAnswer : "",
-    "\nإجابة الطالب:",
+    modelAnswer ? "\nالإجابة النموذجية (المرجع الأساسي):\n" + modelAnswer : "\nمفيش نموذج إجابة متاح — قيّم على أساس صحة المحتوى العلمي.",
+    "",
+    "إجابة الطالب:",
     answer,
     "",
     "رجّع JSON بس، من غير أي كلام قبله أو بعده، بالشكل ده بالظبط:",
-    '{"score": رقم من 0 لـ 100, "verdict": "جملة واحدة تقييم", "correct": ["نقاط صح في إجابة الطالب"], "missing": ["نقاط ناقصة أو غلط"], "improve": ["خطوات محددة يحسّن بيها الإجابة"]}',
+    '{"score": رقم من 0 لـ ' + maxScore + ', "verdict": "جملة واحدة تقييم", "correct": ["نقاط صح في إجابة الطالب"], "missing": ["نقاط ناقصة أو غلط"], "improve": ["خطوات محددة يحسّن بيها الإجابة"]}',
     "خلي كل قائمة من ١ لـ ٤ عناصر، وبالعربي المصري البسيط.",
   ]
     .filter(Boolean)
@@ -3851,13 +3969,14 @@ app.post("/api/essay-grade", requireStudentAuth, essayGradeLimiter, async (req, 
   }
 
   const parsed = extractJsonObject(result.text);
-  const score = parsed ? clampScore(parsed.score) : null;
+  const score = parsed ? clampScore(parsed.score, maxScore) : null;
   if (!parsed || score === null) {
     return res.status(200).json({
       success: true,
       degraded: true,
       score: null,
-      outOf: 100,
+      maxScore,
+      outOf: maxScore,
       verdict: normalizeText(result.text).slice(0, 800),
       correct: [],
       missing: [],
@@ -3866,16 +3985,30 @@ app.post("/api/essay-grade", requireStudentAuth, essayGradeLimiter, async (req, 
     });
   }
 
-  return res.status(200).json({
-    success: true,
-    score,
-    outOf: 100,
+  const payload = {
     verdict: normalizeText(String(parsed.verdict || "")).slice(0, 400),
     correct: toLines(parsed.correct),
     missing: toLines(parsed.missing),
     improve: toLines(parsed.improve),
     model: result.model || null,
-  });
+  };
+
+  // التخزين في الداتابيز: نفس الإجابة بترجع فوراً من غير استدعاء جديد للموديل.
+  try {
+    await pgRun(
+      `INSERT INTO ai_essay_grades (cache_key, phone, unit, number, score, max_score, payload)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (cache_key) DO UPDATE
+         SET score = EXCLUDED.score, max_score = EXCLUDED.max_score, payload = EXCLUDED.payload`,
+      [cacheKey, req.studentPhone, dbQuestion ? unit : null, dbQuestion ? number : null, score, maxScore, JSON.stringify(payload)],
+    );
+  } catch (storeErr) {
+    console.log("تعذر تخزين تصحيح المقالي:", storeErr && storeErr.message);
+  }
+
+  return res.status(200).json(
+    Object.assign({ success: true, cached: false, score, maxScore, outOf: maxScore }, payload),
+  );
 });
 
 // ============================================================
@@ -4879,6 +5012,159 @@ app.post("/api/challenge/finish", requireStudentAuth, challengeLimiter, async (r
   } catch (err) {
     console.log("خطأ في إنهاء التحدي:", err && err.message);
     return res.status(500).json({ success: false, message: "تعذر إنهاء التحدي" });
+  }
+});
+
+// ============================================================
+// مراجعة إجابات التحدي بعد التسليم
+// بتفتح للاعب بعد ما يسلّم بس (مش قبلها)، وبتتخزن في الداتابيز عشان
+// متتحسبش تاني ولا تتبعت للموديل أكتر من مرة.
+// ============================================================
+const CHALLENGE_REVIEW_VERSION = "review-v1";
+
+// شرح قصير لكل سؤال: ليه الإجابة الصح صح، ولو اللاعب اختار غلط يبقى غلطه فين.
+// الأسئلة اللي عندها شرح جاهز في الداتابيز مش بتبعت للموديل أصلاً.
+async function aiExplainChallengeQuestions(items) {
+  const geminiKey = normalizeText(process.env.GEMINI_API_KEY);
+  if (!geminiKey || !items.length) return {};
+  const lines = items
+    .map((item, index) => {
+      const options = item.options.map((option, i) => `${i + 1}) ${option}`).join(" | ");
+      const mine =
+        item.myIndex !== null && item.myIndex >= 0
+          ? `\nاختار الطالب: ${item.myIndex + 1}) ${item.options[item.myIndex] || ""}`
+          : "\nالطالب مسابش إجابة";
+      return `س${index + 1}: ${item.text}\nالاختيارات: ${options}\nالصح: ${item.correctIndex + 1}) ${item.options[item.correctIndex] || ""}${mine}`;
+    })
+    .join("\n\n");
+  const prompt = [
+    "انت مدرس علوم أولى ثانوي في مصر، بتراجع مع طالب إجاباته في تحدي بعد ما سلّم.",
+    "لكل سؤال اكتب سطرين بالكتير، بالعربي المصري البسيط: ليه الإجابة الصح هي الصح، ولو الطالب اختار غلط قوله غلطته فين.",
+    "متكتبش مقدمات ولا تلخيص، ومتكررش نص السؤال، ومتتكلمش عن النتيجة أو الدرجة.",
+    "",
+    lines,
+    "",
+    "رجّع JSON بس بالشكل ده:",
+    '[{"i": 1, "why": "الشرح"}]',
+    "بحيث i هو رقم السؤال زي ما هو مكتوب فوق.",
+  ].join("\n");
+  const result = await callGeminiInteractions(geminiKey, prompt);
+  if (!result.ok) return {};
+  const parsed = extractJsonArray(result.text);
+  if (!parsed) return {};
+  const out = {};
+  parsed.forEach((row) => {
+    const index = Number(row && row.i) - 1;
+    const why = normalizeText(String((row && row.why) || "")).slice(0, 600);
+    if (Number.isInteger(index) && index >= 0 && index < items.length && why) out[index] = why;
+  });
+  return out;
+}
+
+app.get("/api/challenge/review/:code", requireStudentAuth, challengeLimiter, async (req, res) => {
+  try {
+    const challenge = await loadChallengeByCode(req.params.code);
+    if (!challenge) return res.status(404).json({ success: false, message: "التحدي مش موجود" });
+    const isCreator = challenge.creator_phone === req.studentPhone;
+    const isOpponent = Boolean(challenge.opponent_phone) && challenge.opponent_phone === req.studentPhone;
+    if (!isCreator && !isOpponent) {
+      return res.status(403).json({ success: false, message: "انت مش في التحدي ده" });
+    }
+    // المراجعة بعد التسليم بس: قبل كده الإجابات الصح متاحة لأي حد يفتحها.
+    const submittedAt = isCreator ? challenge.creator_finished_at : challenge.opponent_finished_at;
+    if (!submittedAt) {
+      return res.status(403).json({
+        success: false,
+        code: "NOT_SUBMITTED",
+        message: "المراجعة بتفتح بعد ما تسلّم التحدي.",
+      });
+    }
+
+    let cached = null;
+    try {
+      cached = await pgGet(`SELECT payload FROM challenge_reviews WHERE challenge_id = ? AND phone = ?`, [challenge.id, req.studentPhone]);
+    } catch (cacheErr) {
+      cached = null;
+    }
+    if (cached && cached.payload) {
+      return res.status(200).json({ success: true, review: cached.payload, cached: true });
+    }
+
+    const questions = await challengeQuestionsFromRow(challenge);
+    const answerRows = await pgAll(
+      `SELECT question_index, answer FROM challenge_answers WHERE challenge_id = ? AND phone = ?`,
+      [challenge.id, req.studentPhone],
+    );
+    const answersByIndex = new Map(
+      answerRows.map((row) => [
+        Number(row.question_index),
+        row.answer === null || row.answer === undefined ? null : Number(row.answer),
+      ]),
+    );
+
+    const items = questions.map((question, index) => {
+      const options = Array.isArray(question.options) ? question.options.map((option) => String(option)) : [];
+      const correctIndex = Number.isFinite(Number(question.correct)) ? Number(question.correct) : -1;
+      const myIndex = answersByIndex.has(index) ? answersByIndex.get(index) : null;
+      return {
+        n: index + 1,
+        text: String(question.q || ""),
+        options,
+        correctIndex,
+        correctText: options[correctIndex] || "",
+        myIndex,
+        myText: myIndex !== null && options[myIndex] ? options[myIndex] : "",
+        isCorrect: myIndex !== null && myIndex === correctIndex,
+        points: questionPoints(question),
+        explanation: String(question.exp || "").trim(),
+        aiExplanation: false,
+      };
+    });
+
+    const needAi = items
+      .map((item, index) => ({ item, index }))
+      .filter((entry) => !entry.item.explanation);
+    if (needAi.length) {
+      const generated = await aiExplainChallengeQuestions(
+        needAi.map((entry) => ({
+          text: entry.item.text,
+          options: entry.item.options,
+          correctIndex: entry.item.correctIndex,
+          myIndex: entry.item.myIndex,
+        })),
+      );
+      Object.keys(generated).forEach((key) => {
+        const entry = needAi[Number(key)];
+        if (entry && generated[key]) {
+          entry.item.explanation = generated[key];
+          entry.item.aiExplanation = true;
+        }
+      });
+    }
+
+    const review = {
+      version: CHALLENGE_REVIEW_VERSION,
+      code: challenge.code,
+      total: items.length,
+      correctCount: items.filter((item) => item.isCorrect).length,
+      aiUsed: items.some((item) => item.aiExplanation),
+      items,
+    };
+
+    try {
+      await pgRun(
+        `INSERT INTO challenge_reviews (challenge_id, phone, payload) VALUES (?, ?, ?)
+         ON CONFLICT (challenge_id, phone) DO UPDATE SET payload = EXCLUDED.payload`,
+        [challenge.id, req.studentPhone, JSON.stringify(review)],
+      );
+    } catch (storeErr) {
+      console.log("تعذر تخزين مراجعة التحدي:", storeErr && storeErr.message);
+    }
+
+    return res.status(200).json({ success: true, review, cached: false });
+  } catch (err) {
+    console.log("خطأ في مراجعة التحدي:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر تحميل المراجعة دلوقتي" });
   }
 });
 
