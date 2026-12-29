@@ -342,6 +342,28 @@ body.d3-challenge .ch-playtop .ch-timer.is-warn::before{ background:#fff; box-sh
 .ch-score.me b{ color:#fff; }
 .ch-score.me span{ color:#DDD3FF; }
 
+/* ---------- مراجعة الإجابات بعد التسليم ---------- */
+.ch-review{ margin-top:16px; border-top:2px dashed var(--d-ink); padding-top:14px; }
+.ch-review-title{ display:flex; align-items:center; gap:8px; margin:0 0 4px; font-size:17px; font-weight:900; color:var(--d-ink); }
+.ch-review-title::before{ content:""; flex:none; width:9px; height:20px; border-radius:5px; background:linear-gradient(180deg,#27C4FF,#6A3CFF); border:1.5px solid var(--d-ink); }
+.ch-review-sum{ margin:0 0 12px; font-size:12.5px; font-weight:700; color:var(--d-muted); line-height:1.7; }
+.ch-rev{ border:2px solid var(--d-ink); border-radius:16px; padding:12px 12px 11px; margin-bottom:10px; background:#fff; box-shadow:-2px 3px 0 var(--d-ink); }
+.ch-rev.ok{ background:#F1FBEA; }
+.ch-rev.no{ background:#FFF1F1; }
+.ch-rev.skip{ background:#F7F5FF; }
+.ch-rev-head{ display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+.ch-rev-n{ font-size:12px; font-weight:900; color:var(--d-pur-d); background:var(--d-pur-l); border:1.5px solid var(--d-ink); border-radius:999px; padding:1px 9px; }
+.ch-rev-badge{ font-size:11.5px; font-weight:900; border-radius:999px; padding:2px 10px; border:1.5px solid var(--d-ink); }
+.ch-rev.ok .ch-rev-badge{ background:#D7F5C4; color:#1B5E12; }
+.ch-rev.no .ch-rev-badge{ background:#FFD6D6; color:#8A1414; }
+.ch-rev.skip .ch-rev-badge{ background:#E6E0FF; color:#3C2A86; }
+.ch-rev-q{ margin:0 0 8px; font-size:14px; font-weight:800; color:var(--d-ink); line-height:1.75; }
+.ch-rev-line{ margin:0 0 4px; font-size:12.5px; font-weight:700; color:var(--d-muted); line-height:1.7; }
+.ch-rev-line b{ color:var(--d-ink); font-weight:900; }
+.ch-rev-line.mine-no b{ color:#B42323; }
+.ch-rev-line.mine-ok b{ color:#1B7A2E; }
+.ch-rev-why{ margin:8px 0 0; font-size:12.5px; font-weight:700; color:#3C2A86; background:#F3EFFF; border:1.5px dashed #B9A8FF; border-radius:12px; padding:8px 10px; line-height:1.8; }
+
 /* ---------- شاشة اللعب: تركيز أكتر ---------- */
 body:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
 body:has(#viewPlay:not([hidden])) .fixed-header{ display:none; }
@@ -540,6 +562,7 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
             <div class="ch-scoreboard" id="resultScores"></div>
             <div id="resultBody"></div>
             <p class="ch-note" id="resultHint"></p>
+            <div id="resultReview" class="ch-review" hidden></div>
             <button type="button" id="backHome" class="ch-btn primary block" style="margin-top:14px">رجوع للتحدي</button>
           </div>
         </section>
@@ -572,7 +595,8 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           answered: {},
           sending: false,
           finished: false,
-          playStartedFor: ""
+          playStartedFor: "",
+          reviewFor: ""
         };
 
         function $(id) { return document.getElementById(id); }
@@ -1144,6 +1168,8 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           gained.textContent = "نقاطك في التحدي: +" + (ch.myPoints || 0) + " نقطة" + (result === "win" ? " (الفايز ٥٠)" : result === "lose" ? " (الخسران ٢٥)" : " (التعادل ٢٥ لكل واحد)");
           body.appendChild(gained);
 
+          loadReview(mine);
+
           var hint = $("resultHint");
           if (theirs && !theirs.finished) {
             hint.textContent = "مستنيين " + (theirs.name || "صاحبك") + " يخلص عشان النتيجة النهائية تتحسب.";
@@ -1152,6 +1178,97 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
             hint.textContent = "المباراة اتسجلت في تاريخ مبارياتكم.";
             stopPoll();
           }
+        }
+
+        // ---------- مراجعة الإجابات (بعد التسليم بس) ----------
+        function loadReview(mine) {
+          var box = $("resultReview");
+          if (!box) return;
+          if (!mine || !mine.finished) {
+            box.hidden = true;
+            box.innerHTML = "";
+            return;
+          }
+          if (S.reviewFor === S.code && box.getAttribute("data-loaded") === "1") return;
+          S.reviewFor = S.code;
+          box.hidden = false;
+          box.setAttribute("data-loaded", "0");
+          box.innerHTML = '<h3 class="ch-review-title">مراجعة إجاباتك</h3><p class="ch-review-sum">بنجهّز الشرح…</p>';
+          api("/api/challenge/review/" + encodeURIComponent(S.code))
+            .then(function (data) {
+              box.setAttribute("data-loaded", "1");
+              renderReview(box, data.review);
+            })
+            .catch(function (err) {
+              box.innerHTML = '<h3 class="ch-review-title">مراجعة إجاباتك</h3>';
+              var note = document.createElement("p");
+              note.className = "ch-review-sum";
+              note.textContent = (err && err.message) || "تعذر تحميل المراجعة دلوقتي.";
+              box.appendChild(note);
+            });
+        }
+
+        function renderReview(box, review) {
+          if (!review || !review.items || !review.items.length) {
+            box.innerHTML = '<h3 class="ch-review-title">مراجعة إجاباتك</h3><p class="ch-review-sum">مفيش أسئلة تتعرض في التحدي ده.</p>';
+            return;
+          }
+          box.innerHTML = "";
+          var title = document.createElement("h3");
+          title.className = "ch-review-title";
+          title.textContent = "مراجعة إجاباتك";
+          box.appendChild(title);
+          var sum = document.createElement("p");
+          sum.className = "ch-review-sum";
+          sum.textContent = "عرفت " + review.correctCount + " من " + review.total + " — تحت كل سؤال سبب الإجابة الصح.";
+          box.appendChild(sum);
+
+          review.items.forEach(function (item) {
+            var card = document.createElement("div");
+            var state = item.myIndex === null || item.myIndex === undefined ? "skip" : item.isCorrect ? "ok" : "no";
+            card.className = "ch-rev " + state;
+
+            var head = document.createElement("div");
+            head.className = "ch-rev-head";
+            var n = document.createElement("span");
+            n.className = "ch-rev-n";
+            n.textContent = "سؤال " + item.n;
+            var badge = document.createElement("span");
+            badge.className = "ch-rev-badge";
+            badge.textContent = state === "ok" ? "صح" : state === "no" ? "غلط" : "مسيبتوش";
+            head.appendChild(n);
+            head.appendChild(badge);
+            card.appendChild(head);
+
+            var q = document.createElement("p");
+            q.className = "ch-rev-q";
+            q.textContent = item.text;
+            card.appendChild(q);
+
+            var mineLine = document.createElement("p");
+            mineLine.className = "ch-rev-line " + (state === "ok" ? "mine-ok" : "mine-no");
+            var mineBold = document.createElement("b");
+            mineBold.textContent = "إجابتك: ";
+            mineLine.appendChild(mineBold);
+            mineLine.appendChild(document.createTextNode(item.myText || "مفيش إجابة"));
+            card.appendChild(mineLine);
+
+            var rightLine = document.createElement("p");
+            rightLine.className = "ch-rev-line";
+            var rightBold = document.createElement("b");
+            rightBold.textContent = "الصح: ";
+            rightLine.appendChild(rightBold);
+            rightLine.appendChild(document.createTextNode(item.correctText || "—"));
+            card.appendChild(rightLine);
+
+            if (item.explanation) {
+              var why = document.createElement("p");
+              why.className = "ch-rev-why";
+              why.textContent = item.explanation;
+              card.appendChild(why);
+            }
+            box.appendChild(card);
+          });
         }
 
         function handleState(ch) {
@@ -1217,6 +1334,7 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           S.challenge = null;
           S.finished = false;
           S.playStartedFor = "";
+          S.reviewFor = "";
           if (history.replaceState) history.replaceState(null, "", "challenge.html");
           show("viewHome");
           loadFriends();
