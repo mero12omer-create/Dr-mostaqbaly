@@ -150,6 +150,29 @@ body.d3-memo .tblwrap{max-width:100%}
 /* ============ الطبع: صفحة A4 واحدة لكل ورقة ============ */
 /* نفس مقاسات الطباعة بالظبط قبل ما نقسّم الصفحات، عشان مفيش سطر يتقص */
 body.d3-memo.printgeom .page{width:793px!important;height:1122px!important;margin:0!important;border-radius:0!important;box-shadow:none!important;border:0!important;overflow:hidden!important}
+
+/* ====== صناديق v3: مهم / متوقع / خط زمني / مقارنة ====== */
+.card.must{background:#FFF9E8;border-color:#B8860B;box-shadow:-3px 4px 0 #B8860B}
+.card.must h4{color:#8A6100}
+.card.must h4:before{content:"⚠ ";font-size:1.05em}
+.card.expect{background:#EFF6FF;border-color:#1D4ED8;box-shadow:-3px 4px 0 #1D4ED8}
+.card.expect h4{color:#1D4ED8}
+.card.expect h4:before{content:"★ ";font-size:1.05em;color:#1D4ED8}
+.tl{position:relative;margin:4px 0 12px;padding-inline-start:30px}
+.tl:before{content:"";position:absolute;inset-inline-start:9px;top:6px;bottom:6px;width:4px;background:var(--p);opacity:.35;border-radius:4px}
+.tl .tlrow{position:relative;margin:0 0 9px}
+.tl .tlrow:before{content:"";position:absolute;inset-inline-start:-27px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--p);border:3px solid #fff;box-shadow:0 0 0 2px var(--p)}
+.tl .tlrow b{color:var(--p);display:block;font-size:14.5px;margin-bottom:1px}
+.tl .tlrow span{display:block;font-size:14px;line-height:1.6}
+table.cmp{width:100%;border-collapse:separate;border-spacing:0;margin:2px 0 12px;font-size:13.5px}
+table.cmp th{background:var(--p);color:#fff;font-weight:900;padding:7px 9px;border:2px solid var(--n);text-align:center;font-size:14px}
+table.cmp th.c1{background:var(--p)}
+table.cmp th.c2{background:#7B3FA0}
+table.cmp td{border:2px solid var(--n);border-top:0;padding:6px 9px;vertical-align:top}
+table.cmp tr:first-child th:first-child{border-start-start-radius:12px}
+table.cmp tr:first-child th:last-child{border-start-end-radius:12px}
+table.cmp td.crit{background:#F4F1FF;font-weight:900;color:var(--n);white-space:nowrap}
+
 @media print{
   body.d3-page.d3-memo{padding:0!important;margin:0!important;background:#fff!important}
   body.d3-memo .v2-nav{display:none!important}
@@ -293,6 +316,29 @@ svg.diag .hubt{font-size:13px;fill:#fff}
 @media screen and (max-width:820px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* --- الطبع: من غير شريط الصفحة ولا زرار الرجوع --- */
+
+/* ====== صناديق v3: مهم / متوقع / خط زمني / مقارنة ====== */
+.card.must{background:#FFF9E8;border-color:#B8860B;box-shadow:-3px 4px 0 #B8860B}
+.card.must h4{color:#8A6100}
+.card.must h4:before{content:"⚠ ";font-size:1.05em}
+.card.expect{background:#EFF6FF;border-color:#1D4ED8;box-shadow:-3px 4px 0 #1D4ED8}
+.card.expect h4{color:#1D4ED8}
+.card.expect h4:before{content:"★ ";font-size:1.05em;color:#1D4ED8}
+.tl{position:relative;margin:4px 0 12px;padding-inline-start:30px}
+.tl:before{content:"";position:absolute;inset-inline-start:9px;top:6px;bottom:6px;width:4px;background:var(--p);opacity:.35;border-radius:4px}
+.tl .tlrow{position:relative;margin:0 0 9px}
+.tl .tlrow:before{content:"";position:absolute;inset-inline-start:-27px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--p);border:3px solid #fff;box-shadow:0 0 0 2px var(--p)}
+.tl .tlrow b{color:var(--p);display:block;font-size:14.5px;margin-bottom:1px}
+.tl .tlrow span{display:block;font-size:14px;line-height:1.6}
+table.cmp{width:100%;border-collapse:separate;border-spacing:0;margin:2px 0 12px;font-size:13.5px}
+table.cmp th{background:var(--p);color:#fff;font-weight:900;padding:7px 9px;border:2px solid var(--n);text-align:center;font-size:14px}
+table.cmp th.c1{background:var(--p)}
+table.cmp th.c2{background:#7B3FA0}
+table.cmp td{border:2px solid var(--n);border-top:0;padding:6px 9px;vertical-align:top}
+table.cmp tr:first-child th:first-child{border-start-start-radius:12px}
+table.cmp tr:first-child th:last-child{border-start-end-radius:12px}
+table.cmp td.crit{background:#F4F1FF;font-weight:900;color:var(--n);white-space:nowrap}
+
 @media print{
   body.d3-page.d3-memo{padding:0!important;margin:0!important}
   .memo-home-wrap{display:none!important}
@@ -307,21 +353,21 @@ svg.diag .hubt{font-size:13px;fill:#fff}
 #book .keygrid span i{font-style:normal;font-size:14px;color:var(--n)}
 #book.compact .keygrid{gap:6px}
 #book.compact .keygrid span{padding:5px 3px;font-size:12.5px}
-#book.compact .page:not(.cover){font-size:14px;line-height:1.55}
-#book.compact .blk{margin:0 0 7px}
-#book.compact h2.lesson{font-size:23px;margin:0 0 6px}
-#book.compact h3.sec,#book.compact h3.sec2,#book.compact h3.sec3{font-size:16px;margin:0 0 7px}
-#book.compact .card{padding:6px 12px;border-width:2.5px;border-radius:12px;box-shadow:-2px 3px 0 var(--n)}
-#book.compact .card h4{font-size:15.5px}
-#book.compact .card p{font-size:13.5px;line-height:1.6}
+#book.compact .page:not(.cover){font-size:15.5px;line-height:1.62}
+#book.compact .blk{margin:0 0 13px}
+#book.compact h2.lesson{font-size:27px;margin:0 0 10px}
+#book.compact h3.sec,#book.compact h3.sec2,#book.compact h3.sec3{font-size:19px;margin:0 0 11px}
+#book.compact .card{padding:11px 15px;border-width:2.5px;border-radius:14px;box-shadow:-2px 3px 0 var(--n)}
+#book.compact .card h4{font-size:18px;margin-bottom:5px}
+#book.compact .card p{font-size:15px;line-height:1.7}
 #book.compact .drow .dval p,#book.compact .defnote p{font-size:13.5px}
-#book.compact table{font-size:12.8px}
-#book.compact th,#book.compact td{padding:3px 7px}
-#book.compact .q h4{font-size:14px}
-#book.compact .q p,#book.compact .q .opts span{font-size:13.2px}
-#book.compact .q>div{padding:4px 12px}
-#book.compact .diagwrap{padding:6px 8px 4px;margin:0 0 7px}
-#book.compact .dt{font-size:13px;margin:0 2px 2px}
+#book.compact table{font-size:13.8px}
+#book.compact th,#book.compact td{padding:6px 9px}
+#book.compact .q h4{font-size:16px}
+#book.compact .q p,#book.compact .q .opts span{font-size:14.6px;line-height:1.65}
+#book.compact .q>div{padding:8px 14px}
+#book.compact .diagwrap{padding:10px 10px 6px;margin:0 0 13px}
+#book.compact .dt{font-size:15px;margin:0 2px 5px}
 #book.compact .numcard b{font-size:22px}
 #book.compact .numcard span{font-size:11.5px}
 
@@ -578,8 +624,8 @@ function pickStyle(m,text){
 }
 
 /* ================== قراءة المحتوى ================== */
-var NAMES=['فكرة','مفهوم','مخطط','قطرات','جدول','خطوات','خطأ','ركز','سؤال','مراجعة','كبسولة','ختام','ستيكر','صفحة','قائمة','فقرة','دورة','طبقات','سلسلة','نسب','أرقام','امتحان','مفتاح'];
-var TAGGED=/\[(فكرة|مفهوم|مخطط|قطرات|جدول|خطوات|خطأ|ركز|سؤال|مراجعة|كبسولة|ختام|ستيكر|صفحة|قائمة|فقرة|دورة|طبقات|سلسلة|نسب|أرقام|امتحان|مفتاح)\s*\]/;
+var NAMES=['فكرة','مفهوم','مخطط','قطرات','جدول','خطوات','خطأ','ركز','سؤال','مراجعة','كبسولة','ختام','ستيكر','صفحة','قائمة','فقرة','دورة','طبقات','سلسلة','نسب','أرقام','امتحان','مفتاح','مهم','متوقع','خط-زمني','مقارنة'];
+var TAGGED=/\[(فكرة|مفهوم|مخطط|قطرات|جدول|خطوات|خطأ|ركز|سؤال|مراجعة|كبسولة|ختام|ستيكر|صفحة|قائمة|فقرة|دورة|طبقات|سلسلة|نسب|أرقام|امتحان|مفتاح|مهم|متوقع|خط-زمني|مقارنة)\s*\]/;
 
 function parse(text){
   var meta={},list=[],cur=null;
@@ -791,7 +837,7 @@ function svgChain(b,d){
 function svgDonut(b,d){
   var it=diagItems(b).map(function(x){return {n:x.n,s:x.s,v:parseFloat(String(x.v||x.s||'0').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)}))||0}});
   var tot=it.reduce(function(a,x){return a+x.v},0)||100;
-  var W=720,H=270,cx=158,cy=135,r=92,sw=46,C=2*Math.PI*r;
+  var W=620,H=270,cx=140,cy=135,r=88,sw=44,C=2*Math.PI*r;
   var s=diagBox(b.t,d);s.setAttribute('viewBox','0 0 '+W+' '+H);
   var pal=['var(--p)','var(--b)','#FFB020','#8B5CF6','#EF4444'];
   var off=0;
@@ -804,11 +850,11 @@ function svgDonut(b,d){
   sv('circle',{cx:cx,cy:cy,r:r-sw/2-2,fill:'#fff'},s);
   svTxt(cx,cy+2,'١٠٠٪','lbl',s).setAttribute('font-size','18');
   it.forEach(function(x,i){
-    var y=62+i*52;
-    sv('rect',{x:W-46,y:y-16,width:22,height:22,rx:6,fill:pal[i%pal.length]},s);
-    var t=svTxt(W-60,y,x.n.slice(0,32),'lbl',s);t.setAttribute('text-anchor','end');
-    t.setAttribute('font-size','15');
-    var t2=svTxt(W-60,y+18,x.v+'٪','sub',s);t2.setAttribute('text-anchor','end');t2.setAttribute('font-size','12.5');
+    var y=64+i*54;
+    sv('rect',{x:W-30,y:y-15,width:20,height:20,rx:6,fill:pal[i%pal.length]},s);
+    var t=svTxt(W-40,y,x.n.slice(0,30),'lbl',s);t.setAttribute('text-anchor','start');
+    t.setAttribute('font-size','14.5');
+    var t2=svTxt(W-40,y+18,x.v+'٪','sub',s);t2.setAttribute('text-anchor','start');t2.setAttribute('font-size','12.5');
   });
 }
 /* أرقام مهمة */
@@ -928,6 +974,25 @@ function build(b,S){
     b.l.forEach(function(x){var pr=String(x).split('|');if(pr.length<2)return;
       var cell=el('span','',null,kg);el('b','',num(pr[0].trim()),cell);el('i','',pr[1].trim(),cell)});
   }
+  else if(b.k==='مهم'){
+    c=el('div','card must',null,d);el('h4','','مهم وخلي بالك',c);all.forEach(function(x){rich(x,c)});
+  }
+  else if(b.k==='متوقع'){
+    c=el('div','card expect',null,d);el('h4','','متوقع في الامتحان',c);all.forEach(function(x){rich(x,c)});
+  }
+  else if(b.k==='خط-زمني'){
+    c=el('div','tl',null,d);
+    b.l.forEach(function(x){var p=String(x).split('|'),r=el('div','tlrow',null,c);
+      el('b','',(p[1]!=null?p[0]:'').trim(),r);el('span','',(p[1]!=null?p[1]:p[0]).trim(),r)});
+  }
+  else if(b.k==='مقارنة'){
+    c=el('table','cmp',null,d);var hr=el('tr','',null,el('thead','',null,c));
+    var hs=String(b.t||'').split('|');
+    el('th','c0','وجه المقارنة',hr);el('th','c1',(hs[0]||'الأول').trim(),hr);el('th','c2',(hs[1]||'الثاني').trim(),hr);
+    var tb2=el('tbody','',null,c);
+    b.l.forEach(function(x){var p=String(x).split('|');var tr=el('tr','',null,tb2);
+      el('td','crit',(p[0]||'').trim(),tr);el('td','',(p[1]||'').trim(),tr);el('td','',(p[2]||'').trim(),tr)});
+  }
   else if(b.k==='خطأ'){
     c=el('div','card wrong',null,d);el('h4','','خطأ شائع !',c);all.forEach(function(x){rich(x,c)});
   }
@@ -1010,6 +1075,7 @@ function render(){
   book.classList.toggle('compact',(r.list||[]).length>=40);
   ['مادة','صف','ترم','وحدة'].forEach(function(k){if(!m[k])warns.push('ناقص سطر «'+k+':» في أول المحتوى')});
   cover(m,T);
+  var BIGK={'جدول':1,'مخطط':1,'مقارنة':1,'طبقات':1,'سلسلة':1,'نسب':1,'خط-زمني':1,'دورة':1};
   var units=[],list=r.list,i;
   for(i=0;i<list.length;i++){
     var b=list[i],n=list[i+1];
@@ -1019,7 +1085,7 @@ function render(){
       var duo=el('div','duo');duo.appendChild(e);duo.appendChild(build(n,S));e=duo;i++;
     }
     else if(b.k==='قطرات'&&n&&n.k==='جدول'){var w=el('div','water blk');w.appendChild(e);w.appendChild(build(n,S));e=w;i++}
-    units.push(e);
+    e.__big=!!BIGK[b.k];units.push(e);
   }
   /* الجداول في نمط «جداول»: التعريفات المتتالية تتلم في جدول واحد */
   if(S.id==='tables'){
@@ -1037,10 +1103,15 @@ function render(){
     }
     units=merged;
   }
-  var body=newPage(m,S);
+  var body=newPage(m,S),bigN=0;
   units.forEach(function(u){
     if(!u){if(body.children.length)body=newPage(m,S);return}
+    if(u.__big&&bigN>=3&&body.children.length>1){
+      var car=[];while(body.lastElementChild&&(body.lastElementChild.querySelector&&body.lastElementChild.querySelector('h2,h3'))&&body.children.length>1){car.unshift(body.lastElementChild);body.removeChild(body.lastElementChild)}
+      body=newPage(m,S);bigN=0;car.forEach(function(c){body.appendChild(c)});
+    }
     body.appendChild(u);
+    if(u.__big)bigN++;
     if(over(body)){
       body.removeChild(u);
       var carry=[],last;
