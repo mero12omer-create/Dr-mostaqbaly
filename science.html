@@ -477,6 +477,16 @@
         display: flex;
         justify-content: center;
       }
+      /* شريط «كمّل بعدين» ثابت تحت — لازم يفضل فوق شريط التنقل السفلي (اللي اتضاف ٢٧ ديسمبر) */
+      @media (max-width: 899px) {
+        .sci-pause {
+          bottom: calc(var(--v2-nav-h, 68px) + 28px + env(safe-area-inset-bottom));
+          z-index: 1300;
+        }
+        body.d3-science {
+          padding-bottom: calc(var(--v2-nav-h, 68px) + 96px);
+        }
+      }
       .sci-pause button {
         pointer-events: auto;
         width: 100%;
@@ -1134,11 +1144,11 @@
               '<div class="sci-essay-box">' +
               '<textarea id="sciEssayInput" placeholder="اكتب إجابتك هنا… (اختياري)">' + esc(draft) + "</textarea>" +
               '<div class="sci-essay-actions"><button class="sci-btn ghost" type="button" id="sciReveal">شوف الإجابة النموذجية</button>' +
-              '<button class="sci-btn" type="button" id="sciGradeAi">قيّم إجابتي بالـAI</button>' +
+              '<button class="sci-btn" type="button" id="sciGradeAi">سلّم إجابتي</button>' +
               '<button class="sci-btn ghost" type="button" id="sciPhotoPick">📷 ارفع صورة حلك من الكراسة</button></div>' +
               '<input type="file" id="sciEssayFile" accept="image/*" capture="environment" hidden />' +
               '<div id="sciPhotoPreview" class="sci-photo-preview" hidden><img id="sciPhotoImg" alt="صورة الحل" /></div>' +
-              '<div id="sciPhotoActions" class="sci-essay-actions" hidden><button class="sci-btn" type="button" id="sciPhotoUpload">ارفع الصورة وصحّح</button>' +
+              '<div id="sciPhotoActions" class="sci-essay-actions" hidden><button class="sci-btn" type="button" id="sciPhotoUpload">سلّم صورة حلك</button>' +
               '<button class="sci-btn ghost" type="button" id="sciPhotoReplace">إعادة رفع صورة تانية</button></div>' +
               "</div>" +
               '<div id="sciAiBox" class="sci-ai-box" hidden></div>' +
@@ -1152,7 +1162,7 @@
               revealEssay(q);
             });
             el("sciGradeAi").addEventListener("click", function () {
-              gradeEssayWithAI(q);
+              submitEssayAnswer(q);
             });
             wireEssayPhoto(q);
             if (record) {
@@ -1349,6 +1359,16 @@
               }
               var box = el("sciAiBox");
               renderSubmissionGrade(box, d.submission);
+              renderModel(q);
+              el("sciNext").hidden = false;
+              if (d.pointsAwarded > 0) {
+                cheer("إجابة صح! +" + ar(d.pointsAwarded) + " نقطة");
+                if (typeof d.newPoints === "number") {
+                  state.points = d.newPoints;
+                  var chipPhoto = el("sciPointsChip");
+                  if (chipPhoto) chipPhoto.textContent = "★ " + ar(state.points) + " نقطة";
+                }
+              }
               if (d.grading && d.grading.needsReview && !(d.submission && d.submission.score !== null)) {
                 sciPhotoStatus(d.grading.message || "إجابتك اتحفظت، والتصحيح محتاج مراجعة من المعلم.");
               }
@@ -1380,50 +1400,72 @@
           }
         }
 
-        function gradeEssayWithAI(q) {
+        // تسليم إجابة مقالية: بنحفظ الإجابة الأول وبعدها التصحيح بالـAI بيشتغل
+        // تلقائي (مفيش زرار تصحيح منفصل)، والنقاط بتتحسب لو الدرجة ٦٠٪ أو أكتر.
+        function submitEssayAnswer(q) {
           var input = el("sciEssayInput");
           var box = el("sciAiBox");
           var answer = (input && input.value ? input.value : "").trim();
           box.hidden = false;
           if (answer.length < 15) {
-            box.innerHTML = '<p class="sci-ai-note">اكتب إجابتك الأول (١٥ حرف على الأقل) وبعدين اطلب التصحيح.</p>';
+            box.innerHTML = '<p class="sci-ai-note">اكتب إجابتك الأول (١٥ حرف على الأقل) وبعدين سلّمها.</p>';
             return;
           }
           if (!TOKEN) {
             box.innerHTML = '<p class="sci-ai-note">سجّل دخولك الأول عشان المصحح الذكي يشتغل.</p>';
             return;
           }
-          box.innerHTML = '<p class="sci-ai-note">بنصحّح إجابتك… استنى لحظات.</p>';
-          fetch("/api/essay-grade", {
+          if (state.busy) return;
+          state.busy = true;
+          box.innerHTML = '<p class="sci-ai-note">بنحفظ إجابتك ونصحّحها… استنى لحظات.</p>';
+          api("/api/science/answer", {
             method: "POST",
-            headers: { "Content-Type": "application/json", "x-student-token": TOKEN },
-            body: JSON.stringify({
-              unit: state.unit,
-              number: q.n,
-              question: q.text || "",
-              answer: answer,
-              modelAnswer: q.answer || "",
-              subject: "علوم",
-            }),
+            body: JSON.stringify({ unit: state.unit, number: q.n, choice: null, text: answer }),
           })
-            .then(function (r) {
-              return r.json().then(function (d) {
-                return { ok: r.ok, d: d || {} };
+            .then(function () {
+              return fetch("/api/essay-grade", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-student-token": TOKEN },
+                body: JSON.stringify({
+                  unit: state.unit,
+                  number: q.n,
+                  question: q.text || "",
+                  answer: answer,
+                  modelAnswer: q.answer || "",
+                  subject: "علوم",
+                }),
               });
             })
+            .then(function (r) {
+              return r.json().then(function (d) { return { ok: r.ok, d: d || {} }; });
+            })
             .then(function (res) {
+              state.busy = false;
               var d = res.d || {};
               if (!res.ok || !d.success) {
                 box.innerHTML = '<p class="sci-ai-note">' + esc(d.message || "تعذر التصحيح دلوقتي، جرّب تاني.") + "</p>";
                 return;
               }
               renderAiGrade(box, d);
+              // الإجابة النموذجية بتظهر بعد التصحيح التلقائي.
+              renderModel(q);
+              el("sciNext").hidden = false;
+              if (d.pointsAwarded > 0) {
+                cheer("إجابة صح! +" + ar(d.pointsAwarded) + " نقطة");
+                if (typeof d.newPoints === "number") {
+                  state.points = d.newPoints;
+                  var chip = el("sciPointsChip");
+                  if (chip) chip.textContent = "★ " + ar(state.points) + " نقطة";
+                }
+              } else if (typeof d.score === "number") {
+                cheer(d.score / (d.maxScore || 100) >= 0.6 ? "تصحيحك جاهز" : "بص على الملاحظات وكمّل", "hot");
+              }
             })
             .catch(function () {
+              state.busy = false;
               box.innerHTML = '<p class="sci-ai-note">تعذر الاتصال بالمصحح الذكي، جرّب تاني.</p>';
             });
         }
-
 
         function renderAiGrade(box, d) {
           if (!box) return;

@@ -297,6 +297,39 @@ function pgAll(sql, params) {
   });
 }
 
+// نقاط السؤال المقالي في العلوم: ٣ نقاط مرة واحدة لكل سؤال لو الدرجة ≥ ٦٠٪.
+const ESSAY_POINTS = 3;
+const ESSAY_PASS_RATIO = 0.6;
+async function awardScienceEssayPoints(phone, unit, number, score, maxScore) {
+  const max = Number(maxScore) || 0;
+  const value = Number(score);
+  if (!phone || !Number.isInteger(unit) || !Number.isInteger(number) || !max || !Number.isFinite(value)) {
+    return { pointsAwarded: 0, newPoints: null };
+  }
+  if (value / max < ESSAY_PASS_RATIO) return { pointsAwarded: 0, newPoints: null };
+  try {
+    await pgRun(
+      `INSERT INTO science_progress (phone, unit, number, selected, is_correct) VALUES (?, ?, ?, NULL, NULL) ON CONFLICT (phone, unit, number) DO NOTHING`,
+      [phone, unit, number],
+    );
+    const marked = await pgGet(
+      `UPDATE science_progress SET points_awarded = TRUE
+        WHERE phone = ? AND unit = ? AND number = ? AND COALESCE(points_awarded, FALSE) = FALSE
+        RETURNING number`,
+      [phone, unit, number],
+    );
+    if (!marked) return { pointsAwarded: 0, newPoints: null };
+    const updated = await pgGet(
+      `UPDATE users SET points = COALESCE(points, 0) + ? WHERE phone = ? RETURNING points`,
+      [ESSAY_POINTS, phone],
+    );
+    return { pointsAwarded: ESSAY_POINTS, newPoints: updated ? Number(updated.points) : null };
+  } catch (error) {
+    console.log("تعذر إضافة نقاط المقالي:", error && error.message);
+    return { pointsAwarded: 0, newPoints: null };
+  }
+}
+
 function pgRun(sql, params) {
   return new Promise((resolve, reject) => {
     db.run(sql, params, function (err) {
@@ -731,8 +764,26 @@ module.exports = function registerAnswerGrading(app, deps) {
     }
 
     const saved = await pgGet(`SELECT * FROM answer_submissions WHERE id = ?`, [submission.id]);
+
+    // نقاط المقالي في تقييمات العلوم: ٣ نقاط مرة واحدة لو الدرجة ≥ ٦٠٪.
+    let pointsAwarded = 0;
+    let newPoints = null;
+    if (String(target.refKey || "").startsWith("sci:") && saved && saved.score !== null && saved.score !== undefined) {
+      const award = await awardScienceEssayPoints(
+        req.studentPhone,
+        Number(String(target.refKey).split(":")[1]),
+        Number(target.questionIndex),
+        Number(saved.score),
+        Number(saved.ai_max_score || saved.max_score || target.maxScore || 0),
+      );
+      pointsAwarded = award.pointsAwarded;
+      newPoints = award.newPoints;
+    }
+
     return res.status(200).json({
       success: true,
+      pointsAwarded,
+      newPoints,
       submission: await publicSubmission(saved, runtime),
       grading: {
         ok: Boolean(grading.ok),
