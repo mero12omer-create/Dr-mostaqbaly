@@ -1564,6 +1564,54 @@ body.exams-page .exam-essay-box textarea {
   resize: vertical;
 }
 body.exams-page .exam-essay-note { margin: 8px 2px 0; font-size: 12px; font-weight: 700; color: var(--x-muted); }
+body.exams-page .exam-essay-switch { display: flex; gap: 8px; margin-bottom: 10px; }
+body.exams-page .exam-essay-tab {
+  flex: 1 1 0; padding: 10px 8px; border-radius: 12px; border: 2px solid var(--x-line);
+  background: #fff; color: var(--x-ink); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+body.exams-page .exam-essay-tab.is-active { border-color: var(--x-accent, #6d5bd0); background: #f3f0ff; }
+body.exams-page .exam-essay-pane[hidden] { display: none; }
+body.exams-page .exam-essay-grade-btn,
+body.exams-page .exam-essay-pick {
+  width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 0;
+  background: var(--x-accent, #6d5bd0); color: #fff; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+}
+body.exams-page .exam-essay-pick { margin-top: 0; background: #eef2ff; color: #3730a3; border: 2px dashed #c7d2fe; }
+body.exams-page .exam-essay-preview { margin-top: 10px; }
+body.exams-page .exam-essay-preview img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 12px; border: 1px solid var(--x-line); background: #fafafa; }
+body.exams-page .exam-essay-preview-actions { display: flex; gap: 8px; margin-top: 8px; }
+body.exams-page .exam-essay-preview-actions button {
+  flex: 1 1 0; padding: 10px 8px; border-radius: 12px; border: 2px solid var(--x-line); background: #fff;
+  font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; color: var(--x-ink);
+}
+body.exams-page .exam-essay-preview-actions button.is-primary { background: var(--x-accent, #6d5bd0); border-color: var(--x-accent, #6d5bd0); color: #fff; }
+body.exams-page .exam-essay-status { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 800; background: #eef2ff; color: #3730a3; }
+body.exams-page .exam-essay-status.busy { background: #fff7ed; color: #9a3412; }
+body.exams-page .exam-essay-status.warn { background: #fef2f2; color: #991b1b; }
+body.exams-page .exam-essay-status.ok { background: #ecfdf5; color: #065f46; }
+body.exams-page .exam-essay-status .spin {
+  display: inline-block; width: 12px; height: 12px; margin-inline-end: 6px; border-radius: 50%;
+  border: 2px solid currentColor; border-top-color: transparent; animation: examSpin .8s linear infinite; vertical-align: -2px;
+}
+@keyframes examSpin { to { transform: rotate(360deg); } }
+body.exams-page .exam-essay-grade { margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--x-line); background: #fff; }
+body.exams-page .exam-essay-grade[hidden] { display: none; }
+body.exams-page .exam-essay-grade-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+body.exams-page .exam-essay-verdict { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; }
+body.exams-page .exam-essay-verdict.ok { background: #dcfce7; color: #166534; }
+body.exams-page .exam-essay-verdict.partial { background: #fef3c7; color: #92400e; }
+body.exams-page .exam-essay-verdict.bad { background: #fee2e2; color: #991b1b; }
+body.exams-page .exam-essay-verdict.unknown { background: #e2e8f0; color: #334155; }
+body.exams-page .exam-essay-score { font-size: 15px; font-weight: 900; color: var(--x-ink); }
+body.exams-page .exam-essay-comment { margin: 0 0 8px; font-size: 14px; line-height: 1.8; color: var(--x-ink); }
+body.exams-page .exam-essay-missing { margin: 0 0 10px; padding-inline-start: 18px; font-size: 13px; color: #991b1b; line-height: 1.8; }
+body.exams-page .exam-essay-model { background: #f8fafc; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.9; color: var(--x-ink); white-space: pre-wrap; unicode-bidi: plaintext; }
+body.exams-page .exam-essay-model b { display: block; margin-bottom: 4px; color: #3730a3; }
+body.exams-page .exam-essay-math { display: block; font-family: inherit; white-space: pre-wrap; unicode-bidi: plaintext; }
+body.exams-page .exam-essay-math[dir="ltr"] { text-align: left; }
+body.exams-page .exam-essay-review { margin: 10px 0 0; font-size: 12.5px; font-weight: 800; color: #9a3412; }
+body.exams-page .exam-essay-thumb { display: block; margin-top: 10px; font-size: 12.5px; font-weight: 800; color: #3730a3; }
+body.exams-page .exam-essay-thumb img { display: block; margin-top: 6px; width: 100%; max-height: 180px; object-fit: contain; border-radius: 10px; border: 1px solid var(--x-line); }
 /* مودال تأكيد التسليم */
 body.exams-page .exam-submit-overlay {
   position: fixed;
@@ -2240,6 +2288,219 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         });
       }
 
+      // ====== تصحيح الأسئلة المقالية: نص أو صورة من الكراسة ======
+      let examEssayPendingFile = null;
+      let examEssayBusy = false;
+
+      function examEssayToken() {
+        try { return localStorage.getItem("studentAuthToken") || ""; } catch (e) { return ""; }
+      }
+
+      function examEssaySetStatus(text, kind) {
+        const box = document.getElementById("examEssayStatus");
+        if (!box) return;
+        if (!text) {
+          box.hidden = true;
+          box.className = "exam-essay-status";
+          box.innerHTML = "";
+          return;
+        }
+        box.hidden = false;
+        box.className = "exam-essay-status" + (kind ? " " + kind : "");
+        box.innerHTML = text;
+      }
+
+      function examEssayVerdictClass(verdict, score, maxScore) {
+        const value = String(verdict || "");
+        if (value.indexOf("مش واضح") > -1) return "unknown";
+        if (value.indexOf("جزئي") > -1) return "partial";
+        if (value.indexOf("صح") === 0) return score !== null && maxScore && Number(score) >= Number(maxScore) ? "ok" : "partial";
+        if (value.indexOf("غلط") > -1) return "bad";
+        return score === null ? "unknown" : Number(score) > 0 ? "partial" : "bad";
+      }
+
+      function examEssayShowGrade(sub) {
+        const box = document.getElementById("examEssayGradeBox");
+        if (!box || !sub) return;
+        const score = sub.score === null || sub.score === undefined ? null : Number(sub.score);
+        const maxScore = sub.maxScore === null || sub.maxScore === undefined ? null : Number(sub.maxScore);
+        const cls = examEssayVerdictClass(sub.verdict, score, maxScore);
+        let html = '<div class="exam-essay-grade-head">';
+        html += '<span class="exam-essay-verdict ' + cls + '">' + escapeExamHtml(sub.verdict || (score === null ? "محتاج مراجعة" : "تصحيح")) + "</span>";
+        if (score !== null) html += '<span class="exam-essay-score">' + score + (maxScore ? " / " + maxScore : "") + " درجة</span>";
+        html += "</div>";
+        if (sub.comment) html += '<p class="exam-essay-comment">' + escapeExamHtml(sub.comment) + "</p>";
+        if (Array.isArray(sub.missing) && sub.missing.length) {
+          html += '<ul class="exam-essay-missing">' + sub.missing.map(function (item) { return "<li>" + escapeExamHtml(item) + "</li>"; }).join("") + "</ul>";
+        }
+        if (sub.modelAnswer) {
+          const modelDir = /[\u0600-\u06FF]/.test(sub.modelAnswer) ? "rtl" : "ltr";
+          // الحل النموذجي بيتحط جوه <code> عشان سكريبت توحيد الأرقام في المنصة
+          // بيتخطى CODE/PRE — وإلا أرقام الرياضيات بتتحول لعربي-هندي وترتيبها يبوظ.
+          html += '<div class="exam-essay-model"><b>الإجابة النموذجية</b><code class="exam-essay-math" dir="' + modelDir + '">' + escapeExamHtml(sub.modelAnswer) + "</code></div>";
+        }
+        if (sub.humanNote) {
+          html += '<p class="exam-essay-review">ملاحظة المعلم: ' + escapeExamHtml(sub.humanNote) + "</p>";
+        } else if (sub.needsReview) {
+          html += '<p class="exam-essay-review">التصحيح ده محتاج مراجعة من المعلم — الدرجة النهائية بعد المراجعة.</p>';
+        }
+        if (sub.imageUrl) {
+          html += '<span class="exam-essay-thumb">صورة حلك المرفوعة<img src="' + escapeExamHtml(sub.imageUrl) + '" alt="صورة الحل" /></span>';
+        }
+        box.hidden = false;
+        box.innerHTML = html;
+      }
+
+      async function examEssayLoadSaved(qIdx) {
+        const token = examEssayToken();
+        if (!token || !activeExamId) return;
+        try {
+          const res = await fetch(
+            "/api/answer-submissions?scope=exam&examId=" + encodeURIComponent(activeExamId) + "&questionIndex=" + encodeURIComponent(qIdx),
+            { headers: { "x-student-token": token } },
+          );
+          const data = await res.json();
+          if (data && data.success && data.submission) {
+            examEssayShowGrade(data.submission);
+            if (data.submission.status === "pending") examEssaySetStatus('<span class="spin"></span> إجابتك بتتصحح…', "busy");
+          }
+        } catch (e) {
+          /* مفيش تصحيح محفوظ */
+        }
+      }
+
+      function examEssayHandleResponse(data, res) {
+        if (!res.ok || !data || !data.success) {
+          examEssaySetStatus(escapeExamHtml((data && data.message) || "تعذر إرسال إجابتك، جرّب تاني."), "warn");
+          return false;
+        }
+        examEssayShowGrade(data.submission);
+        if (data.submission && data.submission.status === "pending") {
+          examEssaySetStatus('<span class="spin"></span> إجابتك اتحفظت وبتتصحح…', "busy");
+        } else if (data.grading && data.grading.needsReview) {
+          examEssaySetStatus(escapeExamHtml(data.grading.message || "إجابتك اتحفظت، والتصحيح محتاج مراجعة من المعلم."), "ok");
+        } else {
+          examEssaySetStatus("تم التصحيح ✓ — تقدر تعدّل إجابتك وترفع تاني لو حابب.", "ok");
+        }
+        return true;
+      }
+
+      async function examEssaySubmitText(qIdx) {
+        if (examEssayBusy) return;
+        const token = examEssayToken();
+        if (!token) return examEssaySetStatus("سجّل دخولك الأول عشان المصحح الذكي يشتغل.", "warn");
+        if (!activeExamId) return examEssaySetStatus("المحتوى ده قديم ومش مربوط بسجل الخادم — التصحيح الذكي مش متاح فيه.", "warn");
+        const input = document.getElementById("examEssayInput");
+        const text = (input && input.value ? input.value : "").trim();
+        if (text.length < 3) return examEssaySetStatus("اكتب إجابتك الأول وبعدين اطلب التصحيح.", "warn");
+        examEssayBusy = true;
+        examEssaySetStatus('<span class="spin"></span> بنصحّح إجابتك… استنى لحظات.', "busy");
+        try {
+          const res = await fetch("/api/answer-submissions/text", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-student-token": token },
+            body: JSON.stringify({ scope: "exam", examId: Number(activeExamId), questionIndex: qIdx, text: text }),
+          });
+          const data = await res.json();
+          examEssayHandleResponse(data, res);
+        } catch (error) {
+          examEssaySetStatus("تعذر الاتصال بالمصحح الذكي، جرّب تاني.", "warn");
+        } finally {
+          examEssayBusy = false;
+        }
+      }
+
+      async function examEssayUploadPhoto(qIdx) {
+        if (examEssayBusy) return;
+        const token = examEssayToken();
+        if (!token) return examEssaySetStatus("سجّل دخولك الأول عشان ترفع صورة حلك.", "warn");
+        if (!activeExamId) return examEssaySetStatus("المحتوى ده قديم ومش مربوط بسجل الخادم — ارفع الصورة من امتحان حالي.", "warn");
+        if (!examEssayPendingFile) return examEssaySetStatus("اختار صورة حلك الأول.", "warn");
+        if (examEssayPendingFile.size > 5 * 1024 * 1024) {
+          return examEssaySetStatus("الصورة أكبر من ٥ ميجا. صوّرها بدقة أقل وجرّب تاني.", "warn");
+        }
+        examEssayBusy = true;
+        examEssaySetStatus('<span class="spin"></span> بنرفع الصورة ونصحّحها… ممكن تاخد نص دقيقة.', "busy");
+        try {
+          const form = new FormData();
+          form.append("image", examEssayPendingFile);
+          form.append("scope", "exam");
+          form.append("examId", String(activeExamId));
+          form.append("questionIndex", String(qIdx));
+          const res = await fetch("/api/answer-submissions/image", {
+            method: "POST",
+            headers: { "x-student-token": token },
+            body: form,
+          });
+          const data = await res.json();
+          examEssayHandleResponse(data, res);
+        } catch (error) {
+          examEssaySetStatus("تعذر رفع الصورة، جرّب تاني.", "warn");
+        } finally {
+          examEssayBusy = false;
+        }
+      }
+
+      function examEssayWire(qIdx) {
+        examEssayPendingFile = null;
+        const box = document.getElementById("examEssayGradeBox");
+        if (box) {
+          box.hidden = true;
+          box.innerHTML = "";
+        }
+        examEssaySetStatus("");
+
+        document.querySelectorAll(".exam-essay-tab").forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            const mode = tab.dataset.essayMode;
+            document.querySelectorAll(".exam-essay-tab").forEach(function (other) {
+              other.classList.toggle("is-active", other === tab);
+            });
+            document.querySelectorAll("[data-essay-pane]").forEach(function (pane) {
+              pane.hidden = pane.dataset.essayPane !== mode;
+            });
+          });
+        });
+
+        const fileInput = document.getElementById("examEssayFile");
+        const preview = document.getElementById("examEssayPreview");
+        const previewImg = document.getElementById("examEssayPreviewImg");
+        const pick = document.getElementById("examEssayPick");
+        if (pick && fileInput) pick.addEventListener("click", function () { fileInput.click(); });
+        if (fileInput) {
+          fileInput.addEventListener("change", function () {
+            const file = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+            if (!file) return;
+            if (!/^image\//.test(file.type)) return examEssaySetStatus("الملف لازم يكون صورة (JPG/PNG/WEBP).", "warn");
+            if (file.size > 5 * 1024 * 1024) return examEssaySetStatus("الصورة أكبر من ٥ ميجا. صوّرها بدقة أقل وجرّب تاني.", "warn");
+            examEssayPendingFile = file;
+            // data URL بدل blob: سياسة CSP في السيرفر بتسمح بـ data: بس للصور،
+            // فمعاينة blob بتطلع صورة مكسورة.
+            const reader = new FileReader();
+            reader.onload = function () {
+              if (previewImg) previewImg.src = String(reader.result || "");
+            };
+            reader.readAsDataURL(file);
+            if (preview) preview.hidden = false;
+            if (pick) pick.style.display = "none";
+            examEssaySetStatus("الصورة جاهزة — دوس «ارفع وصحّح».", "ok");
+          });
+        }
+        const replace = document.getElementById("examEssayReplace");
+        if (replace && fileInput) {
+          replace.addEventListener("click", function () {
+            fileInput.value = "";
+            fileInput.click();
+          });
+        }
+        const uploadBtn = document.getElementById("examEssayUpload");
+        if (uploadBtn) uploadBtn.addEventListener("click", function () { examEssayUploadPhoto(qIdx); });
+        const gradeBtn = document.getElementById("examEssayGradeBtn");
+        if (gradeBtn) gradeBtn.addEventListener("click", function () { examEssaySubmitText(qIdx); });
+
+        examEssayLoadSaved(qIdx);
+      }
+
       function renderQuestion(lessonTitle) {
         const qIdx = qIndexOf(currentQIdx);
         const qData = activeQuestions[qIdx] || {};
@@ -2252,7 +2513,28 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
         if (essay) {
           optionsHtml = `
           <div class="exam-essay-box">
-            <textarea id="examEssayInput" placeholder="اكتب إجابتك هنا…">${escapeExamHtml(examEssayDraft(qIdx))}</textarea>
+            <div class="exam-essay-switch" role="tablist" aria-label="طريقة الإجابة">
+              <button type="button" class="exam-essay-tab is-active" data-essay-mode="text" role="tab">✍️ أكتب إجابتي</button>
+              <button type="button" class="exam-essay-tab" data-essay-mode="photo" role="tab">📷 صوّر حلي في الكراسة</button>
+            </div>
+            <div class="exam-essay-pane" data-essay-pane="text">
+              <textarea id="examEssayInput" placeholder="اكتب إجابتك هنا…">${escapeExamHtml(examEssayDraft(qIdx))}</textarea>
+              <button type="button" class="exam-essay-grade-btn" id="examEssayGradeBtn">صحّح إجابتي بالـAI</button>
+            </div>
+            <div class="exam-essay-pane" data-essay-pane="photo" hidden>
+              <input type="file" id="examEssayFile" accept="image/*" capture="environment" hidden />
+              <button type="button" class="exam-essay-pick" id="examEssayPick">📷 صوّر الحل أو اختار صورة</button>
+              <div class="exam-essay-preview" id="examEssayPreview" hidden>
+                <img id="examEssayPreviewImg" alt="صورة حلك" />
+                <div class="exam-essay-preview-actions">
+                  <button type="button" id="examEssayReplace">إعادة رفع صورة تانية</button>
+                  <button type="button" class="is-primary" id="examEssayUpload">ارفع وصحّح</button>
+                </div>
+              </div>
+              <p class="exam-essay-note">صوّر الورقة بإضاءة كويسة وخلي السؤال والحل ظاهرين — أقصى حجم ٥ ميجا.</p>
+            </div>
+            <div class="exam-essay-status" id="examEssayStatus" hidden></div>
+            <div class="exam-essay-grade" id="examEssayGradeBox" hidden></div>
             <p class="exam-essay-note">سؤال مقالي — إجابتك بتتحفظ على جهازك وبتفضل معاك وانت بتتنقل بين الأسئلة.</p>
           </div>`;
         } else {
@@ -2354,6 +2636,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
             refreshExamNav();
           });
         }
+        if (essay) examEssayWire(qIdx);
         document.body.classList.add("exam-playing");
         refreshExamNav();
       }

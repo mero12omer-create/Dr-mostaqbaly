@@ -835,6 +835,36 @@ async function initializeDatabase() {
       payload JSONB,
       created_at TIMESTAMP DEFAULT NOW()
     )`,
+    // إجابات الطلاب المصوّرة/المكتوبة للأسئلة المقالية: الصورة + درجة الـAI
+    // + التعليق + أي تعديل بشري. صف واحد لكل طالب في كل سؤال (آخر محاولة).
+    `CREATE TABLE IF NOT EXISTS answer_submissions (
+      id SERIAL PRIMARY KEY,
+      ref_key TEXT NOT NULL,
+      question_index INTEGER NOT NULL,
+      phone TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'text',
+      answer_text TEXT,
+      image_path TEXT,
+      image_mime TEXT,
+      image_bytes INTEGER,
+      status TEXT NOT NULL DEFAULT 'pending',
+      ai_score NUMERIC,
+      ai_max_score INTEGER,
+      ai_verdict TEXT,
+      ai_comment TEXT,
+      ai_model_answer TEXT,
+      ai_confidence NUMERIC,
+      ai_model TEXT,
+      ai_payload JSONB,
+      human_score NUMERIC,
+      human_note TEXT,
+      reviewed_by TEXT,
+      reviewed_at TIMESTAMP,
+      attempts INTEGER DEFAULT 1,
+      created_at TIMESTAMP DEFAULT NOW(),
+      updated_at TIMESTAMP DEFAULT NOW(),
+      UNIQUE (ref_key, question_index, phone)
+    )`,
     // مراجعة التحدي بعد التسليم: بتتخزن مرة واحدة لكل لاعب في كل تحدي.
     `CREATE TABLE IF NOT EXISTS challenge_reviews (
       challenge_id INTEGER NOT NULL,
@@ -5272,6 +5302,17 @@ app.get("/api/challenge/history", requireStudentAuth, challengeLimiter, async (r
 });
 
 require("./ai-admin")(app, { requireAdmin, rateLimit, geminiModelChain, callAICompletion });
+// تصحيح إجابات الطلاب بالصورة أو النص (الأسئلة المقالية) — مسارات جديدة بس.
+require("./answer-grading")(app, {
+  requireAdmin,
+  requireStudentAuth,
+  rateLimit,
+  normalizeText,
+  normalizeBranch,
+  callGeminiInteractions,
+  callAICompletion,
+  runtimeUploadDir,
+});
 require("./agent-api")(app, { db, requireStudentAuth, rateLimit });
 
 // التقاط أي أخطاء غير متوقعة في أي راوت (مثل ملفات كبيرة جداً عبر multer)
