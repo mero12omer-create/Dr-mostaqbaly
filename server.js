@@ -103,6 +103,7 @@ const PUBLIC_PAGE_FILES = new Set([
   "chat.html",
   "exams.html",
   "leaderboard.html",
+  "challenge.html",
   "login.html",
   "notes.html",
   "study.html",
@@ -773,12 +774,56 @@ async function initializeDatabase() {
       status TEXT DEFAULT 'new',
       created_at TIMESTAMP DEFAULT NOW()
     )`,
+    `CREATE TABLE IF NOT EXISTS challenge_friends (
+      phone TEXT NOT NULL,
+      friend_phone TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW(),
+      PRIMARY KEY (phone, friend_phone)
+    )`,
+    `CREATE TABLE IF NOT EXISTS challenges (
+      id SERIAL PRIMARY KEY,
+      code TEXT UNIQUE NOT NULL,
+      exam_id INTEGER NOT NULL,
+      branch TEXT DEFAULT 'عام',
+      creator_phone TEXT NOT NULL,
+      opponent_phone TEXT,
+      status TEXT NOT NULL DEFAULT 'waiting',
+      creator_ready INTEGER DEFAULT 0,
+      opponent_ready INTEGER DEFAULT 0,
+      creator_score INTEGER,
+      opponent_score INTEGER,
+      creator_ms BIGINT,
+      opponent_ms BIGINT,
+      creator_points INTEGER DEFAULT 0,
+      opponent_points INTEGER DEFAULT 0,
+      total_points INTEGER DEFAULT 0,
+      questions_count INTEGER DEFAULT 0,
+      winner_phone TEXT,
+      is_draw INTEGER DEFAULT 0,
+      started_at TIMESTAMP,
+      creator_finished_at TIMESTAMP,
+      opponent_finished_at TIMESTAMP,
+      finished_at TIMESTAMP,
+      created_at TIMESTAMP DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS challenge_answers (
+      challenge_id INTEGER NOT NULL,
+      phone TEXT NOT NULL,
+      question_index INTEGER NOT NULL,
+      answer INTEGER,
+      answer_ms INTEGER,
+      answered_at TIMESTAMP DEFAULT NOW(),
+      PRIMARY KEY (challenge_id, phone, question_index)
+    )`,
   ];
 
   for (const statement of statements) await db.runAsync(statement, []);
   await db.runAsync(`CREATE UNIQUE INDEX IF NOT EXISTS idx_certificates_phone_rank ON certificates(phone, rank_title)`, []);
   await db.runAsync(`DELETE FROM otp_codes WHERE expires_at < ?`, [new Date()]);
   await db.runAsync(`ALTER TABLE exam_answers ADD COLUMN IF NOT EXISTS answer_ms INTEGER`, []);
+  // المعرّف العام لكل حساب (زي omar#4821) — عمود واحد إضافي، من غير أي تغيير في الأعمدة القديمة.
+  await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS public_id TEXT`, []);
+  await db.runAsync(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)`, []);
 }
 
 const databaseReady = initializeDatabase().catch((err) => {
@@ -953,10 +998,17 @@ app.post("/api/register", authLimiter, async (req, res) => {
           db.run(`DELETE FROM otp_verifications WHERE email = ?`, [email]);
           delete verifiedOtpEmails[email];
           const studentToken = await createStudentSession(phone);
+          // المعرّف العام يتعمل مرة واحدة وقت التسجيل ويثبت بعد كده.
+          let publicId = "";
+          try {
+            publicId = await ensurePublicId(phone, name);
+          } catch (publicIdErr) {
+            console.log("تعذر إنشاء المعرّف العام:", publicIdErr && publicIdErr.message);
+          }
           res.status(200).json({
             success: true,
             token: studentToken,
-            user: { name, email, phone, points: initialPoints, branch: userBranch },
+            user: { name, email, phone, points: initialPoints, branch: userBranch, publicId },
             message:
 " أهلاً بك يا دكتور! حصلت على 10 نقاط هدية التسجيل وتم إرسال تفاصيل الحساب إلى بريدك الإلكتروني.",
           });
@@ -1004,6 +1056,14 @@ app.post("/api/login", authLimiter, (req, res) => {
         .json({ success: false, message: "كلمة السر غير صحيحة!" });
     }
     const studentToken = await createStudentSession(user.phone);
+    let publicId = user.public_id || "";
+    if (!publicId) {
+      try {
+        publicId = await ensurePublicId(user.phone, user.name);
+      } catch (publicIdErr) {
+        console.log("تعذر تجهيز المعرّف العام:", publicIdErr && publicIdErr.message);
+      }
+    }
     res.status(200).json({
       success: true,
       token: studentToken,
@@ -1013,6 +1073,7 @@ app.post("/api/login", authLimiter, (req, res) => {
         phone: user.phone,
         points: user.points,
         branch: user.branch,
+        publicId,
       },
     });
   });
@@ -1509,7 +1570,7 @@ function sendCertificateEmail(toEmail, name, certNumber, points, title) {
 
 // 3. مسار جلب لوحة الصدارة (Leaderboard API)
 app.get("/api/leaderboard", (req, res) => {
-  const query = `SELECT name, points, branch FROM users ORDER BY points DESC LIMIT 10`;
+  const query = `SELECT name, points, branch, public_id AS "publicId" FROM users ORDER BY points DESC LIMIT 10`;
   db.all(query, [], (err, rows) => {
     if (err) {
       return res
@@ -1651,8 +1712,14 @@ app.get("/api/gamification", requireStudentAuth, (req, res) => {
 });
 
 // 4. جلب بيانات الملف الشخصي
-app.get("/api/profile", requireStudentAuth, (req, res) => {
+app.get("/api/profile", requireStudentAuth, async (req, res) => {
   const phone = req.studentPhone;
+  // الحسابات القديمة اللي اتسجلت قبل المعرّف العام بتاخد معرّفها أول مرة تفتح الملف.
+  try {
+    await ensurePublicId(phone);
+  } catch (err) {
+    console.log("تعذر تجهيز المعرّف العام:", err && err.message);
+  }
   db.get(`SELECT * FROM users WHERE phone = ?`, [phone], (err, user) => {
     if (err || !user) {
       return res
@@ -1687,6 +1754,7 @@ app.get("/api/profile", requireStudentAuth, (req, res) => {
             phone: user.phone,
             points: user.points,
             branch: user.branch,
+            publicId: user.public_id || "",
             rankTitle: rankTitle,
             certificatesCount: crow ? crow.cnt : 0,
             examsCompleted: crow ? (crow.examsCompleted ?? crow.examscompleted ?? 0) : 0,
@@ -4095,6 +4163,686 @@ app.post("/api/science/pause", requireStudentAuth, (req, res) => {
       );
     },
   );
+});
+
+// ========================================
+// المعرّف العام لكل حساب (زي omar#4821) + تحدّي الامتحان بين صاحبين
+// ========================================
+const PUBLIC_ID_NICKNAMES = [
+  "doctor", "hero", "star", "tiger", "falcon", "lion", "moon",
+  "rocket", "champ", "smart", "brave", "eagle", "wolf", "nova",
+];
+
+// أرقام عربي/فارسي → أرقام إنجليزي، عشان البحث بالـ ID يشتغل بأي كيبورد.
+function toLatinDigits(value) {
+  return String(value ?? "")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+// الجزء اللي قبل الـ # : من الاسم لو إنجليزي، أو لقب قصير لو الاسم عربي.
+function publicIdBaseFromName(name) {
+  const latin = toLatinDigits(name)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/^[0-9]+/, "")
+    .slice(0, 12);
+  if (latin.length >= 3) return latin;
+  return PUBLIC_ID_NICKNAMES[crypto.randomInt(0, PUBLIC_ID_NICKNAMES.length)];
+}
+
+function normalizePublicId(value) {
+  const id = toLatinDigits(value).trim().toLowerCase().replace(/\s+/g, "");
+  if (!id) return "";
+  if (id.includes("#")) {
+    const parts = id.split("#");
+    const cleanBase = String(parts[0] || "").replace(/[^a-z0-9]/g, "");
+    const cleanDigits = String(parts[1] || "").replace(/[^0-9]/g, "");
+    return cleanBase && cleanDigits ? cleanBase + "#" + cleanDigits : "";
+  }
+  const glued = id.match(/^([a-z][a-z0-9]{1,20}?)([0-9]{4})$/);
+  if (glued) return glued[1] + "#" + glued[2];
+  return id.replace(/[^a-z0-9#]/g, "");
+}
+
+// بيدور على معرّف فاضي: لو الرقم مكرر مع نفس الاسم بيجرب رقم تاني تلقائيًا.
+async function generateUniquePublicId(name) {
+  const base = publicIdBaseFromName(name);
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const candidate = base + "#" + crypto.randomInt(1000, 10000);
+    const taken = await pgGet(`SELECT phone FROM users WHERE public_id = ?`, [candidate]);
+    if (!taken) return candidate;
+  }
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const candidate = base + crypto.randomInt(10, 100) + "#" + crypto.randomInt(1000, 10000);
+    const taken = await pgGet(`SELECT phone FROM users WHERE public_id = ?`, [candidate]);
+    if (!taken) return candidate;
+  }
+  throw new Error("PUBLIC_ID_EXHAUSTED");
+}
+
+// بيرجع معرّف الحساب، وبيعمله لو مش موجود (الحسابات القديمة)، ويثبت بعد كده.
+async function ensurePublicId(phone, name) {
+  const row = await pgGet(`SELECT public_id, name FROM users WHERE phone = ?`, [phone]);
+  if (!row) return "";
+  if (row.public_id) return row.public_id;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const candidate = await generateUniquePublicId(name || row.name);
+    try {
+      const updated = await pgGet(
+        `UPDATE users SET public_id = ? WHERE phone = ? AND public_id IS NULL RETURNING public_id`,
+        [candidate, phone],
+      );
+      if (updated && updated.public_id) return updated.public_id;
+    } catch (err) {
+      if (!/unique|duplicate/i.test(String(err && err.message))) throw err;
+    }
+    const again = await pgGet(`SELECT public_id FROM users WHERE phone = ?`, [phone]);
+    if (again && again.public_id) return again.public_id;
+  }
+  return "";
+}
+
+async function findStudentByPublicId(publicId) {
+  const id = normalizePublicId(publicId);
+  if (!id) return null;
+  return pgGet(
+    `SELECT name, phone, points, branch, public_id FROM users WHERE public_id = ? LIMIT 1`,
+    [id],
+  );
+}
+
+// ---------- أدوات التحدي ----------
+const CHALLENGE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function makeChallengeCode() {
+  let out = "";
+  for (let i = 0; i < 6; i += 1) out += CHALLENGE_CODE_ALPHABET[crypto.randomInt(0, CHALLENGE_CODE_ALPHABET.length)];
+  return out;
+}
+async function uniqueChallengeCode() {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const code = makeChallengeCode();
+    const taken = await pgGet(`SELECT id FROM challenges WHERE code = ?`, [code]);
+    if (!taken) return code;
+  }
+  throw new Error("CHALLENGE_CODE_EXHAUSTED");
+}
+
+function examQuestionsFromRow(exam) {
+  try {
+    const parsed = JSON.parse((exam && exam.content) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+function questionPoints(question) {
+  return Number.isFinite(Number(question && question.points))
+    ? Math.max(1, Math.min(10, Math.round(Number(question.points))))
+    : 2;
+}
+
+// درجة اللاعب بتتحسب على السيرفر من الإجابات المسجلة، مش من المتصفح.
+async function challengePlayerScore(challengeId, phone, questions) {
+  const rows = await pgAll(
+    `SELECT question_index, answer FROM challenge_answers WHERE challenge_id = ? AND phone = ?`,
+    [challengeId, phone],
+  );
+  const byIndex = new Map(rows.map((row) => [Number(row.question_index), row.answer]));
+  let score = 0;
+  let total = 0;
+  let correct = 0;
+  questions.forEach((question, index) => {
+    const pts = questionPoints(question);
+    total += pts;
+    const answer = byIndex.has(index) ? byIndex.get(index) : null;
+    if (answer !== null && answer !== undefined && Number(answer) === Number(question.correct)) {
+      score += pts;
+      correct += 1;
+    }
+  });
+  return { score, total, correct };
+}
+
+// نقاط التحدي بتتحسب في نفس جدول نقاط المنصة.
+async function awardChallengePoints(phone, amount) {
+  const value = Math.max(0, Math.round(Number(amount) || 0));
+  if (!value) return null;
+  const updated = await pgGet(
+    `UPDATE users SET points = COALESCE(points, 0) + ? WHERE phone = ? RETURNING points, name, email`,
+    [value, phone],
+  );
+  if (updated) {
+    try {
+      checkAndIssueCertificates(phone, { name: updated.name, email: updated.email }, Number(updated.points));
+    } catch (certErr) {
+      console.log("تعذر فحص الشهادات بعد التحدي:", certErr && certErr.message);
+    }
+  }
+  return updated ? Number(updated.points) : null;
+}
+
+async function loadChallengeByCode(code) {
+  const clean = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+  if (!clean) return null;
+  return pgGet(`SELECT * FROM challenges WHERE code = ?`, [clean]);
+}
+
+// التحدي بيسقط لوحده: ساعة من بداية المباراة، أو ٢٤ ساعة وهو مستني حد يدخل.
+function isChallengeExpired(challenge) {
+  if (!challenge || challenge.status === "finished") return false;
+  const created = new Date(challenge.created_at).getTime();
+  const started = challenge.started_at ? new Date(challenge.started_at).getTime() : null;
+  if (!Number.isFinite(created)) return false;
+  const limit = started ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+  return Date.now() - (Number.isFinite(started) ? started : created) > limit;
+}
+
+function publicStudentRow(row) {
+  if (!row) return null;
+  return {
+    name: row.name || "طالب",
+    publicId: row.public_id || "",
+    points: Number(row.points || 0),
+    branch: row.branch || "عام",
+  };
+}
+
+// حالة التحدي اللي بتتبعت للمتصفح: الأسئلة بتروح بدون الإجابة الصح.
+async function buildChallengeState(challenge, viewerPhone) {
+  const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [challenge.exam_id]);
+  const questions = examQuestionsFromRow(exam);
+  const creatorRow = await pgGet(`SELECT name, phone, points, branch, public_id FROM users WHERE phone = ?`, [challenge.creator_phone]);
+  const opponentRow = challenge.opponent_phone
+    ? await pgGet(`SELECT name, phone, points, branch, public_id FROM users WHERE phone = ?`, [challenge.opponent_phone])
+    : null;
+  const isCreator = challenge.creator_phone === viewerPhone;
+  const isOpponent = Boolean(challenge.opponent_phone) && challenge.opponent_phone === viewerPhone;
+  const isPlayer = isCreator || isOpponent;
+  const status = isChallengeExpired(challenge) ? "expired" : challenge.status;
+  const startedAt = challenge.started_at ? new Date(challenge.started_at).getTime() : null;
+
+  const state = {
+    code: challenge.code,
+    status,
+    examId: challenge.exam_id,
+    examTitle: (exam && exam.lessonTitle) || "امتحان",
+    subjectName: (exam && exam.subjectName) || "",
+    branch: challenge.branch || "عام",
+    questionsCount: questions.length,
+    totalPoints: Number(challenge.total_points || 0),
+    isCreator,
+    isOpponent,
+    isPlayer,
+    myReady: isCreator ? Number(challenge.creator_ready) === 1 : Number(challenge.opponent_ready) === 1,
+    creator: creatorRow
+      ? {
+          name: creatorRow.name || "طالب",
+          publicId: creatorRow.public_id || "",
+          points: Number(creatorRow.points || 0),
+          ready: Number(challenge.creator_ready) === 1,
+          finished: Boolean(challenge.creator_finished_at),
+          score: challenge.creator_score === null || challenge.creator_score === undefined ? null : Number(challenge.creator_score),
+          ms: challenge.creator_ms === null || challenge.creator_ms === undefined ? null : Number(challenge.creator_ms),
+        }
+      : null,
+    opponent: opponentRow
+      ? {
+          name: opponentRow.name || "طالب",
+          publicId: opponentRow.public_id || "",
+          points: Number(opponentRow.points || 0),
+          ready: Number(challenge.opponent_ready) === 1,
+          finished: Boolean(challenge.opponent_finished_at),
+          score: challenge.opponent_score === null || challenge.opponent_score === undefined ? null : Number(challenge.opponent_score),
+          ms: challenge.opponent_ms === null || challenge.opponent_ms === undefined ? null : Number(challenge.opponent_ms),
+        }
+      : null,
+    startedAt,
+    elapsedMs: startedAt ? Math.max(0, Date.now() - startedAt) : 0,
+    finishedAt: challenge.finished_at ? new Date(challenge.finished_at).getTime() : null,
+    isDraw: Number(challenge.is_draw) === 1,
+    winnerPublicId: "",
+    myPoints: 0,
+    theirPoints: 0,
+  };
+
+  if (challenge.winner_phone) {
+    const winner = [creatorRow, opponentRow].find((row) => row && row.phone === challenge.winner_phone);
+    state.winnerPublicId = winner ? winner.public_id || "" : "";
+  }
+  if (isCreator) {
+    state.myPoints = Number(challenge.creator_points || 0);
+    state.theirPoints = Number(challenge.opponent_points || 0);
+  } else if (isOpponent) {
+    state.myPoints = Number(challenge.opponent_points || 0);
+    state.theirPoints = Number(challenge.creator_points || 0);
+  }
+
+  // الأسئلة بتوصل بس للمشتركين وفي وقت المباراة فقط.
+  if (status === "active" && isPlayer) {
+    state.questions = publicExamQuestions((exam && exam.content) || "[]");
+    const mine = await pgAll(
+      `SELECT question_index, answer, answer_ms FROM challenge_answers WHERE challenge_id = ? AND phone = ?`,
+      [challenge.id, viewerPhone],
+    );
+    state.myAnswers = mine.map((row) => ({
+      index: Number(row.question_index),
+      answer: row.answer === null || row.answer === undefined ? null : Number(row.answer),
+      ms: row.answer_ms === null || row.answer_ms === undefined ? null : Number(row.answer_ms),
+    }));
+  }
+  return state;
+}
+
+const challengeLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 400,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "طلبات كثيرة جداً، استنى شوية وجرب تاني" },
+});
+
+// بحث بالـ ID: بيرجع صاحب واحد بالظبط.
+app.get("/api/students/search", requireStudentAuth, challengeLimiter, async (req, res) => {
+  const id = normalizePublicId(req.query.id || req.query.publicId || "");
+  if (!id) {
+    return res.status(400).json({ success: false, message: "اكتب الـ ID بالشكل ده: omar#4821" });
+  }
+  try {
+    const student = await findStudentByPublicId(id);
+    if (!student) return res.status(404).json({ success: false, message: "مفيش طالب بالـ ID ده" });
+    if (Number(student.disabled) === 1) return res.status(404).json({ success: false, message: "مفيش طالب بالـ ID ده" });
+    return res.status(200).json({ success: true, student: publicStudentRow(student) });
+  } catch (err) {
+    console.log("خطأ في البحث بالـ ID:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر البحث، جرب تاني" });
+  }
+});
+
+// قائمة أصحابي + عدد المباريات ومين كسب أكتر.
+app.get("/api/challenge/friends", requireStudentAuth, challengeLimiter, async (req, res) => {
+  const phone = req.studentPhone;
+  try {
+    const friends = await pgAll(
+      `SELECT f.friend_phone, u.name, u.points, u.public_id
+         FROM challenge_friends f
+         LEFT JOIN users u ON u.phone = f.friend_phone
+        WHERE f.phone = ?
+        ORDER BY f.created_at DESC`,
+      [phone],
+    );
+    const matches = await pgAll(
+      `SELECT * FROM challenges
+        WHERE status = 'finished' AND (creator_phone = ? OR opponent_phone = ?)
+        ORDER BY finished_at ASC`,
+      [phone, phone],
+    );
+    const stats = new Map();
+    matches.forEach((match) => {
+      const other = match.creator_phone === phone ? match.opponent_phone : match.creator_phone;
+      if (!other) return;
+      const rec = stats.get(other) || { matches: 0, myWins: 0, theirWins: 0, draws: 0, streak: 0, bestStreak: 0 };
+      rec.matches += 1;
+      const iAmCreator = match.creator_phone === phone;
+      const myPoints = Number((iAmCreator ? match.creator_points : match.opponent_points) || 0);
+      const theirPoints = Number((iAmCreator ? match.opponent_points : match.creator_points) || 0);
+      if (Number(match.is_draw) === 1) {
+        rec.draws += 1;
+        rec.streak = 0;
+      } else if (match.winner_phone === phone) {
+        rec.myWins += 1;
+        rec.streak += 1;
+        rec.bestStreak = Math.max(rec.bestStreak, rec.streak);
+      } else {
+        rec.theirWins += 1;
+        rec.streak = 0;
+      }
+      rec.myPoints = (rec.myPoints || 0) + myPoints;
+      rec.theirPoints = (rec.theirPoints || 0) + theirPoints;
+      stats.set(other, rec);
+    });
+    const list = friends
+      .filter((friend) => friend.friend_phone)
+      .map((friend) => {
+        const rec = stats.get(friend.friend_phone) || { matches: 0, myWins: 0, theirWins: 0, draws: 0, bestStreak: 0 };
+        return {
+          name: friend.name || "طالب",
+          publicId: friend.public_id || "",
+          points: Number(friend.points || 0),
+          matches: rec.matches,
+          myWins: rec.myWins,
+          theirWins: rec.theirWins,
+          draws: rec.draws,
+          bestStreak: rec.bestStreak || 0,
+        };
+      })
+      .filter((friend) => friend.publicId);
+    return res.status(200).json({ success: true, friends: list });
+  } catch (err) {
+    console.log("خطأ في تحميل الأصحاب:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر تحميل قائمة الأصحاب" });
+  }
+});
+
+// ضيف صاحب بالـ ID (الصداقة بتتسجل في الاتجاهين).
+app.post("/api/challenge/friends", requireStudentAuth, challengeLimiter, async (req, res) => {
+  const id = normalizePublicId(req.body.publicId || req.body.id || "");
+  if (!id) return res.status(400).json({ success: false, message: "اكتب الـ ID بالشكل ده: omar#4821" });
+  try {
+    const friend = await findStudentByPublicId(id);
+    if (!friend) return res.status(404).json({ success: false, message: "مفيش طالب بالـ ID ده" });
+    if (friend.phone === req.studentPhone) {
+      return res.status(400).json({ success: false, message: "ده الـ ID بتاعك، اكتب ID صاحبك" });
+    }
+    await pgRun(`INSERT INTO challenge_friends (phone, friend_phone) VALUES (?, ?) ON CONFLICT DO NOTHING`, [req.studentPhone, friend.phone]);
+    await pgRun(`INSERT INTO challenge_friends (phone, friend_phone) VALUES (?, ?) ON CONFLICT DO NOTHING`, [friend.phone, req.studentPhone]);
+    return res.status(200).json({ success: true, friend: publicStudentRow(friend) });
+  } catch (err) {
+    console.log("خطأ في إضافة صاحب:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر إضافة الصاحب، جرب تاني" });
+  }
+});
+
+// شيل صاحب من القائمة (بيشيل الاتجاهين).
+app.delete("/api/challenge/friends/:publicId", requireStudentAuth, challengeLimiter, async (req, res) => {
+  try {
+    const friend = await findStudentByPublicId(req.params.publicId);
+    if (!friend) return res.status(404).json({ success: false, message: "مفيش طالب بالـ ID ده" });
+    await pgRun(`DELETE FROM challenge_friends WHERE (phone = ? AND friend_phone = ?) OR (phone = ? AND friend_phone = ?)`, [
+      req.studentPhone,
+      friend.phone,
+      friend.phone,
+      req.studentPhone,
+    ]);
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    console.log("خطأ في حذف صاحب:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر حذف الصاحب" });
+  }
+});
+
+// عمل تحدي جديد: بنسجل كود ولينك، والمباراة مش بتبدأ غير لما الاتنين يدوسوا «أنا جاهز».
+app.post("/api/challenge/create", requireStudentAuth, challengeLimiter, async (req, res) => {
+  const examId = Number(req.body.examId);
+  if (!Number.isInteger(examId) || examId <= 0) {
+    return res.status(400).json({ success: false, message: "اختار الامتحان الأول" });
+  }
+  try {
+    const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [examId]);
+    if (!exam) return res.status(404).json({ success: false, message: "الامتحان غير موجود" });
+    const questions = examQuestionsFromRow(exam);
+    if (!questions.length) return res.status(400).json({ success: false, message: "الامتحان ده مفيهوش أسئلة" });
+    const user = await pgGet(`SELECT name, branch, disabled FROM users WHERE phone = ?`, [req.studentPhone]);
+    if (!user || Number(user.disabled) === 1) {
+      return res.status(401).json({ success: false, message: "حساب الطالب غير صالح" });
+    }
+    const branch = normalizeBranch(user.branch);
+    if (exam.branch !== "مشترك" && normalizeBranch(exam.branch) !== branch) {
+      return res.status(403).json({ success: false, message: "الامتحان ده مش متاح لفرعك" });
+    }
+    const totalPoints = questions.reduce((sum, question) => sum + questionPoints(question), 0);
+    const code = await uniqueChallengeCode();
+    await pgRun(
+      `INSERT INTO challenges (code, exam_id, branch, creator_phone, status, total_points, questions_count)
+       VALUES (?, ?, ?, ?, 'waiting', ?, ?)`,
+      [code, examId, exam.branch || branch, req.studentPhone, totalPoints, questions.length],
+    );
+    const challenge = await loadChallengeByCode(code);
+    const state = await buildChallengeState(challenge, req.studentPhone);
+    return res.status(200).json({ success: true, challenge: state });
+  } catch (err) {
+    console.log("خطأ في عمل تحدي:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر عمل التحدي، جرب تاني" });
+  }
+});
+
+// حالة التحدي (المتصفح بيسأل عليها كل شوية وهو مستني).
+app.get("/api/challenge/state/:code", requireStudentAuth, challengeLimiter, async (req, res) => {
+  try {
+    const challenge = await loadChallengeByCode(req.params.code);
+    if (!challenge) return res.status(404).json({ success: false, message: "التحدي مش موجود أو الكود غلط" });
+    const state = await buildChallengeState(challenge, req.studentPhone);
+    return res.status(200).json({ success: true, challenge: state });
+  } catch (err) {
+    console.log("خطأ في تحميل التحدي:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر تحميل التحدي" });
+  }
+});
+
+// صاحبك بيدخل التحدي من اللينك.
+app.post("/api/challenge/join", requireStudentAuth, challengeLimiter, async (req, res) => {
+  try {
+    const challenge = await loadChallengeByCode(req.body.code);
+    if (!challenge) return res.status(404).json({ success: false, message: "التحدي مش موجود أو الكود غلط" });
+    if (isChallengeExpired(challenge)) return res.status(410).json({ success: false, message: "التحدي ده انتهت صلاحيته" });
+    if (challenge.creator_phone === req.studentPhone) {
+      return res.status(400).json({ success: false, message: "ده تحديك انت، ابعت اللينك لصاحبك" });
+    }
+    if (challenge.status !== "waiting" && challenge.status !== "ready" && challenge.status !== "active") {
+      return res.status(409).json({ success: false, message: "التحدي ده انتهى" });
+    }
+    if (challenge.opponent_phone && challenge.opponent_phone !== req.studentPhone) {
+      return res.status(409).json({ success: false, message: "حد تاني دخل التحدي ده قبلك" });
+    }
+    if (!challenge.opponent_phone) {
+      await pgRun(`UPDATE challenges SET opponent_phone = ?, status = 'ready' WHERE id = ? AND opponent_phone IS NULL`, [
+        req.studentPhone,
+        challenge.id,
+      ]);
+    }
+    const fresh = await loadChallengeByCode(challenge.code);
+    const state = await buildChallengeState(fresh, req.studentPhone);
+    return res.status(200).json({ success: true, challenge: state });
+  } catch (err) {
+    console.log("خطأ في دخول التحدي:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر دخول التحدي" });
+  }
+});
+
+// «أنا جاهز» — المباراة بتبدأ لما الاتنين يكونوا جاهزين.
+app.post("/api/challenge/ready", requireStudentAuth, challengeLimiter, async (req, res) => {
+  try {
+    const challenge = await loadChallengeByCode(req.body.code);
+    if (!challenge) return res.status(404).json({ success: false, message: "التحدي مش موجود أو الكود غلط" });
+    if (isChallengeExpired(challenge)) return res.status(410).json({ success: false, message: "التحدي ده انتهت صلاحيته" });
+    if (challenge.status === "finished") return res.status(409).json({ success: false, message: "التحدي ده انتهى" });
+    const isCreator = challenge.creator_phone === req.studentPhone;
+    const isOpponent = challenge.opponent_phone === req.studentPhone;
+    if (!isCreator && !isOpponent) return res.status(403).json({ success: false, message: "انت مش في التحدي ده" });
+    if (isOpponent && !challenge.opponent_phone) return res.status(409).json({ success: false, message: "ادخل التحدي الأول" });
+
+    await pgRun(
+      isCreator
+        ? `UPDATE challenges SET creator_ready = 1 WHERE id = ?`
+        : `UPDATE challenges SET opponent_ready = 1 WHERE id = ?`,
+      [challenge.id],
+    );
+    const after = await loadChallengeByCode(challenge.code);
+    if (
+      Number(after.creator_ready) === 1 &&
+      Number(after.opponent_ready) === 1 &&
+      after.status !== "active" &&
+      after.status !== "finished"
+    ) {
+      await pgRun(`UPDATE challenges SET status = 'active', started_at = NOW() WHERE id = ? AND status <> 'finished'`, [after.id]);
+    }
+    const fresh = await loadChallengeByCode(challenge.code);
+    const state = await buildChallengeState(fresh, req.studentPhone);
+    return res.status(200).json({ success: true, challenge: state });
+  } catch (err) {
+    console.log("خطأ في تسجيل الجاهزية:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر تسجيل الجاهزية" });
+  }
+});
+
+// تسجيل إجابة: أول إجابة بس هي اللي بتتحسب.
+app.post("/api/challenge/answer", requireStudentAuth, challengeLimiter, async (req, res) => {
+  const index = Number(req.body.index);
+  const answer = Number(req.body.answer);
+  try {
+    const challenge = await loadChallengeByCode(req.body.code);
+    if (!challenge) return res.status(404).json({ success: false, message: "التحدي مش موجود" });
+    if (challenge.status !== "active") return res.status(409).json({ success: false, message: "المباراة مش شغالة" });
+    if (isChallengeExpired(challenge)) return res.status(410).json({ success: false, message: "وقت المباراة خلص" });
+    const isPlayer = challenge.creator_phone === req.studentPhone || challenge.opponent_phone === req.studentPhone;
+    if (!isPlayer) return res.status(403).json({ success: false, message: "انت مش في التحدي ده" });
+    if (!Number.isInteger(index) || index < 0) return res.status(400).json({ success: false, message: "رقم السؤال غير صالح" });
+    const ms = Number.isFinite(Number(req.body.ms)) ? Math.max(0, Math.min(600000, Math.round(Number(req.body.ms)))) : null;
+    await pgRun(
+      `INSERT INTO challenge_answers (challenge_id, phone, question_index, answer, answer_ms)
+       VALUES (?, ?, ?, ?, ?) ON CONFLICT (challenge_id, phone, question_index) DO NOTHING`,
+      [challenge.id, req.studentPhone, index, Number.isFinite(answer) ? answer : null, ms],
+    );
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    console.log("خطأ في تسجيل إجابة التحدي:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر تسجيل الإجابة" });
+  }
+});
+
+// خلاص المباراة: الدرجة والوقت بيتحسبوا من السيرفر، والفايز بياخد ٥٠ والخسران ٢٥.
+app.post("/api/challenge/finish", requireStudentAuth, challengeLimiter, async (req, res) => {
+  try {
+    const challenge = await loadChallengeByCode(req.body.code);
+    if (!challenge) return res.status(404).json({ success: false, message: "التحدي مش موجود" });
+    const isCreator = challenge.creator_phone === req.studentPhone;
+    const isOpponent = challenge.opponent_phone === req.studentPhone;
+    if (!isCreator && !isOpponent) return res.status(403).json({ success: false, message: "انت مش في التحدي ده" });
+    if (challenge.status === "finished") {
+      const state = await buildChallengeState(challenge, req.studentPhone);
+      return res.status(200).json({ success: true, challenge: state, alreadyFinished: true });
+    }
+    if (challenge.status !== "active") return res.status(409).json({ success: false, message: "المباراة لسه مبدأتش" });
+    if (isChallengeExpired(challenge)) return res.status(410).json({ success: false, message: "وقت المباراة خلص" });
+
+    const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [challenge.exam_id]);
+    const questions = examQuestionsFromRow(exam);
+    const result = await challengePlayerScore(challenge.id, req.studentPhone, questions);
+    const startedAt = challenge.started_at ? new Date(challenge.started_at).getTime() : Date.now();
+    const ms = Math.max(0, Date.now() - startedAt);
+
+    await pgRun(
+      isCreator
+        ? `UPDATE challenges SET creator_score = ?, creator_ms = ?, creator_finished_at = NOW() WHERE id = ?`
+        : `UPDATE challenges SET opponent_score = ?, opponent_ms = ?, opponent_finished_at = NOW() WHERE id = ?`,
+      [result.score, ms, challenge.id],
+    );
+
+    let after = await loadChallengeByCode(challenge.code);
+    if (after.creator_finished_at && after.opponent_finished_at && after.status !== "finished") {
+      const creatorScore = Number(after.creator_score || 0);
+      const opponentScore = Number(after.opponent_score || 0);
+      const creatorMs = Number(after.creator_ms || 0);
+      const opponentMs = Number(after.opponent_ms || 0);
+      let winnerPhone = null;
+      let isDraw = false;
+      if (creatorScore > opponentScore) winnerPhone = after.creator_phone;
+      else if (opponentScore > creatorScore) winnerPhone = after.opponent_phone;
+      else if (creatorMs < opponentMs) winnerPhone = after.creator_phone;
+      else if (opponentMs < creatorMs) winnerPhone = after.opponent_phone;
+      else isDraw = true;
+
+      const creatorPoints = isDraw ? 25 : winnerPhone === after.creator_phone ? 50 : 25;
+      const opponentPoints = isDraw ? 25 : winnerPhone === after.opponent_phone ? 50 : 25;
+
+      // الحماية من احتساب النقاط مرتين: التحديث بيتم مرة واحدة بس والحالة لسه active.
+      const closed = await pgRun(
+        `UPDATE challenges
+            SET status = 'finished', winner_phone = ?, is_draw = ?, creator_points = ?, opponent_points = ?, finished_at = NOW()
+          WHERE id = ? AND status = 'active'`,
+        [winnerPhone, isDraw ? 1 : 0, creatorPoints, opponentPoints, after.id],
+      );
+      if (closed.changes > 0) {
+        try {
+          await awardChallengePoints(after.creator_phone, creatorPoints);
+          await awardChallengePoints(after.opponent_phone, opponentPoints);
+        } catch (pointsErr) {
+          console.log("تعذر إضافة نقاط التحدي:", pointsErr && pointsErr.message);
+        }
+      }
+      after = await loadChallengeByCode(challenge.code);
+    }
+
+    const state = await buildChallengeState(after, req.studentPhone);
+    return res.status(200).json({ success: true, challenge: state });
+  } catch (err) {
+    console.log("خطأ في إنهاء التحدي:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر إنهاء التحدي" });
+  }
+});
+
+// تاريخ مبارياتي مع الإجماليات وأطول سلسلة فوز.
+app.get("/api/challenge/history", requireStudentAuth, challengeLimiter, async (req, res) => {
+  const phone = req.studentPhone;
+  try {
+    const rows = await pgAll(
+      `SELECT * FROM challenges
+        WHERE status = 'finished' AND (creator_phone = ? OR opponent_phone = ?)
+        ORDER BY finished_at DESC
+        LIMIT 30`,
+      [phone, phone],
+    );
+    const phones = new Set();
+    rows.forEach((row) => {
+      phones.add(row.creator_phone);
+      phones.add(row.opponent_phone);
+    });
+    const users = phones.size
+      ? await pgAll(
+          `SELECT name, phone, public_id FROM users WHERE phone IN (${Array.from(phones).map(() => "?").join(",")})`,
+          Array.from(phones),
+        )
+      : [];
+    const byPhone = new Map(users.map((user) => [user.phone, user]));
+    const matches = rows.map((row) => {
+      const iAmCreator = row.creator_phone === phone;
+      const otherPhone = iAmCreator ? row.opponent_phone : row.creator_phone;
+      const other = byPhone.get(otherPhone) || {};
+      const myScore = Number((iAmCreator ? row.creator_score : row.opponent_score) || 0);
+      const theirScore = Number((iAmCreator ? row.opponent_score : row.creator_score) || 0);
+      const myMs = Number((iAmCreator ? row.creator_ms : row.opponent_ms) || 0);
+      const theirMs = Number((iAmCreator ? row.opponent_ms : row.creator_ms) || 0);
+      let result = "draw";
+      if (Number(row.is_draw) !== 1) result = row.winner_phone === phone ? "win" : "lose";
+      return {
+        code: row.code,
+        examId: row.exam_id,
+        opponentName: other.name || "طالب",
+        opponentPublicId: other.public_id || "",
+        myScore,
+        theirScore,
+        myMs,
+        theirMs,
+        result,
+        myPoints: Number((iAmCreator ? row.creator_points : row.opponent_points) || 0),
+        finishedAt: row.finished_at ? new Date(row.finished_at).getTime() : null,
+      };
+    });
+    const totals = { matches: matches.length, wins: 0, losses: 0, draws: 0, bestStreak: 0 };
+    let streak = 0;
+    matches
+      .slice()
+      .reverse()
+      .forEach((match) => {
+        if (match.result === "win") {
+          totals.wins += 1;
+          streak += 1;
+          totals.bestStreak = Math.max(totals.bestStreak, streak);
+        } else if (match.result === "lose") {
+          totals.losses += 1;
+          streak = 0;
+        } else {
+          totals.draws += 1;
+          streak = 0;
+        }
+      });
+    return res.status(200).json({ success: true, matches, totals });
+  } catch (err) {
+    console.log("خطأ في تاريخ المباريات:", err && err.message);
+    return res.status(500).json({ success: false, message: "تعذر تحميل تاريخ المباريات" });
+  }
 });
 
 require("./ai-admin")(app, { requireAdmin, rateLimit, geminiModelChain, callAICompletion });

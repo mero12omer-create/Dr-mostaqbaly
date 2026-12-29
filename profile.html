@@ -196,6 +196,32 @@ button[type="submit"] {
 
   
   nav.tabbar { position: fixed !important; z-index: 60 !important; }
+
+  /* كارت الـ ID العام */
+  .chid-card {
+    margin: 14px 0 4px;
+    padding: 14px;
+    border: 1px solid var(--line-2, rgba(28, 24, 66, .14));
+    border-radius: 18px;
+    background: var(--card, #fff);
+  }
+  .chid-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .chid-label { font-size: 13px; font-weight: 900; color: var(--primary, #5B3DF5); background: var(--pur-soft, #EFEAFE); border-radius: 999px; padding: 4px 12px; }
+  .chid-link { font-size: 13px; font-weight: 800; color: var(--primary, #5B3DF5); text-decoration: none; }
+  .chid-row { display: flex; gap: 8px; align-items: center; }
+  .chid-row input {
+    flex: 1 1 auto; min-width: 0; height: 48px;
+    border: 1.5px dashed var(--pur-line, #D9CEFB); border-radius: 14px;
+    background: var(--pur-soft, #EFEAFE); color: var(--ink, #1B1B33);
+    font-family: inherit; font-size: 19px; font-weight: 900;
+    text-align: center; direction: ltr; letter-spacing: .5px;
+  }
+  .chid-copy {
+    min-height: 48px; padding: 0 16px; border-radius: 14px;
+    border: 1.5px solid var(--pur-line, #D9CEFB); background: #fff; color: var(--primary, #5B3DF5);
+    font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; white-space: nowrap;
+  }
+  .chid-note { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--muted, #6B6B8A); }
 </style>
   <link rel="stylesheet" href="material.css">
     <link rel="stylesheet" href="app-nav.css" />
@@ -260,6 +286,18 @@ button[type="submit"] {
             <p class="user-phone" id="userPhone">جاري التحميل...</p>
             <span class="user-badge" id="userBadge"><span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14.5" r="4.6"/><path d="M9.2 10.4 7 3.5M14.8 10.4 17 3.5"/></svg></span> طالب جديد</span>
           </div>
+        </div>
+
+        <div class="chid-card">
+          <div class="chid-top">
+            <span class="chid-label">الـ ID بتاعك</span>
+            <a class="chid-link" href="challenge.html">تحدي أصحابك ←</a>
+          </div>
+          <div class="chid-row">
+            <input id="publicIdInput" readonly value="—" aria-label="الـ ID بتاعك" />
+            <button type="button" id="copyPublicId" class="chid-copy">انسخ</button>
+          </div>
+          <p class="chid-note">ابعت الـ ID ده لأصحابك عشان يضيفوك في التحدي.</p>
         </div>
 
         <div class="stats-grid">
@@ -465,6 +503,43 @@ button[type="submit"] {
           .catch(function (err) {
             document.getElementById("gfBadgesMsg").textContent = err.message || "تعذر تحميل الإنجازات";
           });
+      })();
+    </script>
+    <script>
+      // الـ ID العام: بيتجاب من /api/profile وبينسخ بزرار واحد.
+      (function () {
+        var input = document.getElementById("publicIdInput");
+        var button = document.getElementById("copyPublicId");
+        if (!input || !button) return;
+        var token = "";
+        try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) { token = ""; }
+        if (!token) { input.value = "سجل دخول الأول"; return; }
+        fetch("/api/profile", { headers: { "x-student-token": token } })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (data && data.success && data.user && data.user.publicId) input.value = data.user.publicId;
+            else input.value = "لسه بيتجهز";
+          })
+          .catch(function () { input.value = "تعذر التحميل"; });
+        button.addEventListener("click", function () {
+          var value = input.value;
+          if (!value || value.indexOf("#") === -1) return;
+          var done = function () {
+            var old = button.textContent;
+            button.textContent = "تم النسخ ✅";
+            setTimeout(function () { button.textContent = old; }, 1600);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(done).catch(fallback);
+          } else { fallback(); }
+          function fallback() {
+            input.removeAttribute("readonly");
+            input.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            input.setAttribute("readonly", "readonly");
+            done();
+          }
+        });
       })();
     </script>
     <script src="script.js"></script>

@@ -131,6 +131,14 @@
         color: var(--primary);
         font-weight: bold;
       }
+      .podium-id {
+        font-size: 12px; font-weight: 700; color: var(--muted, #6B6B8A);
+        direction: ltr; margin: 2px 0 4px; opacity: .85;
+      }
+      .rank-id {
+        display: block; font-size: 12px; font-weight: 700; color: var(--muted, #6B6B8A);
+        direction: ltr; margin-top: 2px; opacity: .85;
+      }
       .rank-list {
         background: var(--card-bg);
         border: 1px solid var(--border);
@@ -450,6 +458,7 @@ button[type="submit"] {
               name: s.name || "طالب مجهول",
               points: s.points || 0,
               branch: s.branch || "عام",
+              publicId: s.publicId || "",
             }));
           }
         } catch (e) {
@@ -475,6 +484,7 @@ button[type="submit"] {
         <div class="podium-card ${classes[i]}">
           <img class="podium-trophy" src="${trophies[i]}" alt="" />
           <div class="podium-name">${escapeLb(users[i].name)}</div>
+          ${users[i].publicId ? `<div class="podium-id">${escapeLb(users[i].publicId)}</div>` : ""}
           <div class="podium-pts">${escapeLb(users[i].points)} نقطة </div>
         </div>`;
         }
@@ -496,6 +506,7 @@ button[type="submit"] {
           <div class="user-info-box">
             <span></span>
             <strong>${escapeLb(u.name)} ${isMe ? " (أنت) " : ""}</strong>
+            ${u.publicId ? `<span class="rank-id">${escapeLb(u.publicId)}</span>` : ""}
           </div>
           <div style="font-weight: bold; color: var(--primary);">${escapeLb(u.points)} </div>
         </div>`;

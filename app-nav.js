@@ -10,7 +10,8 @@
     exams: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg>',
     chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.5L4.6 20z"/></svg>',
     board: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.2H5a3 3 0 0 0 3 4"/><path d="M16 5.2h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M8.5 20h7"/></svg>',
-    start: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.6l5.2 3.4-5.2 3.4z"/></svg>'
+    start: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.6l5.2 3.4-5.2 3.4z"/></svg>',
+    challenge: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5 10 10"/><path d="M4.5 19.5 10 14"/><path d="M19.5 4.5 14 10"/><path d="M19.5 19.5 14 14"/></svg>'
   };
 
   var NAV = [
@@ -18,6 +19,7 @@
     { key: "exams", label: "امتحانات", href: "exams.html", icon: "exams" },
     { key: "chat", label: "شات", href: "chat.html", icon: "chat" },
     { key: "board", label: "صدارة", href: "leaderboard.html", icon: "board" },
+    { key: "challenge", label: "تحدي", href: "challenge.html", icon: "challenge" },
     { key: "start", label: "ابدأ مذاكرة", href: "start.html", icon: "start" }
   ];
 
@@ -30,7 +32,8 @@
     "exams.html": "exams",
     "science.html": "exams",
     "chat.html": "chat",
-    "leaderboard.html": "board"
+    "leaderboard.html": "board",
+    "challenge.html": "challenge"
   };
 
   function currentPage() {

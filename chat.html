@@ -46,6 +46,11 @@
         flex: none;
       }
       .chat-appbar h1 { font-size: 15.5px; font-weight: 800; margin: 0; letter-spacing: -0.2px; }
+      .chat-id {
+        font-size: 12px; font-weight: 800; color: var(--primary);
+        background: var(--pur-soft); border-radius: 999px; padding: 3px 9px;
+        direction: ltr; white-space: nowrap;
+      }
       .chat-appbar .spacer { flex: 1; }
       .chat-appbar a {
         width: 34px; height: 34px;
@@ -478,6 +483,7 @@ button[type="submit"] {
     <header class="chat-appbar">
       <div class="chat-mark">+</div>
       <h1>دكتور مستقبلي</h1>
+      <span class="chat-id" id="chatPublicId" hidden></span>
       <div class="spacer"></div>
       <button type="button" id="clearChatBtn" title="مسح المحادثة والبدء من جديد">محادثة جديدة</button>
       <a href="index.html" title="الرئيسية" aria-label="الرئيسية"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span></a>
@@ -684,6 +690,25 @@ button[type="submit"] {
   });
 })();
 </script>
+    <script>
+      // الـ ID العام في هيدر الشات
+      (function () {
+        var chip = document.getElementById("chatPublicId");
+        if (!chip) return;
+        var token = "";
+        try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) { token = ""; }
+        if (!token) return;
+        fetch("/api/profile", { headers: { "x-student-token": token } })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            var id = data && data.success && data.user ? data.user.publicId : "";
+            if (!id) return;
+            chip.textContent = id;
+            chip.hidden = false;
+          })
+          .catch(function () {});
+      })();
+    </script>
     <script src="app-nav.js" defer></script>
 </body>
 </html>

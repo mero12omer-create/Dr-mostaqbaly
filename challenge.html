@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تحدي أصحابك - دكتور مستقبلي</title>
+    <meta name="description" content="اتحدى صاحبك في نفس الامتحان: نفس الأسئلة، مؤقت، والفايز بياخد نقاط." />
+    <meta name="theme-color" content="#F6F3FE" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="material.css" />
+    <link rel="stylesheet" href="app-nav.css" />
+    <style>
+      .ch-wrap { max-width: 760px; margin: 0 auto; padding: 10px 14px 40px; }
+      .ch-head { margin: 6px 2px 16px; }
+      .ch-head h1 { margin: 0 0 4px; font-size: 24px; font-weight: 900; color: var(--ink); }
+      .ch-head p { margin: 0; font-size: 14px; color: var(--mut); }
+
+      .ch-card {
+        background: var(--card);
+        border: 1px solid var(--line-2);
+        border-radius: 22px;
+        padding: 18px 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 10px 24px -20px rgba(35, 25, 90, .55);
+      }
+      .ch-card h2 { margin: 0 0 12px; font-size: 17px; font-weight: 900; color: var(--ink); }
+      .ch-kicker {
+        display: inline-block; font-size: 13px; font-weight: 800;
+        color: var(--primary); background: var(--pur-soft);
+        border-radius: 999px; padding: 4px 12px; margin-bottom: 10px;
+      }
+      .ch-note { margin: 10px 0 0; font-size: 13px; color: var(--mut); font-weight: 600; }
+      .ch-msg { margin: 10px 0 0; font-size: 13.5px; font-weight: 800; min-height: 18px; }
+      .ch-msg.ok { color: var(--green); }
+      .ch-msg.bad { color: var(--red); }
+
+      .ch-idrow { display: flex; gap: 8px; align-items: center; }
+      .ch-idrow input {
+        flex: 1 1 auto; min-width: 0; height: 50px;
+        border: 1.5px dashed var(--pur-line); border-radius: 14px;
+        background: var(--pur-soft); color: var(--ink);
+        font-family: inherit; font-size: 19px; font-weight: 900;
+        letter-spacing: .5px; text-align: center; direction: ltr;
+      }
+      .ch-row { display: flex; gap: 8px; align-items: center; }
+      .ch-row input {
+        flex: 1 1 auto; min-width: 0; height: 48px;
+        border: 1.5px solid var(--line-2); border-radius: 14px;
+        background: var(--field); color: var(--ink);
+        font-family: inherit; font-size: 15px; font-weight: 700; padding: 0 12px;
+      }
+      .ch-row input:focus { outline: 2px solid var(--pur-line); outline-offset: 1px; }
+
+      .ch-btn {
+        min-height: 48px; padding: 0 18px; border-radius: 14px;
+        border: 1.5px solid var(--line-2); background: #fff; color: var(--ink);
+        font-family: inherit; font-size: 15px; font-weight: 900;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; text-decoration: none; white-space: nowrap;
+      }
+      .ch-btn:active { transform: translateY(1px); }
+      .ch-btn.primary {
+        background: var(--grad); border-color: transparent; color: var(--on-primary);
+        box-shadow: 0 12px 22px -14px rgba(91, 61, 245, .9);
+      }
+      .ch-btn.ghost { background: var(--pur-soft); border-color: var(--pur-line); color: var(--primary); }
+      .ch-btn.wa { background: #E7F8EF; border-color: #B7E7CD; color: #137A46; }
+      .ch-btn.block { width: 100%; }
+      .ch-btn[disabled] { opacity: .55; cursor: default; }
+
+      .ch-list { display: flex; flex-direction: column; gap: 10px; }
+      .ch-friend {
+        display: flex; align-items: center; gap: 10px;
+        border: 1px solid var(--line); border-radius: 16px; padding: 12px;
+        background: var(--card);
+      }
+      .ch-avatar {
+        width: 42px; height: 42px; flex: none; border-radius: 14px;
+        display: grid; place-items: center; font-size: 16px; font-weight: 900;
+        background: var(--pur-soft); color: var(--primary);
+      }
+      .ch-friend-info { flex: 1 1 auto; min-width: 0; }
+      .ch-friend-info b { display: block; font-size: 15px; font-weight: 900; color: var(--ink); }
+      .ch-friend-info span { display: block; font-size: 12.5px; color: var(--mut); font-weight: 700; }
+      .ch-friend-stats { text-align: left; font-size: 12.5px; color: var(--mut); font-weight: 800; }
+      .ch-friend-stats b { color: var(--primary); }
+      .ch-empty { font-size: 13.5px; color: var(--mut); font-weight: 700; text-align: center; padding: 14px 6px; }
+      .ch-del {
+        border: 1px solid var(--line-2); background: #fff; color: var(--red);
+        border-radius: 12px; min-height: 36px; padding: 0 10px;
+        font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+      }
+
+      .ch-card label { display: block; font-size: 13px; font-weight: 800; color: var(--mut); margin: 12px 0 6px; }
+      .ch-card select {
+        width: 100%; height: 48px; border-radius: 14px;
+        border: 1.5px solid var(--line-2); background: var(--field);
+        color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 700; padding: 0 10px;
+      }
+      .ch-card select:disabled { opacity: .6; }
+      .ch-card .ch-btn.primary { margin-top: 14px; }
+
+      .ch-code {
+        font-size: 34px; font-weight: 900; letter-spacing: 6px;
+        text-align: center; direction: ltr; color: var(--primary);
+        background: var(--pur-soft); border-radius: 18px;
+        padding: 14px 10px; margin: 6px 0 12px;
+      }
+      .ch-vs {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        margin: 16px 0; padding: 14px 12px;
+        border: 1px solid var(--line); border-radius: 18px; background: var(--card-2);
+      }
+      .ch-vs .side { flex: 1 1 0; min-width: 0; text-align: center; }
+      .ch-vs .side b { display: block; font-size: 15px; font-weight: 900; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ch-vs .side span { display: block; font-size: 12.5px; color: var(--mut); font-weight: 700; direction: ltr; }
+      .ch-vs .mid { font-size: 13px; font-weight: 900; color: var(--primary); flex: none; }
+      .ch-ready-ok { color: var(--green); font-size: 12.5px; font-weight: 800; }
+
+      .ch-playtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .ch-playtop span { font-size: 13px; font-weight: 800; color: var(--mut); }
+      .ch-timer {
+        font-size: 16px; font-weight: 900; color: var(--ink);
+        background: var(--card-2); border-radius: 999px; padding: 4px 12px; direction: ltr;
+      }
+      .ch-bar { height: 8px; border-radius: 999px; background: var(--track); margin: 12px 0 16px; overflow: hidden; }
+      .ch-bar > div { height: 100%; border-radius: 999px; background: var(--grad); width: 0; transition: width .25s ease; }
+      #playQuestion { margin: 0 0 14px; font-size: 18px; font-weight: 900; line-height: 1.6; color: var(--ink); }
+      .ch-options { display: flex; flex-direction: column; gap: 10px; }
+      .ch-opt {
+        text-align: right; min-height: 54px; padding: 12px 14px;
+        border: 1.5px solid var(--line-2); border-radius: 16px;
+        background: #fff; color: var(--ink);
+        font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+      }
+      .ch-opt:active { background: var(--pur-soft); }
+
+      .ch-result-title { font-size: 22px; font-weight: 900; text-align: center; margin: 4px 0 14px; }
+      .ch-result-title.win { color: var(--green); }
+      .ch-result-title.lose { color: var(--red); }
+      .ch-result-title.draw { color: var(--primary); }
+      .ch-scoreboard { display: flex; gap: 10px; margin-bottom: 14px; }
+      .ch-score {
+        flex: 1 1 0; text-align: center; border: 1px solid var(--line);
+        border-radius: 18px; padding: 14px 8px; background: var(--card-2);
+      }
+      .ch-score b { display: block; font-size: 26px; font-weight: 900; color: var(--ink); }
+      .ch-score span { display: block; font-size: 12.5px; color: var(--mut); font-weight: 800; }
+      .ch-score.me { border-color: var(--pur-line); background: var(--pur-soft); }
+      .ch-totals { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .ch-total { font-size: 12.5px; font-weight: 800; color: var(--ink); background: var(--card-2); border-radius: 999px; padding: 6px 12px; }
+      .ch-history-row {
+        display: flex; align-items: center; gap: 10px;
+        border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13.5px;
+      }
+      .ch-history-row .res { font-weight: 900; }
+      .ch-history-row .res.win { color: var(--green); }
+      .ch-history-row .res.lose { color: var(--red); }
+      .ch-history-row .res.draw { color: var(--primary); }
+      .ch-history-row .who { flex: 1 1 auto; min-width: 0; color: var(--ink); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ch-history-row .sc { color: var(--mut); font-weight: 800; direction: ltr; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ch-bar > div, .ch-btn, .ch-opt { transition: none !important; }
+        .ch-btn:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="fixed-header">
+      <div class="navbar">
+        <h2 class="logo">دكتور مستقبلي</h2>
+        <div class="nav-actions">
+          <a href="index.html" class="icon-btn" title="الرئيسية"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span></a>
+          <a href="profile.html" class="icon-btn" title="الملف الشخصي"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.5"/><path d="M5 20c1.5-3.4 4-5 7-5s5.5 1.6 7 5"/></svg></span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container ch-wrap">
+      <div class="ch-head">
+        <h1>تحدي أصحابك</h1>
+        <p>نفس الامتحان لنفس الاتنين: اللي درجته أعلى يكسب، ولو الدرجات زي بعض الأسرع يكسب.</p>
+      </div>
+
+      <section id="gate" class="ch-card" hidden>
+        <h2>لازم تسجل دخول</h2>
+        <p class="ch-note">التحدي بيشتغل على حسابك عشان النقاط تتحسب صح.</p>
+        <a class="ch-btn primary block" style="margin-top:14px" href="login.html">سجل دخول</a>
+      </section>
+
+      <div id="app" hidden>
+        <section id="viewHome">
+          <div class="ch-card">
+            <span class="ch-kicker">الـ ID بتاعك</span>
+            <div class="ch-idrow">
+              <input id="myId" readonly value="—" aria-label="الـ ID بتاعك" />
+              <button type="button" id="copyId" class="ch-btn ghost">انسخ</button>
+            </div>
+            <p class="ch-note" id="myIdNote">ابعت الـ ID ده لأصحابك عشان يضيفوك، وبيدخلوا بيه في التحدي.</p>
+          </div>
+
+          <div class="ch-card">
+            <h2>ضيف صاحب</h2>
+            <div class="ch-row">
+              <input id="friendId" placeholder="مثال: omar#4821" autocomplete="off" aria-label="ID صاحبك" />
+              <button type="button" id="addFriend" class="ch-btn">ضيف</button>
+            </div>
+            <p class="ch-msg" id="friendMsg" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="ch-card">
+            <h2>أصحابي <span class="ch-count" id="friendsCount"></span></h2>
+            <div id="friendsList" class="ch-list"></div>
+          </div>
+
+          <div class="ch-card">
+            <h2>اعمل تحدي امتحان</h2>
+            <label for="subjectSelect">المادة</label>
+            <select id="subjectSelect"></select>
+            <label for="examSelect">الدرس / الامتحان</label>
+            <select id="examSelect" disabled></select>
+            <button type="button" id="createBtn" class="ch-btn primary block">اعمل تحدي</button>
+            <p class="ch-note">هيطلعلك كود ولينك، ابعته لصاحبك وخلوه يدخل.</p>
+          </div>
+
+          <div class="ch-card">
+            <h2>تاريخ مبارياتي</h2>
+            <div id="totals" class="ch-totals"></div>
+            <div id="historyList" class="ch-list"></div>
+          </div>
+        </section>
+
+        <section id="viewWait" hidden>
+          <div class="ch-card">
+            <span class="ch-kicker">كود التحدي</span>
+            <div class="ch-code" id="waitCode">—</div>
+            <div class="ch-row">
+              <input id="waitLink" readonly aria-label="لينك التحدي" />
+              <button type="button" id="copyLink" class="ch-btn ghost">انسخ</button>
+            </div>
+            <a id="waShare" class="ch-btn wa block" style="margin-top:10px" target="_blank" rel="noopener">شارك على واتساب</a>
+            <div class="ch-vs" id="waitVs"></div>
+            <button type="button" id="readyBtn" class="ch-btn primary block">أنا جاهز</button>
+            <p class="ch-note" id="waitHint">لما الاتنين يدوسوا «أنا جاهز» المباراة هتبدأ على طول.</p>
+          </div>
+        </section>
+
+        <section id="viewPlay" hidden>
+          <div class="ch-card">
+            <div class="ch-playtop">
+              <span id="playProgress">سؤال ١ من ١٠</span>
+              <span class="ch-timer" id="playTimer">0:00</span>
+            </div>
+            <div class="ch-bar"><div id="playBar"></div></div>
+            <h2 id="playQuestion">…</h2>
+            <div id="playOptions" class="ch-options"></div>
+          </div>
+        </section>
+
+        <section id="viewResult" hidden>
+          <div class="ch-card">
+            <div id="resultTitle" class="ch-result-title"></div>
+            <div class="ch-scoreboard" id="resultScores"></div>
+            <div id="resultBody"></div>
+            <p class="ch-note" id="resultHint"></p>
+            <button type="button" id="backHome" class="ch-btn primary block" style="margin-top:14px">رجوع للتحدي</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <nav class="tabbar">
+      <a class="tab" href="index.html">الرئيسية</a>
+      <a class="tab" href="notes.html">المواد</a>
+      <a class="tab" href="exams.html">الامتحانات</a>
+      <a class="tab" href="chat.html">الشات</a>
+      <a class="tab active" href="challenge.html">تحدي</a>
+    </nav>
+    <script src="app-nav.js" defer></script>
+    <script>
+      (function () {
+        "use strict";
+        var token = "";
+        try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) { token = ""; }
+
+        var S = {
+          me: null,
+          exams: [],
+          code: "",
+          challenge: null,
+          pollTimer: null,
+          tickTimer: null,
+          qIndex: 0,
+          qStart: 0,
+          answered: {},
+          sending: false,
+          finished: false,
+          playStartedFor: ""
+        };
+
+        function $(id) { return document.getElementById(id); }
+        function show(id) {
+          ["viewHome", "viewWait", "viewPlay", "viewResult"].forEach(function (view) {
+            var node = $(view);
+            if (node) node.hidden = view !== id;
+          });
+        }
+        function fmtTime(ms) {
+          var total = Math.max(0, Math.round(Number(ms || 0) / 1000));
+          var m = Math.floor(total / 60);
+          var s = total % 60;
+          return m + ":" + (s < 10 ? "0" : "") + s;
+        }
+        function api(path, options) {
+          var opts = options || {};
+          opts.headers = Object.assign(
+            { "x-student-token": token, "Content-Type": "application/json" },
+            opts.headers || {}
+          );
+          return fetch(path, opts).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (!res.ok || data.success === false) {
+                var err = new Error((data && data.message) || "حصلت مشكلة، جرب تاني");
+                err.status = res.status;
+                throw err;
+              }
+              return data;
+            });
+          });
+        }
+        function setMsg(elId, text, kind) {
+          var node = $(elId);
+          if (!node) return;
+          node.textContent = text || "";
+          node.className = "ch-msg" + (kind ? " " + kind : "");
+        }
+        function stopPoll() { if (S.pollTimer) { clearInterval(S.pollTimer); S.pollTimer = null; } }
+        function stopTick() { if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; } }
+
+        // ---------- بياناتي ----------
+        function loadMe() {
+          return api("/api/profile").then(function (data) {
+            S.me = data.user || {};
+            $("myId").value = S.me.publicId || "—";
+            if (!S.me.publicId) {
+              $("myIdNote").textContent = "لسه بيتجهز، افتح الصفحة تاني بعد لحظة.";
+            }
+            return S.me;
+          }).catch(function (err) {
+            if (err.status === 401 || err.status === 403) {
+              $("gate").hidden = false;
+              $("app").hidden = true;
+            }
+            throw err;
+          });
+        }
+
+        // ---------- الأصحاب ----------
+        function friendRow(friend) {
+          var row = document.createElement("div");
+          row.className = "ch-friend";
+          var avatar = document.createElement("div");
+          avatar.className = "ch-avatar";
+          avatar.textContent = (friend.name || "ط").trim().charAt(0);
+          var info = document.createElement("div");
+          info.className = "ch-friend-info";
+          var name = document.createElement("b");
+          name.textContent = friend.name || "طالب";
+          var idLine = document.createElement("span");
+          idLine.textContent = friend.publicId;
+          idLine.setAttribute("dir", "ltr");
+          idLine.style.textAlign = "right";
+          info.appendChild(name);
+          info.appendChild(idLine);
+          var stats = document.createElement("div");
+          stats.className = "ch-friend-stats";
+          stats.innerHTML = friend.matches
+            ? "مباريات: <b>" + friend.matches + "</b><br>كسبت " + friend.myWins + " · هو " + friend.theirWins
+            : "لسه مفيش مباريات";
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "ch-del";
+          del.textContent = "شيل";
+          del.addEventListener("click", function () {
+            if (!confirm("تشيل " + (friend.name || "الصاحب") + " من أصحابك؟")) return;
+            api("/api/challenge/friends/" + encodeURIComponent(friend.publicId), { method: "DELETE" })
+              .then(loadFriends)
+              .catch(function (err) { alert(err.message); });
+          });
+          row.appendChild(avatar);
+          row.appendChild(info);
+          row.appendChild(stats);
+          row.appendChild(del);
+          return row;
+        }
+
+        function loadFriends() {
+          return api("/api/challenge/friends").then(function (data) {
+            var list = $("friendsList");
+            list.innerHTML = "";
+            var friends = data.friends || [];
+            $("friendsCount").textContent = friends.length ? "(" + friends.length + ")" : "";
+            if (!friends.length) {
+              var empty = document.createElement("p");
+              empty.className = "ch-empty";
+              empty.textContent = "لسه مفيش أصحاب. اكتب ID صاحبك فوق واضغط «ضيف».";
+              list.appendChild(empty);
+              return;
+            }
+            friends.forEach(function (friend) { list.appendChild(friendRow(friend)); });
+          }).catch(function () {});
+        }
+
+        function addFriend() {
+          var input = $("friendId");
+          var value = (input.value || "").trim();
+          if (!value) { setMsg("friendMsg", "اكتب ID صاحبك الأول", "bad"); return; }
+          $("addFriend").disabled = true;
+          api("/api/challenge/friends", { method: "POST", body: JSON.stringify({ publicId: value }) })
+            .then(function (data) {
+              input.value = "";
+              setMsg("friendMsg", "تمت إضافة " + (data.friend && data.friend.name ? data.friend.name : "صاحبك"), "ok");
+              loadFriends();
+            })
+            .catch(function (err) { setMsg("friendMsg", err.message, "bad"); })
+            .then(function () { $("addFriend").disabled = false; });
+        }
+
+        // ---------- تاريخ المباريات ----------
+        function loadHistory() {
+          return api("/api/challenge/history").then(function (data) {
+            var totals = data.totals || {};
+            var box = $("totals");
+            box.innerHTML = "";
+            [["مباريات", totals.matches], ["كسبت", totals.wins], ["خسرت", totals.losses], ["تعادل", totals.draws], ["أطول سلسلة", totals.bestStreak]]
+              .forEach(function (pair) {
+                var chip = document.createElement("span");
+                chip.className = "ch-total";
+                chip.textContent = pair[0] + ": " + (pair[1] || 0);
+                box.appendChild(chip);
+              });
+            var list = $("historyList");
+            list.innerHTML = "";
+            var matches = data.matches || [];
+            if (!matches.length) {
+              var empty = document.createElement("p");
+              empty.className = "ch-empty";
+              empty.textContent = "لسه مفيش مباريات. اعمل تحدي وابدأ.";
+              list.appendChild(empty);
+              return;
+            }
+            matches.forEach(function (match) {
+              var row = document.createElement("div");
+              row.className = "ch-history-row";
+              var res = document.createElement("span");
+              res.className = "res " + match.result;
+              res.textContent = match.result === "win" ? "كسبت" : match.result === "lose" ? "خسرت" : "تعادل";
+              var who = document.createElement("span");
+              who.className = "who";
+              who.textContent = "مع " + (match.opponentName || "طالب");
+              var sc = document.createElement("span");
+              sc.className = "sc";
+              sc.textContent = match.myScore + " - " + match.theirScore;
+              row.appendChild(res);
+              row.appendChild(who);
+              row.appendChild(sc);
+              list.appendChild(row);
+            });
+          }).catch(function () {});
+        }
+
+        // ---------- اختيار الامتحان ----------
+        function loadExams() {
+          var branch = "عام";
+          try { if (localStorage.getItem("userBranch") === "أزهر") branch = "أزهر"; } catch (e) {}
+          return fetch("/api/exams?branch=" + encodeURIComponent(branch))
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+              S.exams = (data && data.exams) || [];
+              var subjects = {};
+              S.exams.forEach(function (exam) {
+                var key = exam.subjectKey || "other";
+                if (!subjects[key]) subjects[key] = { key: key, name: exam.subjectName || "مادة", exams: [] };
+                subjects[key].exams.push(exam);
+              });
+              var subjectSelect = $("subjectSelect");
+              subjectSelect.innerHTML = "";
+              var keys = Object.keys(subjects);
+              if (!keys.length) {
+                subjectSelect.innerHTML = '<option value="">مفيش امتحانات متاحة</option>';
+                $("createBtn").disabled = true;
+                return;
+              }
+              keys.forEach(function (key) {
+                var option = document.createElement("option");
+                option.value = key;
+                option.textContent = subjects[key].name + " (" + subjects[key].exams.length + ")";
+                subjectSelect.appendChild(option);
+              });
+              subjectSelect._subjects = subjects;
+              fillExamSelect();
+            })
+            .catch(function () {});
+        }
+
+        function fillExamSelect() {
+          var subjects = $("subjectSelect")._subjects || {};
+          var chosen = subjects[$("subjectSelect").value];
+          var examSelect = $("examSelect");
+          examSelect.innerHTML = "";
+          if (!chosen) { examSelect.disabled = true; return; }
+          chosen.exams.forEach(function (exam) {
+            var option = document.createElement("option");
+            option.value = exam.id;
+            option.textContent = exam.lessonTitle || ("امتحان #" + exam.id);
+            examSelect.appendChild(option);
+          });
+          examSelect.disabled = false;
+        }
+
+        // ---------- عمل تحدي ----------
+        function createChallenge() {
+          var examId = Number($("examSelect").value);
+          if (!examId) { alert("اختار المادة والدرس الأول"); return; }
+          $("createBtn").disabled = true;
+          api("/api/challenge/create", { method: "POST", body: JSON.stringify({ examId: examId }) })
+            .then(function (data) { handleState(data.challenge); })
+            .catch(function (err) { alert(err.message); })
+            .then(function () { $("createBtn").disabled = false; });
+        }
+
+        // ---------- شاشة الانتظار ----------
+        function shareLink(code) {
+          return location.origin + "/challenge.html?c=" + encodeURIComponent(code);
+        }
+        function renderVs(ch) {
+          var box = $("waitVs");
+          box.innerHTML = "";
+          [["creator", ch.creator], ["opponent", ch.opponent]].forEach(function (pair) {
+            var side = document.createElement("div");
+            side.className = "side";
+            var name = document.createElement("b");
+            name.textContent = pair[1] ? pair[1].name : "مستنيين صاحبك";
+            var sub = document.createElement("span");
+            if (pair[1]) {
+              sub.textContent = pair[1].publicId;
+              sub.setAttribute("dir", "ltr");
+            } else {
+              sub.textContent = "—";
+            }
+            side.appendChild(name);
+            side.appendChild(sub);
+            if (pair[1] && pair[1].ready) {
+              var ready = document.createElement("span");
+              ready.className = "ch-ready-ok";
+              ready.textContent = "جاهز";
+              side.appendChild(ready);
+            }
+            box.appendChild(side);
+            if (pair[0] === "creator") {
+              var mid = document.createElement("div");
+              mid.className = "mid";
+              mid.textContent = "VS";
+              box.appendChild(mid);
+            }
+          });
+        }
+        function showWait(ch) {
+          stopTick();
+          show("viewWait");
+          $("waitCode").textContent = ch.code;
+          var link = shareLink(ch.code);
+          $("waitLink").value = link;
+          $("waShare").href = "https://wa.me/?text=" + encodeURIComponent(
+            "تعالى نتحدى في امتحان «" + (ch.examTitle || "امتحان") + "» على منصة دكتور مستقبلي: " + link
+          );
+          renderVs(ch);
+          var readyBtn = $("readyBtn");
+          if (ch.status === "expired") {
+            readyBtn.disabled = true;
+            readyBtn.textContent = "التحدي انتهى";
+            $("waitHint").textContent = "التحدي ده انتهت صلاحيته. اعمل تحدي جديد.";
+            stopPoll();
+            return;
+          }
+          if (ch.myReady) {
+            readyBtn.disabled = true;
+            readyBtn.textContent = "مستني صاحبك يجهز…";
+          } else {
+            readyBtn.disabled = false;
+            readyBtn.textContent = "أنا جاهز";
+          }
+          if (!ch.opponent) {
+            $("waitHint").textContent = "ابعت اللينك لصاحبك. المباراة هتبدأ لما الاتنين يدوسوا «أنا جاهز».";
+          } else if (!ch.myReady) {
+            $("waitHint").textContent = (ch.opponent.name || "صاحبك") + " دخل التحدي. دوس «أنا جاهز» عشان نبدأ.";
+          } else {
+            $("waitHint").textContent = "مستنيين " + (ch.opponent.name || "صاحبك") + " يدوس «أنا جاهز».";
+          }
+          startPoll();
+        }
+
+        function startPoll() {
+          stopPoll();
+          S.pollTimer = setInterval(function () {
+            if (!S.code) return;
+            api("/api/challenge/state/" + encodeURIComponent(S.code))
+              .then(function (data) { handleState(data.challenge); })
+              .catch(function () {});
+          }, 2500);
+        }
+
+        // ---------- المباراة ----------
+        function renderQuestion() {
+          var ch = S.challenge;
+          var questions = (ch && ch.questions) || [];
+          var question = questions[S.qIndex];
+          if (!question) { finishChallenge(); return; }
+          $("playProgress").textContent = "سؤال " + (S.qIndex + 1) + " من " + questions.length;
+          $("playBar").style.width = Math.round((S.qIndex / questions.length) * 100) + "%";
+          $("playQuestion").textContent = question.q || "";
+          var box = $("playOptions");
+          box.innerHTML = "";
+          (question.options || []).forEach(function (optionText, index) {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "ch-opt";
+            button.textContent = optionText;
+            button.addEventListener("click", function () { answerQuestion(index); });
+            box.appendChild(button);
+          });
+          S.qStart = Date.now();
+        }
+
+        function answerQuestion(index) {
+          if (S.sending) return;
+          S.sending = true;
+          var ms = Date.now() - S.qStart;
+          S.answered[S.qIndex] = index;
+          api("/api/challenge/answer", {
+            method: "POST",
+            body: JSON.stringify({ code: S.code, index: S.qIndex, answer: index, ms: ms })
+          }).then(function () {
+            S.qIndex += 1;
+            S.sending = false;
+            renderQuestion();
+          }).catch(function (err) {
+            S.sending = false;
+            alert(err.message);
+          });
+        }
+
+        function showPlay(ch) {
+          stopPoll();
+          var first = S.playStartedFor !== ch.code;
+          S.challenge = ch;
+          S.code = ch.code;
+          show("viewPlay");
+          if (first) {
+            S.playStartedFor = ch.code;
+            var answered = {};
+            (ch.myAnswers || []).forEach(function (row) { answered[row.index] = row.answer; });
+            S.answered = answered;
+            S.qIndex = Object.keys(answered).length;
+            renderQuestion();
+          }
+          if (!S.tickTimer) {
+            S.tickTimer = setInterval(function () {
+              $("playTimer").textContent = fmtTime(Date.now() - (S.challenge.startedAt || Date.now()));
+            }, 1000);
+          }
+          $("playTimer").textContent = fmtTime(Date.now() - (ch.startedAt || Date.now()));
+        }
+
+        function finishChallenge() {
+          if (S.finished) return;
+          S.finished = true;
+          stopTick();
+          api("/api/challenge/finish", { method: "POST", body: JSON.stringify({ code: S.code }) })
+            .then(function (data) { showResult(data.challenge); })
+            .catch(function (err) { alert(err.message); });
+        }
+
+        // ---------- النتيجة ----------
+        function showResult(ch) {
+          stopTick();
+          S.challenge = ch;
+          S.code = ch.code;
+          show("viewResult");
+          var mine = ch.isCreator ? ch.creator : ch.opponent;
+          var theirs = ch.isCreator ? ch.opponent : ch.creator;
+          var title = $("resultTitle");
+          var result = ch.isDraw ? "draw" : (mine && ch.winnerPublicId && mine.publicId === ch.winnerPublicId ? "win" : "lose");
+          title.className = "ch-result-title " + result;
+          title.textContent = result === "win" ? "كسبت التحدي" : result === "lose" ? "خسرت التحدي" : "تعادل";
+
+          var scores = $("resultScores");
+          scores.innerHTML = "";
+          [
+            { label: "انت", data: mine, me: true },
+            { label: theirs ? theirs.name : "صاحبك", data: theirs, me: false }
+          ].forEach(function (item) {
+            var box = document.createElement("div");
+            box.className = "ch-score" + (item.me ? " me" : "");
+            var score = document.createElement("b");
+            score.textContent = item.data && item.data.score !== null ? item.data.score + " من " + ch.totalPoints : "—";
+            var label = document.createElement("span");
+            label.textContent = item.label + (item.data && item.data.ms !== null && item.data.ms !== undefined ? " · " + fmtTime(item.data.ms) : "");
+            box.appendChild(score);
+            box.appendChild(label);
+            scores.appendChild(box);
+          });
+
+          var body = $("resultBody");
+          body.innerHTML = "";
+          var gained = document.createElement("p");
+          gained.className = "ch-note";
+          gained.textContent = "نقاطك في التحدي: +" + (ch.myPoints || 0) + " نقطة" + (result === "win" ? " (الفايز ٥٠)" : result === "lose" ? " (الخسران ٢٥)" : " (التعادل ٢٥ لكل واحد)");
+          body.appendChild(gained);
+
+          var hint = $("resultHint");
+          if (theirs && !theirs.finished) {
+            hint.textContent = "مستنيين " + (theirs.name || "صاحبك") + " يخلص عشان النتيجة النهائية تتحسب.";
+            startPoll();
+          } else {
+            hint.textContent = "المباراة اتسجلت في تاريخ مبارياتكم.";
+            stopPoll();
+          }
+        }
+
+        function handleState(ch) {
+          if (!ch) return;
+          if (ch.code !== S.code) S.finished = false;
+          S.code = ch.code;
+          S.challenge = ch;
+          if (ch.status === "finished") { stopPoll(); showResult(ch); return; }
+          if (S.finished) return; // خلصت وبستنى صاحبك
+          if (ch.status === "active") { showPlay(ch); return; }
+          showWait(ch);
+        }
+
+        function openChallenge(code) {
+          api("/api/challenge/join", { method: "POST", body: JSON.stringify({ code: code }) })
+            .then(function (data) { handleState(data.challenge); })
+            .catch(function () {
+              return api("/api/challenge/state/" + encodeURIComponent(code))
+                .then(function (data) { handleState(data.challenge); })
+                .catch(function (err) {
+                  alert(err.message);
+                  show("viewHome");
+                });
+            });
+        }
+
+        function ready() {
+          $("readyBtn").disabled = true;
+          api("/api/challenge/ready", { method: "POST", body: JSON.stringify({ code: S.code }) })
+            .then(function (data) { handleState(data.challenge); })
+            .catch(function (err) { $("readyBtn").disabled = false; alert(err.message); });
+        }
+
+        function copyText(value, button) {
+          var done = function () {
+            var old = button.textContent;
+            button.textContent = "تم النسخ";
+            setTimeout(function () { button.textContent = old; }, 1600);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(done).catch(function () { fallbackCopy(value, done); });
+          } else {
+            fallbackCopy(value, done);
+          }
+        }
+        function fallbackCopy(value, done) {
+          var input = document.createElement("textarea");
+          input.value = value;
+          input.style.position = "fixed";
+          input.style.opacity = "0";
+          document.body.appendChild(input);
+          input.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(input);
+          done();
+        }
+
+        function backHome() {
+          stopPoll();
+          stopTick();
+          S.code = "";
+          S.challenge = null;
+          S.finished = false;
+          S.playStartedFor = "";
+          if (history.replaceState) history.replaceState(null, "", "challenge.html");
+          show("viewHome");
+          loadFriends();
+          loadHistory();
+          loadMe().catch(function () {});
+        }
+
+        function init() {
+          if (!token) {
+            $("gate").hidden = false;
+            return;
+          }
+          $("app").hidden = false;
+          loadMe().catch(function () {});
+          loadExams();
+          loadFriends();
+          loadHistory();
+
+          $("copyId").addEventListener("click", function () { copyText($("myId").value, $("copyId")); });
+          $("addFriend").addEventListener("click", addFriend);
+          $("friendId").addEventListener("keydown", function (event) { if (event.key === "Enter") addFriend(); });
+          $("subjectSelect").addEventListener("change", fillExamSelect);
+          $("createBtn").addEventListener("click", createChallenge);
+          $("readyBtn").addEventListener("click", ready);
+          $("copyLink").addEventListener("click", function () { copyText($("waitLink").value, $("copyLink")); });
+          $("backHome").addEventListener("click", backHome);
+
+          var params = new URLSearchParams(location.search);
+          var code = params.get("c");
+          if (code) openChallenge(code);
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", init);
+        } else {
+          init();
+        }
+      })();
+    </script>
+  </body>
+</html>
