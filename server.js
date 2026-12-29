@@ -833,6 +833,9 @@ async function initializeDatabase() {
   // المعرّف العام لكل حساب (زي omar#4821) — عمود واحد إضافي، من غير أي تغيير في الأعمدة القديمة.
   await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS public_id TEXT`, []);
   await db.runAsync(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)`, []);
+  // تحدي العلوم: الوحدة اللي التحدي بياخد منها أسئلته، والأسئلة نفسها محفوظة مع التحدي.
+  await db.runAsync(`ALTER TABLE challenges ADD COLUMN IF NOT EXISTS science_unit INTEGER`, []);
+  await db.runAsync(`ALTER TABLE challenges ADD COLUMN IF NOT EXISTS questions_json TEXT`, []);
 }
 
 const databaseReady = initializeDatabase().catch((err) => {
@@ -4293,6 +4296,68 @@ function questionPoints(question) {
     : 2;
 }
 
+// ============================================================
+// أسئلة العلوم في تحدي الامتحان بين صاحبين
+// الأسئلة بتتسحب من نفس أسئلة تقييمات العلوم (كتاب الامتحان) الموجودة في
+// جدول science_questions، فمفيش نسخة تانية منها في الكود.
+// ============================================================
+const SCIENCE_CHALLENGE_QUESTION_COUNT = 15;
+
+// بنحوّل السؤال من شكل تقييمات العلوم (options ككائن حروف + correct حرف)
+// لشكل أسئلة الامتحان (options مصفوفة + correct رقم).
+function scienceChallengeQuestion(question) {
+  const text = String((question && question.text) || "").trim();
+  const options = question && question.options;
+  if (!text || !options || typeof options !== "object") return null;
+  const keys = Object.keys(options);
+  if (keys.length < 2) return null;
+  const correctIndex = keys.indexOf(String(question.correct || ""));
+  if (correctIndex < 0) return null;
+  const values = keys.map((key) => String(options[key] || "").trim());
+  if (values.some((value) => !value)) return null;
+  return {
+    q: text,
+    options: values,
+    correct: correctIndex,
+    exp: question.note ? String(question.note).trim() : "",
+    points: 2,
+  };
+}
+
+// اختيار عشوائي لكل تحدي: نفس الأسئلة بتتحفظ مع التحدي، فاللاعبين بيلعبوا نفس المجموعة.
+async function scienceChallengeQuestions(unit, limit) {
+  const count = Math.max(1, Math.min(50, Number(limit) || SCIENCE_CHALLENGE_QUESTION_COUNT));
+  const rows = await pgAll(
+    `SELECT number, text, options, correct, note FROM science_questions
+      WHERE unit = ? AND type = 'mcq'
+      ORDER BY random()
+      LIMIT ?`,
+    [Number(unit), count],
+  );
+  return (rows || []).map(scienceChallengeQuestion).filter(Boolean);
+}
+
+function scienceChallengeTitle(unit) {
+  return "العلوم المتكاملة — " + scienceUnitLabel(Number(unit));
+}
+
+// أسئلة التحدي: المحفوظة مع التحدي أولاً، وإلا أسئلة العلوم، وإلا أسئلة الامتحان.
+async function challengeQuestionsFromRow(challenge) {
+  if (challenge && challenge.questions_json) {
+    try {
+      const parsed = JSON.parse(challenge.questions_json);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    } catch {
+      // محتوى تالف: نكمل بالطرق التانية بدل ما نكسر التحدي.
+    }
+  }
+  if (challenge && Number(challenge.science_unit) > 0) {
+    return scienceChallengeQuestions(Number(challenge.science_unit), SCIENCE_CHALLENGE_QUESTION_COUNT);
+  }
+  const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [challenge.exam_id]);
+  return examQuestionsFromRow(exam);
+}
+
 // درجة اللاعب بتتحسب على السيرفر من الإجابات المسجلة، مش من المتصفح.
 async function challengePlayerScore(challengeId, phone, questions) {
   const rows = await pgAll(
@@ -4361,8 +4426,9 @@ function publicStudentRow(row) {
 
 // حالة التحدي اللي بتتبعت للمتصفح: الأسئلة بتروح بدون الإجابة الصح.
 async function buildChallengeState(challenge, viewerPhone) {
-  const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [challenge.exam_id]);
-  const questions = examQuestionsFromRow(exam);
+  const scienceUnit = Number(challenge.science_unit) > 0 ? Number(challenge.science_unit) : 0;
+  const exam = scienceUnit ? null : await pgGet(`SELECT * FROM exams WHERE id = ?`, [challenge.exam_id]);
+  const questions = await challengeQuestionsFromRow(challenge);
   const creatorRow = await pgGet(`SELECT name, phone, points, branch, public_id FROM users WHERE phone = ?`, [challenge.creator_phone]);
   const opponentRow = challenge.opponent_phone
     ? await pgGet(`SELECT name, phone, points, branch, public_id FROM users WHERE phone = ?`, [challenge.opponent_phone])
@@ -4377,8 +4443,8 @@ async function buildChallengeState(challenge, viewerPhone) {
     code: challenge.code,
     status,
     examId: challenge.exam_id,
-    examTitle: (exam && exam.lessonTitle) || "امتحان",
-    subjectName: (exam && exam.subjectName) || "",
+    examTitle: scienceUnit ? scienceChallengeTitle(scienceUnit) : (exam && exam.lessonTitle) || "امتحان",
+    subjectName: scienceUnit ? "العلوم المتكاملة" : (exam && exam.subjectName) || "",
     branch: challenge.branch || "عام",
     questionsCount: questions.length,
     totalPoints: Number(challenge.total_points || 0),
@@ -4431,7 +4497,7 @@ async function buildChallengeState(challenge, viewerPhone) {
 
   // الأسئلة بتوصل بس للمشتركين وفي وقت المباراة فقط.
   if (status === "active" && isPlayer) {
-    state.questions = publicExamQuestions((exam && exam.content) || "[]");
+    state.questions = publicExamQuestions(JSON.stringify(questions || []));
     const mine = await pgAll(
       `SELECT question_index, answer, answer_ms FROM challenge_answers WHERE challenge_id = ? AND phone = ?`,
       [challenge.id, viewerPhone],
@@ -4575,19 +4641,43 @@ app.delete("/api/challenge/friends/:publicId", requireStudentAuth, challengeLimi
 // عمل تحدي جديد: بنسجل كود ولينك، والمباراة مش بتبدأ غير لما الاتنين يدوسوا «أنا جاهز».
 app.post("/api/challenge/create", requireStudentAuth, challengeLimiter, async (req, res) => {
   const examId = Number(req.body.examId);
-  if (!Number.isInteger(examId) || examId <= 0) {
+  const scienceUnit = Number(req.body.scienceUnit);
+  const wantsScience = Number.isInteger(scienceUnit) && scienceUnit > 0;
+  if (!wantsScience && (!Number.isInteger(examId) || examId <= 0)) {
     return res.status(400).json({ success: false, message: "اختار الامتحان الأول" });
   }
   try {
-    const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [examId]);
-    if (!exam) return res.status(404).json({ success: false, message: "الامتحان غير موجود" });
-    const questions = examQuestionsFromRow(exam);
-    if (!questions.length) return res.status(400).json({ success: false, message: "الامتحان ده مفيهوش أسئلة" });
     const user = await pgGet(`SELECT name, branch, disabled FROM users WHERE phone = ?`, [req.studentPhone]);
     if (!user || Number(user.disabled) === 1) {
       return res.status(401).json({ success: false, message: "حساب الطالب غير صالح" });
     }
     const branch = normalizeBranch(user.branch);
+
+    // تحدي أسئلة العلوم: من تقييمات العلوم (كتاب الامتحان)، نفس الأسئلة بتتحفظ مع التحدي.
+    if (wantsScience) {
+      if (!SCIENCE_UNITS[scienceUnit]) {
+        return res.status(404).json({ success: false, message: "الوحدة مش موجودة" });
+      }
+      const scienceQuestions = await scienceChallengeQuestions(scienceUnit, SCIENCE_CHALLENGE_QUESTION_COUNT);
+      if (!scienceQuestions.length) {
+        return res.status(400).json({ success: false, message: "أسئلة العلوم مش متاحة دلوقتي، جرب تاني" });
+      }
+      const totalPoints = scienceQuestions.reduce((sum, question) => sum + questionPoints(question), 0);
+      const code = await uniqueChallengeCode();
+      await pgRun(
+        `INSERT INTO challenges (code, exam_id, branch, creator_phone, status, total_points, questions_count, science_unit, questions_json)
+         VALUES (?, 0, ?, ?, 'waiting', ?, ?, ?, ?)`,
+        [code, branch, req.studentPhone, totalPoints, scienceQuestions.length, scienceUnit, JSON.stringify(scienceQuestions)],
+      );
+      const challenge = await loadChallengeByCode(code);
+      const state = await buildChallengeState(challenge, req.studentPhone);
+      return res.status(200).json({ success: true, challenge: state });
+    }
+
+    const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [examId]);
+    if (!exam) return res.status(404).json({ success: false, message: "الامتحان غير موجود" });
+    const questions = examQuestionsFromRow(exam);
+    if (!questions.length) return res.status(400).json({ success: false, message: "الامتحان ده مفيهوش أسئلة" });
     if (exam.branch !== "مشترك" && normalizeBranch(exam.branch) !== branch) {
       return res.status(403).json({ success: false, message: "الامتحان ده مش متاح لفرعك" });
     }
@@ -4726,8 +4816,7 @@ app.post("/api/challenge/finish", requireStudentAuth, challengeLimiter, async (r
     if (challenge.status !== "active") return res.status(409).json({ success: false, message: "المباراة لسه مبدأتش" });
     if (isChallengeExpired(challenge)) return res.status(410).json({ success: false, message: "وقت المباراة خلص" });
 
-    const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [challenge.exam_id]);
-    const questions = examQuestionsFromRow(exam);
+    const questions = await challengeQuestionsFromRow(challenge);
     const result = await challengePlayerScore(challenge.id, req.studentPhone, questions);
     const startedAt = challenge.started_at ? new Date(challenge.started_at).getTime() : Date.now();
     const ms = Math.max(0, Date.now() - startedAt);
