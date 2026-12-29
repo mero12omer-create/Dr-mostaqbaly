@@ -46,6 +46,7 @@
           tabBtnNotes: "notesTab",
           tabBtnAssessments: "assessmentsTab",
           tabBtnStudents: "studentsTab",
+          tabBtnAnswers: "answersTab",
         };
         Object.keys(tabMap).forEach(function (btnId) {
           var b = document.getElementById(btnId);
@@ -83,6 +84,18 @@
             } else {
               showBanner(" دالة loadStudents مش موجودة");
             }
+          });
+        }
+        var answersRefresh = document.getElementById("refreshAnswersBtn");
+        if (answersRefresh) {
+          answersRefresh.addEventListener("click", function () {
+            if (typeof loadAnswerSubmissions === "function") loadAnswerSubmissions();
+          });
+        }
+        var answersFilter = document.getElementById("answersStatusFilter");
+        if (answersFilter) {
+          answersFilter.addEventListener("change", function () {
+            if (typeof loadAnswerSubmissions === "function") loadAnswerSubmissions();
           });
         }
         var idFnMap = {
@@ -128,6 +141,42 @@
         margin-bottom: 25px;
         box-shadow: var(--shadow);
       }
+      .answer-card {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 14px;
+        background: var(--bg);
+      }
+      .answer-card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+      .answer-card-head b { font-size: 15px; }
+      .answer-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: #e2e8f0; color: #334155; }
+      .answer-pill.needs_review { background: #fef3c7; color: #92400e; }
+      .answer-pill.graded { background: #dcfce7; color: #166534; }
+      .answer-pill.reviewed { background: #dbeafe; color: #1e40af; }
+      .answer-pill.pending { background: #fee2e2; color: #991b1b; }
+      .answer-question { font-size: 14px; font-weight: 700; margin: 6px 0 10px; line-height: 1.8; }
+      .answer-body { display: flex; flex-direction: column; gap: 10px; }
+      .answer-body img { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; border: 1px solid var(--border); background: #fff; }
+      .answer-ai { background: var(--card-bg); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.8; }
+      .answer-ai .answer-ai-score { font-weight: 900; margin-bottom: 4px; }
+      .answer-ai .answer-model { margin-top: 8px; white-space: pre-wrap; color: #1f2937; }
+      .answer-ai .answer-model b { display: block; color: #3730a3; }
+      .answer-ai .answer-math { display: block; font-family: inherit; white-space: pre-wrap; unicode-bidi: plaintext; }
+      .answer-ai .answer-math[dir="ltr"] { text-align: left; }
+      .answer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .answer-actions input {
+        padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-bg);
+        color: var(--text); font-family: inherit; font-size: 13px;
+      }
+      .answer-actions input.answer-score-input { width: 80px; }
+      .answer-actions input.answer-note-input { flex: 1 1 160px; min-width: 120px; }
+      .answer-actions button {
+        padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-bg);
+        color: var(--text); font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+      }
+      .answer-actions button.is-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .answer-actions button:disabled { opacity: .55; cursor: default; }
       .form-group {
         margin-bottom: 15px;
         text-align: right;
@@ -535,6 +584,9 @@ button[type="submit"] {
         <button id="tabBtnStudents" class="tab-btn">
           <span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.5"/><path d="M5 20c1.5-3.4 4-5 7-5s5.5 1.6 7 5"/></svg></span><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.6 12 5.2l9 4.4-9 4.4z"/><path d="M7.2 11.6v4.6c0 1.5 2.2 2.8 4.8 2.8s4.8-1.3 4.8-2.8v-4.6"/></svg></span> إدارة الطلاب
         </button>
+        <button id="tabBtnAnswers" class="tab-btn">
+          📷 تصحيح إجابات الطلاب
+        </button>
       </div>
 
       <p style="text-align:center"><a href="admin-ai.html" style="display:inline-block;background:#5B3DF0;color:#fff;border-radius:12px;padding:10px 22px;font-weight:700;text-decoration:none">🤖 مساعد الـ AI ومولّد المذكرات</a></p>
@@ -836,6 +888,26 @@ button[type="submit"] {
         </div>
       </div>
 
+      <div id="answersTab" class="tab-content" style="display: none">
+        <div class="admin-card">
+          <h3>📷 تصحيح إجابات الطلاب (نص أو صورة)</h3>
+          <p style="font-size: 13px; color: gray; margin-bottom: 12px">
+            إجابات الأسئلة المقالية اللي الطلاب كتبوها أو صوّروها من الكراسة. الـAI بيقترح درجة وتعليق،
+            وأنت اللي تعتمد أو تعدّل. الإجابات اللي الـAI مش واثق فيها بتيجي هنا أول حاجة.
+          </p>
+          <div class="admin-filter-row">
+            <select id="answersStatusFilter" class="admin-filter-select">
+              <option value="needs_review">محتاج مراجعة بشرية</option>
+              <option value="">كل الإجابات</option>
+              <option value="graded">اتصححت بالـAI</option>
+              <option value="reviewed">اتراجعت</option>
+            </select>
+            <button id="refreshAnswersBtn" class="btn-outline" type="button">تحديث</button>
+          </div>
+          <div id="answersList" style="margin-top: 12px"></div>
+        </div>
+      </div>
+
       <button
         id="resetAllBtn"
         class="btn-outline"
@@ -921,6 +993,113 @@ button[type="submit"] {
         }
       }
 
+      // ====== تصحيح إجابات الطلاب (نص/صورة) ======
+      let answerSubmissionsCache = [];
+
+      function answerStatusLabel(status) {
+        if (status === "needs_review") return "محتاج مراجعة";
+        if (status === "graded") return "اتصححت بالـAI";
+        if (status === "reviewed") return "اتراجعت";
+        if (status === "pending") return "بيتصحح";
+        return status || "—";
+      }
+
+      function answerCardHtml(item) {
+        const score = item.score === null || item.score === undefined ? "" : String(item.score);
+        const maxScore = item.maxScore === null || item.maxScore === undefined ? "" : String(item.maxScore);
+        let html = '<div class="answer-card" data-answer-id="' + escapeAdminHtml(String(item.id)) + '">';
+        html += '<div class="answer-card-head">';
+        html += "<b>" + escapeAdminHtml(item.studentName || "طالب") + "</b>";
+        html += '<span style="font-size:12px;color:gray">' + escapeAdminHtml(item.studentPhone || "") + "</span>";
+        html += '<span class="answer-pill ' + escapeAdminHtml(item.status) + '">' + escapeAdminHtml(answerStatusLabel(item.status)) + "</span>";
+        html += "</div>";
+        html += '<div style="font-size:12px;color:gray">' + escapeAdminHtml(item.title || "") + " — محاولة " + escapeAdminHtml(String(item.attempts || 1)) + "</div>";
+        if (item.questionText) html += '<p class="answer-question">' + escapeAdminHtml(item.questionText) + "</p>";
+        html += '<div class="answer-body">';
+        if (item.imageUrl) html += '<img src="' + escapeAdminHtml(item.imageUrl) + '" alt="صورة الحل" loading="lazy" />';
+        else if (item.answerText) html += '<div class="answer-ai"><b>إجابة الطالب:</b> ' + escapeAdminHtml(item.answerText) + "</div>";
+        html += '<div class="answer-ai">';
+        html += '<div class="answer-ai-score">' + escapeAdminHtml(item.verdict || "—") + (score !== "" ? " — " + escapeAdminHtml(score) + (maxScore ? " / " + escapeAdminHtml(maxScore) : "") : "") + "</div>";
+        if (item.comment) html += "<div>" + escapeAdminHtml(item.comment) + "</div>";
+        if (Array.isArray(item.missing) && item.missing.length) {
+          html += '<ul style="margin:6px 18px 0 0;padding:0;color:#991b1b">' + item.missing.map(function (x) { return "<li>" + escapeAdminHtml(x) + "</li>"; }).join("") + "</ul>";
+        }
+        if (item.modelAnswer) {
+          const modelDir = /[\u0600-\u06FF]/.test(item.modelAnswer) ? "rtl" : "ltr";
+          html += '<div class="answer-model"><b>الإجابة النموذجية</b><code class="answer-math" dir="' + modelDir + '">' + escapeAdminHtml(item.modelAnswer) + "</code></div>";
+        }
+        if (item.humanNote) html += '<div style="margin-top:8px;color:#1e40af"><b>ملاحظتك:</b> ' + escapeAdminHtml(item.humanNote) + "</div>";
+        html += "</div></div>";
+        html += '<div class="answer-actions">';
+        html += '<input type="number" class="answer-score-input" min="0" max="' + escapeAdminHtml(maxScore || "20") + '" placeholder="درجة" value="' + escapeAdminHtml(score) + '" />';
+        html += '<input type="text" class="answer-note-input" placeholder="ملاحظة للطالب (اختياري)" value="' + escapeAdminHtml(item.humanNote || "") + '" />';
+        html += '<button type="button" class="is-primary" data-answer-action="accept">اعتمد درجة الـAI</button>';
+        html += '<button type="button" data-answer-action="override">احفظ التعديل</button>';
+        html += '<button type="button" data-answer-action="regrade">إعادة تصحيح بالـAI</button>';
+        html += "</div></div>";
+        return html;
+      }
+
+      async function loadAnswerSubmissions() {
+        const list = document.getElementById("answersList");
+        if (!list) return;
+        const status = document.getElementById("answersStatusFilter")?.value ?? "needs_review";
+        list.innerHTML = '<p style="font-size:13px;color:gray">بنحمّل الإجابات…</p>';
+        try {
+          const res = await fetch("/api/admin/answer-submissions?limit=40&status=" + encodeURIComponent(status), {
+            headers: { "x-admin-token": adminToken },
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            list.innerHTML = '<p style="color:#991b1b">' + escapeAdminHtml(data.message || "تعذر جلب الإجابات") + "</p>";
+            return;
+          }
+          answerSubmissionsCache = data.submissions || [];
+          if (!answerSubmissionsCache.length) {
+            list.innerHTML = '<p style="font-size:13px;color:gray">مفيش إجابات في القسم ده دلوقتي.</p>';
+            return;
+          }
+          list.innerHTML = answerSubmissionsCache.map(answerCardHtml).join("");
+          list.querySelectorAll("[data-answer-action]").forEach(function (button) {
+            button.addEventListener("click", function () {
+              const card = button.closest("[data-answer-id]");
+              if (!card) return;
+              const id = Number(card.dataset.answerId);
+              const scoreInput = card.querySelector(".answer-score-input");
+              const noteInput = card.querySelector(".answer-note-input");
+              reviewAnswer(id, button.dataset.answerAction, scoreInput ? scoreInput.value : "", noteInput ? noteInput.value : "", button);
+            });
+          });
+        } catch (error) {
+          list.innerHTML = '<p style="color:#991b1b">تعذر الاتصال بالخادم.</p>';
+        }
+      }
+
+      async function reviewAnswer(id, action, score, note, button) {
+        if (!id) return;
+        if (button) {
+          button.disabled = true;
+          button.textContent = "…";
+        }
+        try {
+          const res = await fetch("/api/admin/answer-submissions/review", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-admin-token": adminToken },
+            body: JSON.stringify({ id: id, action: action, score: score === "" ? null : Number(score), note: note }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            showBanner("تعذر حفظ المراجعة: " + (data.message || "خطأ غير معروف"));
+            if (button) button.disabled = false;
+            return;
+          }
+          loadAnswerSubmissions();
+        } catch (error) {
+          showBanner("تعذر الاتصال بالخادم");
+          if (button) button.disabled = false;
+        }
+      }
+
       function showTab(id, button) {
         try {
           document
@@ -942,6 +1121,8 @@ button[type="submit"] {
             loadAssessments();
           } else if (id === "examsTab") {
             loadAdminExams();
+          } else if (id === "answersTab") {
+            loadAnswerSubmissions();
           }
         } catch (e) {
           showBanner(" خطأ أثناء تبديل التاب: " + (e && e.message ? e.message : e));

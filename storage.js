@@ -31,24 +31,36 @@ if (process.env.SUPABASE_URL && SUPABASE_SERVICE_KEY) {
 // الملف بيتخزن في Bucket خاص (Private) — يعني مفيش رابط مباشر دائم للملف؛
 // لازم نولّد رابط مؤقت (Signed URL) وقت الحاجة بس، عشان محدش يقدر يوصل
 // للمذكرة قبل ما الأدمن يوافق عليها.
-async function uploadLocalFileToStorage(localPath, originalName) {
-  if (!supabase) {
-    throw new Error("خدمة تخزين الملفات غير مُعدّة (SUPABASE_URL/SUPABASE_SERVICE_KEY)");
-  }
+async function uploadLocalFileToStorage(localPath, originalName, options = {}) {
   const ext = path.extname(originalName || localPath) || "";
   const uniqueName = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`;
+  const folder = String(options.folder || "").replace(/^\/+|\/+$/g, "");
+  const storedPath = folder ? `${folder}/${uniqueName}` : uniqueName;
   const fileBuffer = fs.readFileSync(localPath);
 
-  const { error } = await supabase.storage.from(BUCKET).upload(uniqueName, fileBuffer, {
+  if (!supabase) {
+    // بديل محلي للتشغيل على الجهاز فقط (مفيش Supabase في التطوير).
+    // على الاستضافة لازم Supabase، وإلا الصورة مش هتتعرض بعد إعادة التشغيل.
+    const fallbackDir = options.fallbackDir;
+    if (!fallbackDir) {
+      throw new Error("خدمة تخزين الملفات غير مُعدّة (SUPABASE_URL/SUPABASE_SERVICE_KEY)");
+    }
+    fs.mkdirSync(fallbackDir, { recursive: true });
+    const localName = `stored-${uniqueName}`;
+    fs.copyFileSync(localPath, path.join(fallbackDir, localName));
+    return `local:${localName}`;
+  }
+
+  const { error } = await supabase.storage.from(BUCKET).upload(storedPath, fileBuffer, {
     contentType: guessContentType(ext),
     upsert: false,
   });
 
   if (error) throw error;
 
-  // بنرجع اسم الملف جوه الـ Bucket (المسار الداخلي) مش رابط عام،
+  // بنرجع مسار الملف جوه الـ Bucket (المسار الداخلي) مش رابط عام،
   // وبنولّد رابط مؤقت بس وقت ما الطالب يفتح الملف فعلاً (getSignedFileUrl)
-  return uniqueName;
+  return storedPath;
 }
 
 // بيولّد رابط مؤقت (صالح لمدة ساعة) لملف مخزّن في الـ Bucket الخاص
@@ -76,4 +88,15 @@ function guessContentType(ext) {
   return map[ext.toLowerCase()] || "application/octet-stream";
 }
 
-module.exports = { uploadLocalFileToStorage, getSignedFileUrl };
+// بيرجّع محتوى ملف مخزّن (Buffers) — مستخدم في تصحيح صور الإجابات.
+async function downloadStoredFile(storedPath) {
+  if (!supabase) {
+    throw new Error("خدمة تخزين الملفات غير مُعدّة (SUPABASE_URL/SUPABASE_SERVICE_KEY)");
+  }
+  const { data, error } = await supabase.storage.from(BUCKET).download(storedPath);
+  if (error) throw error;
+  const arrayBuffer = await data.arrayBuffer();
+  return Buffer.from(arrayBuffer);
+}
+
+module.exports = { uploadLocalFileToStorage, getSignedFileUrl, downloadStoredFile };

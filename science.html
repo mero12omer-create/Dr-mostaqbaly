@@ -422,6 +422,8 @@
       .sci-ai-list.ok b { color: #157347; }
       .sci-ai-list.no b { color: #b42318; }
       .sci-ai-list.tips b { color: #397bff; }
+      .sci-photo-preview { margin-top: 10px; }
+      .sci-photo-preview img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 12px; border: 1px solid rgba(0,0,0,.12); background: #fff; }
       .sci-essay-box {
         display: grid;
         gap: 10px;
@@ -1132,7 +1134,12 @@
               '<div class="sci-essay-box">' +
               '<textarea id="sciEssayInput" placeholder="اكتب إجابتك هنا… (اختياري)">' + esc(draft) + "</textarea>" +
               '<div class="sci-essay-actions"><button class="sci-btn ghost" type="button" id="sciReveal">شوف الإجابة النموذجية</button>' +
-              '<button class="sci-btn" type="button" id="sciGradeAi">قيّم إجابتي بالـAI</button></div>' +
+              '<button class="sci-btn" type="button" id="sciGradeAi">قيّم إجابتي بالـAI</button>' +
+              '<button class="sci-btn ghost" type="button" id="sciPhotoPick">📷 ارفع صورة حلك من الكراسة</button></div>' +
+              '<input type="file" id="sciEssayFile" accept="image/*" capture="environment" hidden />' +
+              '<div id="sciPhotoPreview" class="sci-photo-preview" hidden><img id="sciPhotoImg" alt="صورة الحل" /></div>' +
+              '<div id="sciPhotoActions" class="sci-essay-actions" hidden><button class="sci-btn" type="button" id="sciPhotoUpload">ارفع الصورة وصحّح</button>' +
+              '<button class="sci-btn ghost" type="button" id="sciPhotoReplace">إعادة رفع صورة تانية</button></div>' +
               "</div>" +
               '<div id="sciAiBox" class="sci-ai-box" hidden></div>' +
               '<div id="sciModelBox"></div>';
@@ -1147,6 +1154,7 @@
             el("sciGradeAi").addEventListener("click", function () {
               gradeEssayWithAI(q);
             });
+            wireEssayPhoto(q);
             if (record) {
               if (record.text) input.value = record.text;
               renderModel(q);
@@ -1251,6 +1259,115 @@
                 btn.disabled = false;
               });
             });
+        }
+
+        var sciPendingPhoto = null;
+
+        function sciPhotoStatus(text) {
+          var box = el("sciAiBox");
+          if (!box) return;
+          box.hidden = false;
+          box.innerHTML = '<p class="sci-ai-note">' + esc(text) + "</p>";
+        }
+
+        function renderSubmissionGrade(box, sub) {
+          if (!box || !sub) return;
+          var verdict = (sub.verdict || "") + (sub.comment ? " — " + sub.comment : "");
+          renderAiGrade(box, {
+            score: sub.score,
+            maxScore: sub.maxScore,
+            verdict: verdict,
+            missing: sub.missing,
+            improve: sub.modelAnswer ? ["الإجابة النموذجية: " + sub.modelAnswer] : [],
+          });
+          if (sub.needsReview) {
+            box.innerHTML += '<p class="sci-ai-note">التصحيح ده محتاج مراجعة من المعلم — الدرجة النهائية بعد المراجعة.</p>';
+          }
+          if (sub.imageUrl) {
+            box.innerHTML += '<div class="sci-photo-preview"><img src="' + esc(sub.imageUrl) + '" alt="صورة الحل" /></div>';
+          }
+        }
+
+        function wireEssayPhoto(q) {
+          sciPendingPhoto = null;
+          var file = el("sciEssayFile");
+          var preview = el("sciPhotoPreview");
+          var previewImg = el("sciPhotoImg");
+          var actions = el("sciPhotoActions");
+          var pick = el("sciPhotoPick");
+          if (!file || !pick) return;
+          pick.addEventListener("click", function () { file.click(); });
+          file.addEventListener("change", function () {
+            var chosen = file.files && file.files[0] ? file.files[0] : null;
+            if (!chosen) return;
+            if (!/^image\//.test(chosen.type)) return sciPhotoStatus("الملف لازم يكون صورة (JPG/PNG/WEBP).");
+            if (chosen.size > 5 * 1024 * 1024) return sciPhotoStatus("الصورة أكبر من ٥ ميجا. صوّرها بدقة أقل وجرّب تاني.");
+            sciPendingPhoto = chosen;
+            var reader = new FileReader();
+            reader.onload = function () {
+              if (previewImg) previewImg.src = String(reader.result || "");
+            };
+            reader.readAsDataURL(chosen);
+            if (preview) preview.hidden = false;
+            if (actions) actions.hidden = false;
+            sciPhotoStatus("الصورة جاهزة — دوس «ارفع الصورة وصحّح».");
+          });
+          var replace = el("sciPhotoReplace");
+          if (replace) {
+            replace.addEventListener("click", function () {
+              file.value = "";
+              file.click();
+            });
+          }
+          var upload = el("sciPhotoUpload");
+          if (upload) {
+            upload.addEventListener("click", function () { uploadEssayPhoto(q); });
+          }
+          loadSavedSubmission(q);
+        }
+
+        function uploadEssayPhoto(q) {
+          if (!sciPendingPhoto) return sciPhotoStatus("اختار صورة حلك الأول.");
+          if (!TOKEN) return sciPhotoStatus("سجّل دخولك الأول عشان ترفع صورة حلك.");
+          sciPhotoStatus("بنرفع الصورة ونصحّحها… ممكن تاخد نص دقيقة.");
+          var form = new FormData();
+          form.append("image", sciPendingPhoto);
+          form.append("scope", "science");
+          form.append("unit", String(state.unit));
+          form.append("number", String(q.n));
+          fetch("/api/answer-submissions/image", {
+            method: "POST",
+            headers: { "x-student-token": TOKEN },
+            body: form,
+          })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d || {} }; }); })
+            .then(function (res) {
+              var d = res.d || {};
+              if (!res.ok || !d.success) {
+                sciPhotoStatus(d.message || "تعذر رفع الصورة، جرّب تاني.");
+                return;
+              }
+              var box = el("sciAiBox");
+              renderSubmissionGrade(box, d.submission);
+              if (d.grading && d.grading.needsReview && !(d.submission && d.submission.score !== null)) {
+                sciPhotoStatus(d.grading.message || "إجابتك اتحفظت، والتصحيح محتاج مراجعة من المعلم.");
+              }
+            })
+            .catch(function () { sciPhotoStatus("تعذر الاتصال بالخادم، جرّب تاني."); });
+        }
+
+        function loadSavedSubmission(q) {
+          if (!TOKEN || !q) return;
+          fetch("/api/answer-submissions?scope=science&unit=" + encodeURIComponent(state.unit) + "&number=" + encodeURIComponent(q.n), {
+            headers: { "x-student-token": TOKEN },
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d && d.success && d.submission && d.submission.score !== null) {
+                renderSubmissionGrade(el("sciAiBox"), d.submission);
+              }
+            })
+            .catch(function () {});
         }
 
         function renderModel(q) {
