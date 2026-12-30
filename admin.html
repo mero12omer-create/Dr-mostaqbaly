@@ -807,8 +807,8 @@ button[type="submit"] {
         <div class="admin-card">
           <h3><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg></span> إضافة مذكرة جديدة</h3>
           <p style="font-size: 13px; color: gray; line-height: 1.8">
-            ضع رابط Google Drive للمذكرة. سيتم عرضها للطلاب في بطاقة مرتبة،
-            وعند الضغط عليها يقدر الطالب يشاهدها أو يحملها من Drive.
+            ضع رابط المذكرة (Google Drive أو رابط ملف على المنصة). سيتم عرضها للطلاب في بطاقة مرتبة،
+            وعند الضغط عليها تفتح جوه المنصة في عارض المذكرات، والطالب يقدر يحملها من هناك.
           </p>
           <div class="note-manager-layout">
             <div class="note-panel">
@@ -1048,8 +1048,48 @@ button[type="submit"] {
       // تخزين توكن الأدمن في الذاكرة (لا يُكشف في الكود)
       let adminToken = localStorage.getItem("adminToken") || "";
 
+      // يدخل لوحة الإدارة وبيشغّل كل التحميلات (بيستخدم بعد الدخول أو بعد استرجاع جلسة محفوظة)
+      function enterAdminPanel() {
+        document.getElementById("loginOverlay").style.display = "none";
+        document.getElementById("adminContent").style.display = "block";
+        var sb = document.getElementById("statusBanner");
+        if (sb) sb.style.display = "none";
+        initSelectors();
+        if (typeof loadDashboard === "function") loadDashboard();
+        if (typeof loadDashboardStudents === "function") loadDashboardStudents();
+        loadNotes();
+        loadAdminExams();
+        loadAssessments();
+        loadStudents();
+        initAdminProfile();
+        loadAdminProfile();
+      }
+
+      // توكن أدمن محفوظ ولسه صالح؟ ادخل على طول من غير كلمة سر تاني.
+      async function restoreAdminSession() {
+        if (!adminToken) return;
+        try {
+          var res = await fetch("/api/admin/dashboard", { headers: { "x-admin-token": adminToken } });
+          if (res.ok) {
+            enterAdminPanel();
+            return;
+          }
+          if (res.status === 401 || res.status === 403) {
+            adminToken = "";
+            localStorage.removeItem("adminToken");
+          }
+        } catch (e) {
+          /* لو الشبكة وقعت، نسيب شاشة الدخول زي ما هي */
+        }
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", function () { restoreAdminSession(); });
+      } else {
+        restoreAdminSession();
+      }
+
       async function checkAdminPass() {
-        showBanner(" تم الضغط على الزرار، جاري إرسال الطلب...");
+        showBanner(" جاري التحقق من كلمة السر...");
         const pass = document.getElementById("passInput").value;
         const btn = document.querySelector(".login-box .btn-main");
         if (btn) {
@@ -1062,23 +1102,11 @@ button[type="submit"] {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ password: pass }),
           });
-          showBanner(" وصل رد من السيرفر، كود: " + res.status);
           const data = await res.json();
           if (data.success && data.token) {
             adminToken = data.token;
             localStorage.setItem("adminToken", adminToken);
-            document.getElementById("loginOverlay").style.display = "none";
-            document.getElementById("adminContent").style.display = "block";
-            document.getElementById("statusBanner").style.display = "none";
-            initSelectors();
-            if (typeof loadDashboard === "function") loadDashboard();
-            if (typeof loadDashboardStudents === "function") loadDashboardStudents();
-            loadNotes();
-            loadAdminExams();
-            loadAssessments();
-            loadStudents();
-            initAdminProfile();
-            loadAdminProfile();
+            enterAdminPanel();
           } else {
             showBanner(" فشل الدخول: " + (data.message || "كلمة السر غير صحيحة!"));
           }
