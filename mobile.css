@@ -819,9 +819,16 @@
 @media (max-width: 899px) {
   body.d3-page .page-tab,
   body.d3-page .lb-tab {
-    font-size: 11.5px !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    font-size: 12px !important;
     gap: 4px !important;
     padding: 8px 6px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.3 !important;
+    height: auto !important;
   }
   body.d3-page .page-tab svg,
   body.d3-page .lb-tab svg,
