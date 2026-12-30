@@ -477,6 +477,10 @@
         display: flex;
         justify-content: center;
       }
+      /* الشريط الثابت تحت ما يغطّيش آخر خيار/زرار في السؤال */
+      #sciPlayer {
+        padding-bottom: 96px;
+      }
       /* شريط «كمّل بعدين» ثابت تحت — لازم يفضل فوق شريط التنقل السفلي (اللي اتضاف ٢٧ ديسمبر) */
       @media (max-width: 899px) {
         /* شريط التنقل السفلي بيبقى ٨٢px على الموبايل — نضبط المتغيّر على الحقيقي */
@@ -1070,7 +1074,7 @@
             var done = !!state.progress[String(q.n)];
             var cls = "sci-qdot" + (done ? " done" : "") + (i === state.index ? " now" : "");
             var current = i === state.index ? ' aria-current="true"' : "";
-            return '<button type="button" class="' + cls + '" data-q="' + i + '" aria-label="سؤال ' + (i + 1) + '"' + current + ">" + (i + 1) + "</button>";
+            return '<button type="button" class="' + cls + '" data-q="' + i + '" aria-label="سؤال ' + ar(i + 1) + '"' + current + ">" + ar(i + 1) + "</button>";
           }).join("");
           var now = box.querySelector(".sci-qdot.now");
           if (now && now.scrollIntoView) {
