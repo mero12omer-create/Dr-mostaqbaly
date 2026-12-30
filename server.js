@@ -15,7 +15,7 @@ const bcrypt = require("bcrypt");
 const rateLimit = require("express-rate-limit");
 const helmet = require("helmet");
 const { applySecurity, inputGuard, safeEqual } = require("./security.js");
-const { uploadLocalFileToStorage, getSignedFileUrl, downloadStoredFile } = require("./storage.js");
+const { uploadLocalFileToStorage, uploadBufferToStorage, getSignedFileUrl, downloadStoredFile } = require("./storage.js");
 const {
   normalizeBranch,
   normalizeSubjectKey,
@@ -136,6 +136,9 @@ const PUBLIC_PAGE_FILES = new Set([
     "app-nav.css",
     "theme-3d.css",
     "app-nav.js",
+    "memo-viewer.js",
+    "memo-viewer.css",
+    "memo-viewer.html",
     "study-bg.jpeg",
     "image.jpg",
   "notes.png",
@@ -143,6 +146,19 @@ const PUBLIC_PAGE_FILES = new Set([
   "og-image.png",
   "favicon.png",
 ]);
+// مكتبات ثابتة (pdf.js) — بتتقدم من الريبو نفسه عشان العارض ميحتاجش CDN.
+app.use(
+  "/vendor",
+  express.static(path.join(__dirname, "vendor"), {
+    dotfiles: "deny",
+    index: false,
+    maxAge: "30d",
+    setHeaders(res) {
+      res.setHeader("Cache-Control", "public, max-age=2592000");
+    },
+  }),
+);
+
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   const requestPath = String(req.path || "").replace(/^\/+/, "");
@@ -938,6 +954,9 @@ async function initializeDatabase() {
   // صورة البروفايل: مسار الصورة في التخزين + وقت آخر تغيير (للتحكم في كاش الصورة).
   // نقاط المقالي: عمود بيتحدد أول مرة السؤال ياخد نقاط عشان مفيش تكرار.
   await db.runAsync(`ALTER TABLE science_progress ADD COLUMN IF NOT EXISTS points_awarded BOOLEAN DEFAULT FALSE`, []);
+  // المذكرات: الرابط البديل (درايف) بيفضل محفوظ بعد ما الملف ينتقل لتخزين المنصة،
+  // عشان لو التخزين وقع الطالب يقدر يفتح المذكرة من الرابط القديم.
+  await db.runAsync(`ALTER TABLE notes ADD COLUMN IF NOT EXISTS fallbackUrl TEXT`, []);
   await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_path TEXT`, []);
   await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_updated_at TIMESTAMP`, []);
   // آخر تسجيل دخول وآخر نشاط — بيستخدموا في إحصائيات لوحة المعلومات بس.
@@ -3603,6 +3622,232 @@ app.get("/api/notes", requireStudentAuth, (req, res) => {
       res.status(200).json({ success: true, notes });
     },
   );
+});
+
+// ========================================
+// عارض المذكرات جوه المنصة (بدل ما الطالب يطلع لجوجل درايف)
+// ========================================
+const DRIVE_LINK_RE = /^https?:\/\/(?:drive|docs)\.google\.com\//i;
+
+function isDriveLink(url) {
+  return DRIVE_LINK_RE.test(String(url || ""));
+}
+
+function driveFileId(url) {
+  const text = String(url || "");
+  const match =
+    text.match(/\/file\/d\/([A-Za-z0-9_-]{10,})/) ||
+    text.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  return match ? match[1] : null;
+}
+
+function memoDownloadName(title) {
+  const clean = String(title || "مذكرة")
+    .replace(/[\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+  return (clean || "مذكرة") + ".pdf";
+}
+
+function noteRowById(id) {
+  const withFallback = `SELECT id, title, subjectName, size, fileUrl, fallbackUrl, branch FROM notes WHERE id = ?`;
+  const withoutFallback = `SELECT id, title, subjectName, size, fileUrl, branch FROM notes WHERE id = ?`;
+  return new Promise((resolve, reject) => {
+    db.get(withFallback, [id], (err, row) => {
+      if (!err) return resolve(row || null);
+      // لو قاعدة البيانات القديمة لسه مفيهاش عمود fallbackUrl
+      db.get(withoutFallback, [id], (err2, row2) => (err2 ? reject(err2) : resolve(row2 || null)));
+    });
+  });
+}
+
+// بيرجّع رابط عرض طازة كل مرة (روابط Supabase بتخلص بعد ساعة) + الرابط البديل على درايف.
+app.get("/api/notes/:id/file", requireStudentAuth, async (req, res) => {
+  const noteId = Number.parseInt(req.params.id, 10);
+  if (!Number.isFinite(noteId) || noteId <= 0) {
+    return res.status(400).json({ success: false, message: "رقم المذكرة غير صحيح" });
+  }
+  const userBranch = req.userBranch || getUserBranchFromRequest(req);
+  let row = null;
+  try {
+    const queryWith = `SELECT id, title, subjectName, size, fileUrl, fallbackUrl, branch
+           FROM notes
+          WHERE id = ? AND (isDraft IS NULL OR isDraft = 0) AND (branch = ? OR branch = 'مشترك')`;
+    const queryWithout = `SELECT id, title, subjectName, size, fileUrl, branch
+           FROM notes
+          WHERE id = ? AND (isDraft IS NULL OR isDraft = 0) AND (branch = ? OR branch = 'مشترك')`;
+    row = await new Promise((resolve, reject) => {
+      db.get(queryWith, [noteId, userBranch], (err, found) => {
+        if (!err) return resolve(found || null);
+        db.get(queryWithout, [noteId, userBranch], (err2, found2) =>
+          err2 ? reject(err2) : resolve(found2 || null),
+        );
+      });
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "تعذر جلب المذكرة" });
+  }
+  if (!row) return res.status(404).json({ success: false, message: "المذكرة غير متاحة" });
+
+  const fileRef = String(row.fileUrl || "").trim();
+  const payload = {
+    success: true,
+    id: row.id,
+    title: row.title,
+    subject: row.subjectName,
+    size: row.size,
+    kind: "none",
+    viewUrl: null,
+    downloadUrl: null,
+    fallbackUrl: row.fallbackUrl ? String(row.fallbackUrl) : isDriveLink(fileRef) ? fileRef : null,
+  };
+
+  try {
+    if (!fileRef) {
+      payload.kind = "none";
+    } else if (isDriveLink(fileRef)) {
+      payload.kind = "drive";
+    } else if (fileRef.startsWith("/uploads/")) {
+      payload.kind = "token";
+      payload.viewUrl = fileRef;
+    } else if (/^https?:\/\//i.test(fileRef)) {
+      payload.kind = "direct";
+      payload.viewUrl = fileRef;
+      payload.downloadUrl = fileRef;
+    } else {
+      payload.kind = "storage";
+      payload.viewUrl = await getSignedFileUrl(fileRef, 3600);
+      payload.downloadUrl = await getSignedFileUrl(fileRef, 3600, {
+        download: memoDownloadName(row.title),
+      });
+    }
+  } catch (err) {
+    payload.viewError = true;
+  }
+
+  return res.json(payload);
+});
+
+// نقل مذكرة من Google Drive لتخزين المنصة (Supabase Storage) — للأدمن بس.
+// بعد النقل: fileUrl = مسار التخزين، وfallbackUrl = رابط درايف القديم.
+async function downloadDrivePdf(fileId) {
+  const url = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
+  const response = await fetch(url, {
+    redirect: "follow",
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; DrMostaqbaly/1.0)" },
+  });
+  if (!response.ok) throw new Error(`درايف رد بـ ${response.status}`);
+  let buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.subarray(0, 4).toString("latin1") === "%PDF") return buffer;
+
+  // الملفات الكبيرة: درايف بيرجّع صفحة تأكيد فيها رابط مباشر.
+  const html = buffer.toString("utf8");
+  const action = html.match(/action="([^"]*confirm=[^"]+)"/i);
+  if (action) {
+    const next = new URL(action[1].replace(/&amp;/g, "&"), "https://drive.google.com");
+    const second = await fetch(next, { redirect: "follow" });
+    buffer = Buffer.from(await second.arrayBuffer());
+    if (buffer.subarray(0, 4).toString("latin1") === "%PDF") return buffer;
+  }
+  throw new Error("الرابط مش بيرجّع ملف PDF");
+}
+
+// نقل مذكرة واحدة من درايف لتخزين المنصة. بيرجّع { ok, size } أو بيرمي خطأ.
+async function hostNoteFromDrive(row) {
+  const fileRef = String(row.fileUrl || "").trim();
+  if (fileRef && !/^https?:\/\//i.test(fileRef)) {
+    return { ok: true, skipped: true, reason: "already-hosted" };
+  }
+  const fileId = driveFileId(fileRef);
+  if (!fileId) throw new Error("الرابط مش رابط ملف Google Drive صالح");
+  const buffer = await downloadDrivePdf(fileId);
+  if (buffer.length < 1024) throw new Error("الملف صغير جدًا أو مش PDF");
+  const storedPath = await uploadBufferToStorage(buffer, memoDownloadName(row.title));
+  const size = `${(buffer.length / (1024 * 1024)).toFixed(2)} MB`;
+  await db.runAsync(
+    `UPDATE notes SET fileUrl = ?, fallbackUrl = COALESCE(fallbackUrl, ?), size = ? WHERE id = ?`,
+    [storedPath, isDriveLink(fileRef) ? fileRef : null, size, row.id],
+  );
+  return { ok: true, size, storedPath };
+}
+
+// نقل كل المذكرات اللي لسه على درايف مرة واحدة (للأدمن).
+app.post("/api/admin/notes/host-all", requireAdmin, async (req, res) => {
+  let rows = [];
+  try {
+    rows = await new Promise((resolve, reject) => {
+      db.all(
+        `SELECT id, title, fileUrl FROM notes WHERE (isDraft IS NULL OR isDraft = 0) ORDER BY id`,
+        [],
+        (err, list) => (err ? reject(err) : resolve(list || [])),
+      );
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "تعذر جلب المذكرات" });
+  }
+
+  const migrated = [];
+  const failed = [];
+  for (const row of rows) {
+    const fileRef = String(row.fileUrl || "").trim();
+    if (!isDriveLink(fileRef)) continue;
+    try {
+      const result = await hostNoteFromDrive(row);
+      migrated.push({ id: row.id, title: row.title, size: result.size });
+    } catch (err) {
+      failed.push({ id: row.id, title: row.title, message: String((err && err.message) || "خطأ") });
+    }
+  }
+
+  return res.json({
+    success: true,
+    total: rows.length,
+    migratedCount: migrated.length,
+    failedCount: failed.length,
+    migrated,
+    failed,
+    message: `اتنقل ${migrated.length} مذكرة، وفشل ${failed.length}`,
+  });
+});
+
+app.post("/api/admin/notes/:id/host", requireAdmin, async (req, res) => {
+  const noteId = Number.parseInt(req.params.id, 10);
+  if (!Number.isFinite(noteId) || noteId <= 0) {
+    return res.status(400).json({ success: false, message: "رقم المذكرة غير صحيح" });
+  }
+  let row = null;
+  try {
+    row = await noteRowById(noteId);
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "تعذر جلب المذكرة" });
+  }
+  if (!row) return res.status(404).json({ success: false, message: "المذكرة غير موجودة" });
+
+  const fileRef = String(row.fileUrl || "").trim();
+  const alreadyHosted = fileRef && !/^https?:\/\//i.test(fileRef);
+  if (alreadyHosted) {
+    return res.status(409).json({ success: false, message: "المذكرة متخزنة على المنصة بالفعل" });
+  }
+  const fileId = driveFileId(fileRef);
+  if (!fileId) {
+    return res.status(400).json({ success: false, message: "الرابط مش رابط ملف Google Drive صالح" });
+  }
+
+  try {
+    const result = await hostNoteFromDrive(row);
+    return res.json({
+      success: true,
+      message: "المذكرة بقت على المنصة وهتفتح جوه العارض",
+      size: result.size,
+    });
+  } catch (err) {
+    console.log("خطأ في نقل المذكرة للمنصة:", err && err.message);
+    return res.status(502).json({
+      success: false,
+      message: "تعذر نقل الملف من درايف: " + String((err && err.message) || "خطأ غير معروف"),
+    });
+  }
 });
 
 // قائمة المذكرات للزوار: عناوين وبيانات فقط، بدون أي روابط ملفات

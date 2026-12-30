@@ -1,11 +1,17 @@
 {
   "functions": {
     "api/index.js": {
-      "includeFiles": "*.{html,css,js,jpeg,jpg,png,webp,svg,txt,xml,webmanifest}",
+      "includeFiles": [
+        "*.{html,css,js,jpeg,jpg,png,webp,svg,txt,xml,webmanifest}",
+        "vendor/**"
+      ],
       "maxDuration": 120
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index" }
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
   ]
 }

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090B18">
+<title>عارض المذكرات | دكتور مستقبلي</title>
+<link rel="stylesheet" href="memo-viewer.css">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:#090B18;color:#fff;font-family:Cairo,Tahoma,"Segoe UI",sans-serif}
+  .mvp-top{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#0B0E1F;border-bottom:1px solid rgba(255,255,255,.08)}
+  .mvp-top a{color:#fff;text-decoration:none;font-size:13px;font-weight:800;background:rgba(255,255,255,.1);border-radius:11px;padding:9px 13px;min-height:40px;display:inline-flex;align-items:center}
+  .mvp-top span{font-size:12px;color:#AEB6E8;font-weight:700}
+  #host{height:calc(100dvh - 58px);padding:8px 8px 0}
+  .mvp-login{max-width:420px;margin:60px auto;padding:24px;background:#171C35;border-radius:20px;text-align:center}
+  .mvp-login h1{font-size:18px;margin:0 0 8px}
+  .mvp-login p{font-size:13px;line-height:1.7;color:#C9CDF0;margin:0 0 18px}
+  .mvp-login a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:13px;background:linear-gradient(135deg,#7657FF,#397BFF);color:#fff;text-decoration:none;font-weight:800;font-size:14px;box-shadow:0 6px 0 #3A2A8F}
+</style>
+</head>
+<body>
+<div class="mvp-top">
+  <a href="library.html">→ المكتبة</a>
+  <span id="crumb">عارض المذكرات</span>
+</div>
+<div id="host"></div>
+<script src="memo-viewer.js"></script>
+<script>
+(function(){
+  var params = new URLSearchParams(location.search);
+  var id = params.get("id");
+  var title = params.get("title") || "";
+  var subject = params.get("subject") || "";
+  var fileUrl = params.get("url") || "";
+  var token = null;
+  try { token = localStorage.getItem("studentAuthToken"); } catch (e) {}
+  var host = document.getElementById("host");
+
+  if (title) {
+    document.title = title + " | دكتور مستقبلي";
+    document.getElementById("crumb").textContent = title;
+  }
+
+  if (!token) {
+    host.innerHTML =
+      '<div class="mvp-login"><h1>سجّل دخولك الأول</h1>' +
+      '<p>المذكرات متاحة لطلاب المنصة بس. سجّل دخولك وبعدها المذكرة هتفتح هنا جوه المنصة.</p>' +
+      '<a href="login.html?next=' + encodeURIComponent(location.pathname + location.search) + '">تسجيل الدخول</a></div>';
+    return;
+  }
+
+  if (!id && !fileUrl) {
+    host.innerHTML =
+      '<div class="mvp-login"><h1>مفيش مذكرة محددة</h1>' +
+      '<p>افتح العارض من مكتبة المذكرات عشان تختار المذكرة اللي عايزها.</p>' +
+      '<a href="library.html">روح للمكتبة</a></div>';
+    return;
+  }
+
+  MemoViewer.mount(host, {
+    id: id || null,
+    title: title || "مذكرة",
+    subject: subject,
+    fileUrl: fileUrl || null,
+    token: token,
+    onClose: function () { location.href = "library.html"; }
+  });
+})();
+</script>
+</body>
+</html>

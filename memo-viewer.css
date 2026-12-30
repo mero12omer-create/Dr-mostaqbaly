@@ -1,0 +1,512 @@
+/* ============================================================
+   عارض المذكرات — دكتور مستقبلي
+   ملف واحد بيستخدم في المكتبة وفي صفحة العارض المستقلة.
+   ============================================================ */
+
+.mv-root {
+  --mv-navy: #090b18;
+  --mv-card: #171c35;
+  --mv-purple: #7657ff;
+  --mv-blue: #397bff;
+  --mv-sky: #8fd3ff;
+  --mv-ink: #17113a;
+  --mv-soft: #f4f1ff;
+  --mv-line: #e4deff;
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(9, 11, 24, 0.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-family: Cairo, Tahoma, "Segoe UI", sans-serif;
+  animation: mv-fade 0.18s ease-out;
+}
+
+.mv-root.mv-inline {
+  position: static;
+  inset: auto;
+  padding: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+
+@keyframes mv-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mv-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1020px;
+  height: min(92vh, 940px);
+  background: var(--mv-navy);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(9, 11, 24, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+.mv-inline .mv-panel {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  max-width: none;
+  border-radius: 16px;
+}
+
+/* ---------- الهيدر ---------- */
+.mv-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: linear-gradient(135deg, var(--mv-purple), var(--mv-blue));
+  color: #fff;
+  flex: 0 0 auto;
+}
+
+.mv-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.mv-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.82;
+  letter-spacing: 0.2px;
+}
+
+.mv-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mv-ico {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 18px;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mv-ico:active { background: rgba(255, 255, 255, 0.32); }
+.mv-ico:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------- المسرح ---------- */
+.mv-stage {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #1b2142 0%, #0d1024 55%, #080a16 100%);
+}
+
+.mv-pagewrap {
+  position: relative;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  line-height: 0;
+  transform-origin: center center;
+  transition: transform 0.12s ease-out;
+}
+
+.mv-pagewrap canvas {
+  display: block;
+  max-width: none;
+  border-radius: 4px;
+}
+
+.mv-pagewrap.is-pinching { transition: none; }
+
+/* لما الصفحة تبقى مكبّرة، المحتوى أوسع من المسرح → نبدأ من أول الصفحة ونسيب السكرول شغال */
+.mv-zoomed .mv-stage {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+/* شريط التحميل التدريجي */
+.mv-progress {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  z-index: 3;
+}
+
+.mv-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--mv-purple), var(--mv-sky));
+  transition: width 0.25s ease-out;
+}
+
+.mv-progress[hidden] { display: none; }
+
+.mv-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mv-loading span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(23, 28, 53, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.mv-loading b { color: var(--mv-sky); font-weight: 800; }
+
+.mv-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--mv-sky);
+  animation: mv-spin 0.7s linear infinite;
+}
+
+@keyframes mv-spin { to { transform: rotate(360deg); } }
+
+/* ---------- حالة الخطأ / البديل ---------- */
+.mv-error {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 10, 22, 0.96);
+}
+
+.mv-error[hidden] { display: none; }
+
+.mv-error-card {
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  color: #fff;
+  background: var(--mv-card);
+  border-radius: 20px;
+  padding: 22px 18px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mv-error-card .mv-emoji { font-size: 34px; line-height: 1; }
+
+.mv-error-card h3 {
+  margin: 10px 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.mv-error-card p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #c9cdf0;
+}
+
+.mv-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.mv-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 13px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.mv-cta-primary {
+  background: linear-gradient(135deg, var(--mv-purple), var(--mv-blue));
+  color: #fff;
+  box-shadow: 0 6px 0 #3a2a8f;
+}
+
+.mv-cta:active { transform: translateY(1px); }
+
+/* ---------- الشريط السفلي ---------- */
+.mv-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  background: #0b0e1f;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.mv-nav {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 13px;
+  background: #1c2246;
+  color: #fff;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mv-nav:disabled { opacity: 0.35; cursor: default; }
+.mv-nav:not(:disabled):active { background: #2a3160; }
+
+.mv-counter {
+  min-width: 96px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mv-counter:active { background: rgba(255, 255, 255, 0.2); }
+
+.mv-jump {
+  width: 96px;
+  height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--mv-purple);
+  border-radius: 13px;
+  background: #10142c;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  direction: ltr;
+}
+
+.mv-jump::-webkit-outer-spin-button,
+.mv-jump::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.mv-zoom {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.mv-zbtn {
+  width: 36px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.mv-zbtn:disabled { opacity: 0.3; cursor: default; }
+.mv-zbtn:not(:disabled):active { background: rgba(255, 255, 255, 0.14); }
+
+.mv-zlabel {
+  min-width: 52px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #cfd4ff;
+}
+
+/* ---------- الموبايل ---------- */
+@media (max-width: 640px) {
+  .mv-root { padding: 0; }
+
+  .mv-root:not(.mv-inline) .mv-panel {
+    height: 100dvh;
+    max-width: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .mv-inline .mv-panel { border-radius: 12px; }
+
+  .mv-head { padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top)); gap: 8px; }
+  .mv-title { font-size: 14px; }
+  .mv-ico { width: 38px; height: 38px; border-radius: 12px; }
+
+  .mv-stage { padding: 8px; }
+
+  .mv-bar { gap: 6px; padding: 6px 8px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .mv-nav { width: 46px; height: 46px; }
+  .mv-counter { min-width: 88px; height: 46px; font-size: 13px; padding: 0 10px; }
+  .mv-jump { width: 84px; height: 46px; }
+  .mv-zbtn { width: 34px; height: 42px; }
+  .mv-zlabel { min-width: 44px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-root { animation: none; }
+  .mv-pagewrap { transition: none; }
+  .mv-spinner { animation-duration: 2s; }
+}
+
+/* ---------- حماية من أنماط الصفحة الأم ---------- */
+.mv-root,
+.mv-root * { box-sizing: border-box; }
+
+.mv-root .mv-head { min-height: 0; }
+.mv-root .mv-head .mv-heading { overflow: hidden; }
+.mv-root .mv-head .mv-title {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mv-root .mv-head .mv-sub {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+.mv-root .mv-error-card h3 {
+  margin: 10px 0 6px;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 800;
+}
+.mv-root .mv-error-card p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.mv-root .mv-bar .mv-counter { font-size: 14px; line-height: 1; }
+.mv-root .mv-bar .mv-zlabel { font-size: 12px; line-height: 1; }
+.mv-root button,
+.mv-root a { font-family: Cairo, Tahoma, "Segoe UI", sans-serif; }
+.mv-root .mv-ico:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+@media (max-width: 640px) {
+  .mv-root .mv-head .mv-title { font-size: 14px; }
+  .mv-root .mv-bar .mv-counter { font-size: 13px; }
+  .mv-root .mv-bar .mv-zlabel { font-size: 11px; }
+}
+
+/* ---------- بانر إعلان نقل المذكرات ---------- */
+.memo-move-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #7657ff, #397bff);
+  color: #fff;
+  font-family: Cairo, Tahoma, sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.6;
+  box-shadow: 0 6px 0 #3a2a8f;
+}
+.memo-move-banner[hidden] { display: none !important; }
+.memo-move-banner .mmb-ico { flex: 0 0 auto; display: inline-flex; }
+.memo-move-banner .mmb-text { flex: 1 1 auto; }
+.memo-move-banner .mmb-close {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.memo-move-banner .mmb-close:active { background: rgba(255, 255, 255, 0.34); }

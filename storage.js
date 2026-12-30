@@ -32,11 +32,16 @@ if (process.env.SUPABASE_URL && SUPABASE_SERVICE_KEY) {
 // لازم نولّد رابط مؤقت (Signed URL) وقت الحاجة بس، عشان محدش يقدر يوصل
 // للمذكرة قبل ما الأدمن يوافق عليها.
 async function uploadLocalFileToStorage(localPath, originalName, options = {}) {
-  const ext = path.extname(originalName || localPath) || "";
+  const fileBuffer = fs.readFileSync(localPath);
+  return uploadBufferToStorage(fileBuffer, originalName || localPath, options);
+}
+
+// بيرفع محتوى ملف من الذاكرة (Buffer) على Supabase Storage ويرجّع مساره جوه الـ Bucket.
+async function uploadBufferToStorage(fileBuffer, originalName, options = {}) {
+  const ext = path.extname(originalName || "") || "";
   const uniqueName = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`;
   const folder = String(options.folder || "").replace(/^\/+|\/+$/g, "");
   const storedPath = folder ? `${folder}/${uniqueName}` : uniqueName;
-  const fileBuffer = fs.readFileSync(localPath);
 
   if (!supabase) {
     // بديل محلي للتشغيل على الجهاز فقط (مفيش Supabase في التطوير).
@@ -47,7 +52,7 @@ async function uploadLocalFileToStorage(localPath, originalName, options = {}) {
     }
     fs.mkdirSync(fallbackDir, { recursive: true });
     const localName = `stored-${uniqueName}`;
-    fs.copyFileSync(localPath, path.join(fallbackDir, localName));
+    fs.writeFileSync(path.join(fallbackDir, localName), fileBuffer);
     return `local:${localName}`;
   }
 
@@ -64,13 +69,14 @@ async function uploadLocalFileToStorage(localPath, originalName, options = {}) {
 }
 
 // بيولّد رابط مؤقت (صالح لمدة ساعة) لملف مخزّن في الـ Bucket الخاص
-async function getSignedFileUrl(storedPath, expiresInSeconds = 3600) {
+async function getSignedFileUrl(storedPath, expiresInSeconds = 3600, options = {}) {
   if (!supabase) {
     throw new Error("خدمة تخزين الملفات غير مُعدّة (SUPABASE_URL/SUPABASE_SERVICE_KEY)");
   }
+  const signOptions = options.download ? { download: options.download } : undefined;
   const { data, error } = await supabase.storage
     .from(BUCKET)
-    .createSignedUrl(storedPath, expiresInSeconds);
+    .createSignedUrl(storedPath, expiresInSeconds, signOptions);
   if (error) throw error;
   return data.signedUrl;
 }
@@ -99,4 +105,4 @@ async function downloadStoredFile(storedPath) {
   return Buffer.from(arrayBuffer);
 }
 
-module.exports = { uploadLocalFileToStorage, getSignedFileUrl, downloadStoredFile };
+module.exports = { uploadLocalFileToStorage, uploadBufferToStorage, getSignedFileUrl, downloadStoredFile, BUCKET };

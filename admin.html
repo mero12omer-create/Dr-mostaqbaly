@@ -849,6 +849,9 @@ button[type="submit"] {
             <select id="adminNotesGroupFilter" class="admin-filter-select"></select>
             <select id="adminNotesSubjectFilter" class="admin-filter-select"></select>
           </div>
+          <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+            <button type="button" id="hostAllNotesBtn" class="btn-outline" style="padding:8px 14px; font-size:13px; color:#7c3aed; border-color:#7c3aed;">انقل كل المذكرات من درايف للمنصة</button>
+          </div>
           <div id="notesList" class="note-list-grid"></div>
         </div>
       </div>
@@ -1939,9 +1942,54 @@ button[type="submit"] {
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <span class="note-chip">${escapeAdminHtml(note.isDraft ? "مسودة" : "منشورة")}</span>
               <a href="${escapeAdminHtml(note.fileUrl || "#")}" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding: 6px 10px; font-size: 12px;">فتح الملف</a>
+              ${/^https?:\/\/(?:drive|docs)\.google\.com\//i.test(String(note.fileUrl || "")) ? `<button type="button" class="btn-outline" data-host-note="${Number(note.id)}" style="padding: 6px 10px; font-size: 12px; color: #7c3aed; border-color: #7c3aed;">انقل للمنصة</button>` : `<span class="note-chip">جوه المنصة</span>`}
               <button type="button" class="btn-outline" data-delete-note="${Number(note.id)}" style="padding: 6px 10px; font-size: 12px; color: #dc2626; border-color: #dc2626;"> حذف</button>
             </div>
           </div>`).join("");
+      }
+
+      async function hostAllNotes(btn) {
+        if (!confirm("هنقل كل المذكرات اللي لسه على Google Drive لتخزين المنصة. ممكن ياخد دقيقة أو أكتر حسب عدد الملفات وحجمها. نكمل؟")) return;
+        const original = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "بنقل... استنى";
+        try {
+          const res = await fetch("/api/admin/notes/host-all", {
+            method: "POST",
+            headers: { "x-admin-token": adminToken },
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw Error(data.message || "تعذر نقل المذكرات");
+          const failed = (data.failed || []).map((f) => `• ${f.title}: ${f.message}`).join("\n");
+          alert(`اتنقل ${data.migratedCount} مذكرة، وفشل ${data.failedCount}.` + (failed ? "\n\nاللي فشل:\n" + failed : ""));
+          await loadNotes();
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = original;
+        }
+      }
+
+      async function hostAdminNote(id, btn) {
+        if (!confirm("هنقل ملف المذكرة من Google Drive لتخزين المنصة، وبعدها هتفتح جوه العارض. الرابط القديم بيفضل محفوظ كخطة بديلة. نكمل؟")) return;
+        const original = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "بنقل...";
+        try {
+          const res = await fetch(`/api/admin/notes/${id}/host`, {
+            method: "POST",
+            headers: { "x-admin-token": adminToken },
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw Error(data.message || "تعذر نقل المذكرة");
+          alert(`تم النقل. حجم الملف: ${data.size || "غير معروف"}`);
+          await loadNotes();
+        } catch (err) {
+          alert(err.message);
+          btn.disabled = false;
+          btn.textContent = original;
+        }
       }
 
       async function deleteAdminNote(id) {
@@ -1965,6 +2013,16 @@ button[type="submit"] {
       }
 
       document.addEventListener("click", (event) => {
+        const hostAllBtn = event.target.closest("#hostAllNotesBtn");
+        if (hostAllBtn) {
+          hostAllNotes(hostAllBtn);
+          return;
+        }
+        const hostBtn = event.target.closest("[data-host-note]");
+        if (hostBtn) {
+          hostAdminNote(Number(hostBtn.dataset.hostNote), hostBtn);
+          return;
+        }
         const btn = event.target.closest("[data-delete-note]");
         if (btn) deleteAdminNote(Number(btn.dataset.deleteNote));
       });

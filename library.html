@@ -38,12 +38,18 @@ button[aria-pressed="true"],.go{background:#5B3DF0;color:#fff}
 </style>
     <link rel="stylesheet" href="app-nav.css" />
     <link rel="stylesheet" href="theme-3d.css" />
+    <link rel="stylesheet" href="memo-viewer.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
 <body class="d3-page d3-library">
 <main>
+  <div class="memo-move-banner" id="memoMoveBanner" hidden>
+  <span class="mmb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h4l1.8 2.2H18.5A1.5 1.5 0 0 1 20 8.7v8.8A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M9 13.2l2 2 4-4"/></svg></span>
+  <span class="mmb-text">تم نقل المذكرات من درايف وبقت بتتقري جوه المنصة</span>
+  <button type="button" class="mmb-close" id="memoMoveBannerClose" aria-label="اقفل الإعلان">✕</button>
+</div>
   <div class="hero">
     <img src="mascot-wave.png" alt="">
     <div style="flex:1">
@@ -64,6 +70,7 @@ button[aria-pressed="true"],.go{background:#5B3DF0;color:#fff}
   <div id="list"></div>
   <p style="text-align:center"><a href="index.html">الرئيسية</a> · <a href="notes.html">صفحة المذكرات والتقييمات</a></p>
 </main>
+<script src="memo-viewer.js"></script>
 <script>
 var $=function(i){return document.getElementById(i)};
 function get(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -88,15 +95,18 @@ function chips(){
   ['الكل','⭐ المفضلة'].concat(Array.from(new Set(notes.map(function(n){return n.subjectName}).filter(Boolean)))).forEach(function(s){
     var b=el('button',s,c);b.setAttribute('aria-pressed',s===filter);b.onclick=function(){filter=s;chips();draw()}});
 }
-async function open_(n){
-  var u=String(n.fileUrl||'');set('dm-last',{id:n.id,branch:branch});
-  if(/^https?:\/\//i.test(u)){window.open(u,'_blank','noopener,noreferrer')}
-  else if(u.indexOf('/uploads/')===0){ /* الملفات المرفوعة محتاجة توكن الطالب */
-    var w=window.open('','_blank');
-    try{var r=await fetch(u,{headers:{'x-student-token':token}});if(!r.ok)throw 0;var link=URL.createObjectURL(await r.blob());if(w)w.location=link;else location.href=link}
-    catch(e){if(w)w.close();alert('الملف مش متاح دلوقتي')}
-  }else alert('الملف مش متاح دلوقتي');
+function open_(n){
+  set('dm-last',{id:n.id,branch:branch});
+  var u=String(n.fileUrl||'');
+  if(window.MemoViewer){MemoViewer.open({id:n.id,title:n.title,subject:n.subjectName,fileUrl:u,token:token})}
+  else if(u){window.open(u,'_blank','noopener,noreferrer')}
+  else alert('الملف مش متاح دلوقتي');
   lastBtn();
+}
+function download_(n){
+  var u=String(n.fileUrl||'');
+  if(window.MemoViewer){MemoViewer.download({id:n.id,title:n.title,fileUrl:u,token:token}).catch(function(){if(u)window.open(u,'_blank','noopener,noreferrer')});return}
+  if(u)window.open(u,'_blank','noopener,noreferrer');
 }
 function lastBtn(){
   var l=get('dm-last',null),n=l&&notes.find(function(x){return x.id===l.id}),a=$('last');
@@ -115,7 +125,8 @@ function draw(){
     var c=el('article','',list,'card');el('small',n.subjectName,c);el('h2',n.title,c);
     var a=el('div','',c,'acts');
     if(!token){var l=el('a','سجّل دخول علشان تفتحها',a,'go');l.href='login.html?next=library.html'}
-    else{el('button','افتح المذكرة',a,'go').onclick=function(){open_(n)}}
+    else{el('button','افتح المذكرة',a,'go').onclick=function(){open_(n)};
+      var dl=el('button','تحميل',a);dl.setAttribute('aria-label','تحميل المذكرة');dl.onclick=function(){download_(n)}}
     var d=el('button',done[n.id]?'✅ خلصتها':'خلصتها؟',a);d.setAttribute('aria-pressed',!!done[n.id]);
     d.onclick=function(){if(done[n.id])delete done[n.id];else done[n.id]=1;set('dm-done',done);draw()};
     var f=el('button',fav[n.id]?'⭐':'☆',a);f.setAttribute('aria-label','المفضلة');f.setAttribute('aria-pressed',!!fav[n.id]);
@@ -132,6 +143,19 @@ $('date').value=get('dm-exam','');$('date').onchange=function(){set('dm-exam',th
 $('q').oninput=draw;
 $('branch').onchange=function(){branch=this.value;try{localStorage.setItem('userBranch',branch)}catch(e){}load()};
 load();
+</script>
+
+<script>
+(function(){
+  try{
+    var KEY='dm-move-banner-v1';
+    var box=document.getElementById('memoMoveBanner');
+    if(!box) return;
+    if(!localStorage.getItem(KEY)) box.hidden=false;
+    var btn=document.getElementById('memoMoveBannerClose');
+    if(btn) btn.addEventListener('click',function(){box.hidden=true;try{localStorage.setItem(KEY,'1')}catch(e){}});
+  }catch(e){}
+})();
 </script>
     <script src="app-nav.js" defer></script>
 </body>

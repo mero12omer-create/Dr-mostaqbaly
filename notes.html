@@ -441,6 +441,7 @@ button[type="submit"] {
   <link rel="stylesheet" href="material.css">
     <link rel="stylesheet" href="app-nav.css" />
     <link rel="stylesheet" href="theme-3d.css" />
+  <link rel="stylesheet" href="memo-viewer.css">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
@@ -468,6 +469,11 @@ button[type="submit"] {
     <div class="memo-home-wrap"><a class="home-back" href="index.html" aria-label="عودة للرئيسية">عودة للرئيسية</a></div>
 
     <main class="container" style="margin-top: 8px; padding: 12px 16px 120px">
+      <div class="memo-move-banner" id="memoMoveBanner" hidden>
+  <span class="mmb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h4l1.8 2.2H18.5A1.5 1.5 0 0 1 20 8.7v8.8A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M9 13.2l2 2 4-4"/></svg></span>
+  <span class="mmb-text">تم نقل المذكرات من درايف وبقت بتتقري جوه المنصة</span>
+  <button type="button" class="mmb-close" id="memoMoveBannerClose" aria-label="اقفل الإعلان">✕</button>
+</div>
             <section class="d3-ph">
         <div>
           <span class="d3-badge">المذكرات · PDF</span>
@@ -604,6 +610,7 @@ button[type="submit"] {
 
     </script>
 
+    <script src="memo-viewer.js"></script>
     <script src="subjects.js"></script>
     <script src="script.js"></script>
     <script>
@@ -734,8 +741,8 @@ button[type="submit"] {
               ${isGuest
                 ? `<button class="btn-action btn-read">افتح المذكرة </button>
                    <button class="btn-action btn-download">سجّل دخولك عشان تحمّلها</button>`
-                : `<button class="btn-action btn-read" data-url="${escapeHtml(fileUrl)}">فتح المذكرة </button>
-                   <button class="btn-action btn-download" data-url="${escapeHtml(fileUrl)}">عرض / تحميل من Drive </button>`}
+                : `<button class="btn-action btn-read" data-url="${escapeHtml(fileUrl)}">افتح المذكرة </button>
+                   <button class="btn-action btn-download" data-url="${escapeHtml(fileUrl)}">تحميل </button>`}
             </div>`;
           if (isGuest) {
             card.querySelector(".btn-read").addEventListener("click", goToLoginForNotes);
@@ -743,11 +750,11 @@ button[type="submit"] {
           } else {
             card.querySelector(".btn-read").addEventListener("click", () => {
               trackMemo(note, "memo_open");
-              openPdf(fileUrl);
+              openPdf(fileUrl, note);
             });
             card.querySelector(".btn-download").addEventListener("click", () => {
               trackMemo(note, "memo_download");
-              downloadPdf(fileUrl);
+              downloadPdf(fileUrl, note);
             });
           }
           grid.appendChild(card);
@@ -789,12 +796,28 @@ button[type="submit"] {
           /* التتبّع مايعطّلش الفتح */
         }
       }
-      function openPdf(url) {
+      function noteViewerOpts(url, note) {
+        return {
+          id: note && note.id ? note.id : null,
+          title: (note && note.title) || "مذكرة",
+          subject: (note && (note.subjectName || note.subject_name)) || "",
+          fileUrl: url || "",
+          token: localStorage.getItem("studentAuthToken") || ""
+        };
+      }
+      function openPdf(url, note) {
         if (!url) return showBanner("رابط المذكرة غير صالح!");
+        if (window.MemoViewer) return MemoViewer.open(noteViewerOpts(url, note));
         window.open(url, "_blank", "noopener,noreferrer");
       }
-      function downloadPdf(url) {
+      function downloadPdf(url, note) {
         if (!url) return showBanner("رابط المذكرة غير صالح!");
+        if (window.MemoViewer) {
+          MemoViewer.download(noteViewerOpts(url, note)).catch(function () {
+            window.open(url, "_blank", "noopener,noreferrer");
+          });
+          return;
+        }
         window.open(url, "_blank", "noopener,noreferrer");
       }
 
@@ -1084,6 +1107,19 @@ button[type="submit"] {
       mo.observe(document.body, { childList: true, subtree: true, characterData: true });
     } catch (e) {}
   });
+})();
+</script>
+
+<script>
+(function(){
+  try{
+    var KEY='dm-move-banner-v1';
+    var box=document.getElementById('memoMoveBanner');
+    if(!box) return;
+    if(!localStorage.getItem(KEY)) box.hidden=false;
+    var btn=document.getElementById('memoMoveBannerClose');
+    if(btn) btn.addEventListener('click',function(){box.hidden=true;try{localStorage.setItem(KEY,'1')}catch(e){}});
+  }catch(e){}
 })();
 </script>
     <script src="analytics.js" defer></script>
