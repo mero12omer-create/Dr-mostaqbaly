@@ -227,8 +227,11 @@
     fillStartCard();
     trackPageView();
     polishLoggedInUi();
-    setTimeout(polishAzharEmptyState, 2200);
-    setTimeout(polishAzharEmptyState, 4500);
+    setTimeout(polishAzharEmptyState, 1200);
+    setTimeout(polishAzharEmptyState, 2600);
+    setTimeout(polishAzharEmptyState, 5000);
+    setTimeout(polishAzharEmptyState, 8000);
+    setTimeout(polishAzharEmptyState, 12000);
     setTimeout(raiseTinyText, 400);
     setTimeout(raiseTinyText, 1400);
   }
