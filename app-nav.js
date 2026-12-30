@@ -196,6 +196,29 @@
     }
   }
 
+  // فرع أزهر لسه من غير محتوى: رسالة واضحة + زرار تحويل للنظام العام بدل صفحة فاضية
+  function polishAzharEmptyState() {
+    var branch = "عام";
+    try { branch = localStorage.getItem("userBranch") === "أزهر" ? "أزهر" : "عام"; } catch (e) {}
+    if (branch !== "أزهر") return;
+    var grid = document.getElementById("subjectsGrid") || document.getElementById("notesGrid") || document.getElementById("assessGrid");
+    if (!grid || grid.getAttribute("data-azhar-empty") === "1") return;
+    var hasCards = grid.querySelector(".card-item, .pdf-card, .subject-card-3d, button[data-subject-key], .pdf-item, article");
+    if (hasCards) return;
+    grid.setAttribute("data-azhar-empty", "1");
+    grid.innerHTML = '<div class="lesson-empty" style="text-align:center;padding:26px 16px;border-radius:18px;background:#fff;border:1.5px solid #e6e1f7;margin:8px 0">' +
+      '<h3 style="margin:0 0 8px;font-size:17px">محتوى أزهر بينزل قريب</h3>' +
+      '<p style="margin:0 0 14px;color:#5b5570;font-size:13.5px;line-height:1.8">مذكرات وامتحانات النظام الأزهري لسه بتتجهز. تقدر تكمل على النظام العام دلوقتي، وكل حاجة هتفضل محفوظة في حسابك.</p>' +
+      '<button type="button" id="switchToAamBtn" style="border:0;border-radius:14px;padding:12px 22px;background:#6d4bd8;color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer">غيّر للنظام العام</button></div>';
+    var btn = document.getElementById("switchToAamBtn");
+    if (btn) {
+      btn.addEventListener("click", function () {
+        try { localStorage.setItem("userBranch", "عام"); } catch (e) {}
+        location.reload();
+      });
+    }
+  }
+
   function init() {
     hideOldNav();
     buildNav();
@@ -204,6 +227,8 @@
     fillStartCard();
     trackPageView();
     polishLoggedInUi();
+    setTimeout(polishAzharEmptyState, 2200);
+    setTimeout(polishAzharEmptyState, 4500);
     setTimeout(raiseTinyText, 400);
     setTimeout(raiseTinyText, 1400);
   }
