@@ -89,3 +89,13 @@ table.dash-table tr:last-child td { border-bottom: 0; }
 .dash-empty { padding: 22px 10px; text-align: center; font-size: 13px; color: #64748B; font-weight: 700; }
 
 .dash-stat .dash-ic svg { width: 20px; height: 20px; display: block; }
+
+/* شريط التابات بقى فيه ٧ تابات؛ بنخليه يتسحب أفقيًا بدل ما يتقطع على الموبايل */
+.tabs {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  flex-wrap: nowrap;
+}
+.tabs::-webkit-scrollbar { display: none; }
