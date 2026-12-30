@@ -16,13 +16,13 @@
   };
 
   var NAV = [
-    { key: "memos", label: "مذكرات", href: "notes.html", icon: "memos" },
-    { key: "exams", label: "امتحانات", href: "exams.html", icon: "exams" },
-    { key: "chat", label: "شات", href: "chat.html", icon: "chat" },
-    { key: "board", label: "صدارة", href: "leaderboard.html", icon: "board" },
-    { key: "challenge", label: "تحدي", href: "challenge.html", icon: "challenge" },
-    { key: "start", label: "ابدأ مذاكرة", href: "start.html", icon: "start" },
-    { key: "account", label: "حسابي", href: "profile.html", icon: "account" }
+    { key: "memos", label: "مذكرات", short: "مذكرات", href: "notes.html", icon: "memos" },
+    { key: "exams", label: "امتحانات", short: "امتحانات", href: "exams.html", icon: "exams" },
+    { key: "chat", label: "شات", short: "شات", href: "chat.html", icon: "chat" },
+    { key: "board", label: "صدارة", short: "صدارة", href: "leaderboard.html", icon: "board" },
+    { key: "challenge", label: "تحدي", short: "تحدي", href: "challenge.html", icon: "challenge" },
+    { key: "start", label: "ابدأ مذاكرة", short: "مذاكرة", href: "start.html", icon: "start" },
+    { key: "account", label: "حسابي", short: "حسابي", href: "profile.html", icon: "account" }
   ];
 
   var PAGE_TO_NAV = {
@@ -50,12 +50,13 @@
     var active = PAGE_TO_NAV[currentPage()] || "";
     var nav = document.createElement("nav");
     nav.className = "v2-nav";
+    nav.id = "appNav";
     nav.setAttribute("aria-label", "التنقل الرئيسي");
     nav.innerHTML = NAV.map(function (item) {
       var cls = item.key === active ? "active" : "";
       var cur = item.key === active ? ' aria-current="page"' : "";
       return '<a class="' + cls + '" href="' + item.href + '"' + cur + '>' +
-        ICONS[item.icon] + "<span>" + item.label + "</span></a>";
+        ICONS[item.icon] + "<span" + (item.short && item.short !== item.label ? ' data-short="' + item.short + '"' : '') + ">" + item.label + "</span></a>";
     }).join("");
     document.body.appendChild(nav);
   }

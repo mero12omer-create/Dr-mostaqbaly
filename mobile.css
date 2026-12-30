@@ -1,0 +1,858 @@
+/* ==========================================================================
+   mobile.css — Omar's platform · mobile design pass (<= 899px only)
+   Desktop is untouched: every rule below sits inside the media query.
+   Loaded last on every student page so it can normalise the page-level
+   !important rules that fight each other across style.css / theme-3d.css /
+   exams-theme.css / app-nav.css.
+   ========================================================================== */
+
+@media (max-width: 899px) {
+  :root {
+    --m-gutter: 16px;
+    --m-nav-h: 60px;
+    --m-r: 18px;
+    --m-ink: #17123A;
+    --m-muted: #585280;
+    --m-line: #E6E1F7;
+    --m-pur: #6A3CFF;
+  }
+
+  /* ---------- 1. base ---------- */
+  html,
+  body {
+    overflow-x: hidden !important;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-size: 15px !important;
+    line-height: 1.7 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  img,
+  video,
+  canvas,
+  iframe {
+    max-width: 100% !important;
+  }
+
+  /* no page may hide content behind the bottom bar */
+  body,
+  body.d3-page,
+  body.d3-page.d3-home,
+  body.d3-page.d3-library,
+  body.d3-page.d3-notes,
+  body.d3-page.d3-memo,
+  body.d3-page.d3-chat,
+  body.d3-page.d3-study,
+  body.d3-page.d3-leaderboard,
+  body.d3-page.d3-challenge,
+  body.d3-page.d3-auth,
+  body.exams-page,
+  body.study-page {
+    padding-bottom: calc(var(--m-nav-h) + env(safe-area-inset-bottom) + 24px) !important;
+  }
+
+  /* ---------- 2. bottom nav ---------- */
+  nav#appNav {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    transform: none !important;
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    grid-template-columns: none !important;
+    grid-template-rows: none !important;
+    justify-content: space-between !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) !important;
+    background: rgba(255, 255, 255, .98) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    backdrop-filter: blur(14px) !important;
+    border: 0 !important;
+    border-top: 1px solid var(--m-line) !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -6px 22px rgba(23, 17, 39, .08) !important;
+    z-index: 1200 !important;
+    overflow: visible !important;
+  }
+
+  nav#appNav a {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 50px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    margin: 0 !important;
+    padding: 5px 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 13px !important;
+    box-shadow: none !important;
+    color: var(--m-muted) !important;
+    font-size: 9.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    letter-spacing: -.1px !important;
+    letter-spacing: 0 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+
+  nav#appNav a svg {
+    width: 21px !important;
+    height: 21px !important;
+    flex: none !important;
+  }
+
+  nav#appNav a span {
+    display: block !important;
+    font-size: 9.5px !important;
+    letter-spacing: -.1px !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  nav#appNav a.active,
+  nav#appNav a[aria-current="page"] {
+    color: var(--m-pur) !important;
+    background: #F1ECFF !important;
+    box-shadow: none !important;
+  }
+
+  nav#appNav a:active {
+    transform: none !important;
+    background: #E9E2FF !important;
+  }
+
+  /* short label on mobile for the long items (full label stays in the DOM) */
+  nav#appNav a span[data-short] {
+    font-size: 0 !important;
+  }
+
+  nav#appNav a span[data-short]::after {
+    content: attr(data-short);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: -.1px;
+  }
+
+  /* ---------- 3. headers ---------- */
+  .d3-top-in,
+  .navbar {
+    padding: 8px 14px !important;
+    gap: 8px !important;
+  }
+
+  .d3-logo {
+    font-size: 15px !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .d3-logo-mark {
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 15px !important;
+    border-radius: 9px !important;
+  }
+
+  .navbar .logo,
+  h2.logo {
+    font-size: 17px !important;
+    margin: 0 !important;
+  }
+
+  .d3-top-act { gap: 6px !important; }
+
+  .d3-ic-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border-radius: 12px !important;
+  }
+
+  .d3-ic-btn svg { width: 18px !important; height: 18px !important; }
+
+  .d3-cta {
+    min-height: 38px !important;
+    padding: 0 13px !important;
+    font-size: 12.5px !important;
+    border-radius: 999px !important;
+  }
+
+  .memo-home-wrap { padding: 6px 14px 0 !important; }
+
+  .home-back {
+    min-height: 40px !important;
+    font-size: 13px !important;
+  }
+
+  /* ---------- 4. shared rhythm ---------- */
+  .container,
+  .d3-main,
+  .study-shell,
+  .sci-wrap,
+  .leaderboard-container {
+    padding-left: var(--m-gutter) !important;
+    padding-right: var(--m-gutter) !important;
+  }
+
+  .d3-tools,
+  .d3-progress,
+  .d3-dark { margin-top: 22px !important; }
+
+  /* cards sit straight and breathe */
+  .d3-tool,
+  .pdf-card,
+  .d3-page.d3-library .card,
+  .podium-card,
+  .subj-card.active,
+  .rank-item.is-me {
+    transform: none !important;
+  }
+
+  .d3-tool,
+  .pdf-card,
+  .d3-page.d3-library .card {
+    border-radius: 20px !important;
+    box-shadow: 0 5px 0 var(--m-ink) !important;
+  }
+
+  /* ---------- 5. tap targets ---------- */
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  .page-tab,
+  .lb-tab,
+  .filter-btn {
+    min-height: 44px;
+  }
+
+  .d3-ic-btn,
+  .d3-cta {
+    min-height: 38px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+@media (max-width: 899px) {
+  /* ================= 6. HOME (index) ================= */
+  .d3-main { padding-top: 4px !important; }
+
+  .d3-hero {
+    padding: 6px 0 0 !important;
+    gap: 18px !important;
+  }
+
+  .d3-badge {
+    font-size: 11.5px !important;
+    padding: 5px 11px !important;
+    margin-bottom: 10px !important;
+    transform: none !important;
+    box-shadow: 0 2px 0 var(--m-ink) !important;
+  }
+
+  .d3-hero h1 {
+    font-size: 27px !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0 !important;
+    margin: 0 0 8px !important;
+  }
+
+  .d3-hero h1 span {
+    font-size: 30px !important;
+    letter-spacing: 0 !important;
+    line-height: 1.35 !important;
+    animation: none !important;
+  }
+
+  .d3-hero p {
+    font-size: 14px !important;
+    line-height: 1.85 !important;
+    margin: 0 0 14px !important;
+    max-width: 100% !important;
+  }
+
+  .d3-hero-btns {
+    gap: 10px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .d3-hero-btns .d3-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px !important;
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+    box-shadow: 0 4px 0 var(--m-ink) !important;
+  }
+
+  .d3-hero-chips { gap: 7px !important; }
+
+  .d3-hero-chips span {
+    font-size: 11.5px !important;
+    padding: 5px 10px !important;
+  }
+
+  .d3-hero-vis {
+    max-width: 280px !important;
+    margin: 6px auto 0 !important;
+  }
+
+  .d3-mascot {
+    animation: none !important;
+    left: 50% !important;
+    transform: translateX(-50%) rotate(-2deg) !important;
+  }
+
+  .d3-float.f-chip { display: none !important; }
+  .d3-float.f-ai { right: 0 !important; }
+  .d3-float.f-note { left: 0 !important; bottom: 12% !important; }
+
+  .d3-float { padding: 6px 9px !important; border-radius: 13px !important; }
+  .d3-float b { font-size: 11px !important; }
+  .d3-float small { font-size: 10px !important; }
+  .d3-float-ic { width: 26px !important; height: 26px !important; border-radius: 8px !important; }
+  .d3-float-ic svg { width: 15px !important; height: 15px !important; }
+
+  body.d3-home #heroChip { font-size: 12px !important; padding: 5px 11px !important; }
+
+  .d3-tools > h2,
+  .d3-progress > h2 {
+    font-size: 20px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .d3-tools > p { font-size: 13.5px !important; margin-bottom: 14px !important; }
+
+  .d3-tools-grid { gap: 12px !important; }
+
+  .d3-tool {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 6px !important;
+    padding: 16px !important;
+    animation: none !important;
+  }
+
+  .d3-tool h3 { font-size: 17.5px !important; margin: 2px 0 0 !important; }
+  .d3-tool p { font-size: 13.5px !important; line-height: 1.75 !important; }
+  .d3-tool-link { font-size: 13.5px !important; margin-top: 6px !important; }
+  .d3-tool-ic { width: 44px !important; height: 44px !important; border-radius: 13px !important; }
+  .d3-tool-ic svg { width: 23px !important; height: 23px !important; }
+
+  .d3-progress .continue {
+    gap: 10px !important;
+    padding: 12px !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 0 var(--m-ink) !important;
+  }
+
+  .d3-progress .continue .go { width: 38px !important; height: 38px !important; font-size: 17px !important; }
+  .d3-progress .continue h3 { font-size: 14.5px !important; }
+  .d3-progress .continue p { font-size: 12px !important; }
+  .d3-progress .ring { width: 42px !important; height: 42px !important; }
+  .d3-progress .ring span { width: 32px !important; height: 32px !important; font-size: 10px !important; }
+
+  .d3-progress .rewards { gap: 8px !important; }
+  .d3-progress .reward { padding: 8px 4px 10px !important; border-radius: 16px !important; }
+  .d3-progress .reward img { width: 38px !important; height: 38px !important; }
+  .d3-progress .reward b { font-size: 11px !important; }
+  .d3-progress .reward span { font-size: 10px !important; }
+
+  .d3-progress .info { gap: 8px !important; }
+  .d3-progress .info .card { padding: 10px 11px !important; border-radius: 16px !important; }
+  .d3-progress .info b { font-size: 12.5px !important; }
+  .d3-progress .info p { font-size: 11px !important; }
+
+  .d3-branch {
+    flex-wrap: wrap;
+    gap: 6px 8px !important;
+    padding: 10px 12px !important;
+    font-size: 12.5px !important;
+    background: #fff;
+    border: 2px solid var(--m-ink);
+    border-radius: 16px;
+    box-shadow: 0 4px 0 var(--m-ink);
+  }
+
+  .d3-branch select { min-height: 40px !important; padding: 4px 10px !important; }
+
+  .d3-dark { padding: 18px !important; border-radius: 22px !important; }
+  .d3-dark h2 { font-size: 19px !important; }
+  .d3-dark .d3-steps { gap: 10px !important; }
+  .d3-dark .d3-steps li { font-size: 13.5px !important; }
+
+  .d3-foot {
+    flex-wrap: wrap;
+    gap: 10px !important;
+    padding: 18px 4px 8px !important;
+    text-align: center;
+  }
+
+  .d3-foot nav { gap: 6px 12px !important; flex-wrap: wrap; justify-content: center; }
+  .d3-foot nav a { font-size: 13px !important; padding: 6px 2px !important; }
+
+  /* ================= 7. LIBRARY ================= */
+  body.d3-page.d3-library main {
+    padding-top: 10px !important;
+  }
+
+  .memo-move-banner {
+    gap: 10px !important;
+    padding: 10px 12px !important;
+    border-radius: 16px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .memo-move-banner .mmb-text { font-size: 12.5px !important; line-height: 1.6 !important; }
+  .memo-move-banner .mmb-close { min-width: 36px !important; min-height: 36px !important; }
+
+  body.d3-page.d3-library .hero {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 16px !important;
+    border-radius: 22px !important;
+  }
+
+  body.d3-page.d3-library .hero img {
+    width: 58px !important;
+    height: 58px !important;
+    flex: none !important;
+    order: 0 !important;
+    align-self: center !important;
+  }
+
+  body.d3-page.d3-library .hero > div {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  body.d3-page.d3-library .hero h1 {
+    font-size: 19px !important;
+    line-height: 1.45 !important;
+    margin: 0 0 6px !important;
+  }
+
+  body.d3-page.d3-library .hero .bar { width: 100% !important; }
+
+  body.d3-page.d3-library nav:not(#appNav) {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    margin: 12px 0 10px !important;
+  }
+
+  body.d3-page.d3-library nav:not(#appNav) a {
+    padding: 9px 4px !important;
+    font-size: 12px !important;
+    min-height: 56px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px !important;
+  }
+
+  body.d3-page.d3-library .box {
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+    border-radius: 16px !important;
+  }
+
+  body.d3-page.d3-library input,
+  body.d3-page.d3-library select {
+    width: 100% !important;
+    min-height: 46px !important;
+    font-size: 14px !important;
+  }
+
+  body.d3-page.d3-library .box > div:not(.chips) { flex-wrap: wrap !important; }
+
+  body.d3-page.d3-library .chips {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    gap: 8px !important;
+    padding: 2px 0 4px !important;
+  }
+
+  body.d3-page.d3-library .chips::-webkit-scrollbar { display: none; }
+  body.d3-page.d3-library .chips button { flex: 0 0 auto !important; min-height: 42px !important; }
+
+  body.d3-page.d3-library .card {
+    padding: 14px !important;
+    gap: 8px !important;
+    animation: none !important;
+  }
+
+  body.d3-page.d3-library .card h2 { font-size: 16px !important; line-height: 1.5 !important; }
+  body.d3-page.d3-library .card .acts { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+  body.d3-page.d3-library .card .acts > * { flex: 1 1 120px !important; min-height: 44px !important; }
+
+  /* ================= 8. NOTES ================= */
+  .d3-ph {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 16px !important;
+    border-radius: 22px !important;
+  }
+
+  .d3-ph h1 { font-size: 20px !important; line-height: 1.45 !important; }
+  .d3-ph p { font-size: 12.5px !important; line-height: 1.65 !important; }
+  .d3-ph img { width: 72px !important; height: 72px !important; border-radius: 18px !important; }
+  .d3-ph .d3-badge { font-size: 11px !important; padding: 4px 10px !important; }
+
+  body.d3-page .page-tabs,
+  body.d3-page .lb-tabs {
+    gap: 6px !important;
+    padding-bottom: 6px !important;
+    scrollbar-width: none;
+  }
+
+  body.d3-page .page-tabs::-webkit-scrollbar,
+  body.d3-page .lb-tabs::-webkit-scrollbar { display: none; }
+
+  body.d3-page .page-tab,
+  body.d3-page .lb-tab {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    padding: 8px 8px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  body.d3-page .guest-notice {
+    font-size: 12.5px !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  body.d3-page .guest-notice a { min-height: 38px; display: inline-flex; align-items: center; padding: 4px 12px; }
+
+  body.d3-page .subj-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 4px 0 14px !important;
+  }
+
+  body.d3-page .subj-card {
+    padding: 10px 4px !important;
+    gap: 5px !important;
+    border-radius: 16px !important;
+    font-size: 11.5px !important;
+    min-height: 76px !important;
+  }
+
+  body.d3-page .subj-card .subj-ic { width: 34px !important; height: 34px !important; border-radius: 11px !important; }
+  body.d3-page .subj-card .subj-ic svg { width: 18px !important; height: 18px !important; }
+
+  body.d3-page .cards-grid-4,
+  body.d3-page #notesGrid,
+  body.d3-page #assessGrid {
+    gap: 12px !important;
+  }
+
+  body.d3-page .pdf-card {
+    padding: 14px !important;
+    gap: 10px !important;
+  }
+
+  body.d3-page .pdf-card h3 { font-size: 15.5px !important; line-height: 1.5 !important; }
+  body.d3-page .pdf-card p { font-size: 12.5px !important; line-height: 1.65 !important; }
+  body.d3-page .pdf-icon-box { width: 40px !important; height: 40px !important; margin-bottom: 2px !important; }
+  body.d3-page .pdf-actions { gap: 8px !important; }
+  body.d3-page .pdf-actions .btn-action,
+  body.d3-page .pdf-actions button { flex: 1 1 0 !important; min-height: 46px !important; font-size: 12.5px !important; }
+
+  /* ================= 9. EXAMS ================= */
+  body.exams-page .x-hero {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 16px !important;
+    border-radius: 22px !important;
+  }
+
+  body.exams-page .x-hero h1,
+  body.exams-page .x-hero h2 { font-size: 20px !important; line-height: 1.45 !important; }
+  body.exams-page .x-hero p { font-size: 12.5px !important; line-height: 1.65 !important; }
+  body.exams-page .x-hero-mascot { width: 64px !important; height: 64px !important; }
+
+  body.exams-page .section-title { font-size: 19px !important; }
+
+  body.exams-page #subjectsGrid,
+  body.exams-page .cards-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  body.exams-page .subject-card-3d,
+  body.exams-page .subj-card {
+    min-height: 96px !important;
+    padding: 12px 10px !important;
+    border-radius: 18px !important;
+    font-size: 14px !important;
+  }
+
+  body.exams-page .subject-card-3d h3,
+  body.exams-page .subject-card-3d strong { font-size: 14.5px !important; }
+}
+
+@media (max-width: 899px) {
+  /* nav height drives every fixed offset on the page */
+  :root,
+  body.d3-page,
+  body.exams-page,
+  body.study-page {
+    --v2-nav-h: 60px;
+  }
+
+  body.d3-page .filter-bar,
+  body.d3-page .sci-chips {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+
+  /* ================= 10. STUDY ================= */
+  body.d3-page .study-shell { padding-top: 10px !important; }
+
+  body.d3-page .study-hero {
+    padding: 16px !important;
+    border-radius: 24px !important;
+    box-shadow: 0 5px 0 var(--m-ink) !important;
+    margin-bottom: 14px !important;
+  }
+
+  body.d3-page .study-title { font-size: 22px !important; line-height: 1.4 !important; }
+  body.d3-page .study-kicker { font-size: 11.5px !important; padding: 3px 10px !important; }
+  body.d3-page .goal-panel { padding: 12px !important; border-radius: 16px !important; }
+
+  body.d3-page .subject-strip {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    gap: 7px !important;
+    padding: 2px 0 4px !important;
+  }
+
+  body.d3-page .subject-strip::-webkit-scrollbar { display: none; }
+
+  body.d3-page .subject-strip button,
+  body.d3-page .study-presets button,
+  body.d3-page .focus-chip,
+  body.d3-page .study-unit-toggle button {
+    flex: 0 0 auto !important;
+    min-height: 44px !important;
+    padding: 6px 13px !important;
+    font-size: 13px !important;
+    box-shadow: 0 2px 0 var(--m-ink) !important;
+  }
+
+  body.d3-page .study-adjuster { gap: 10px !important; }
+  body.d3-page .study-adjuster button { min-width: 48px !important; min-height: 48px !important; }
+  body.d3-page .study-presets { gap: 8px !important; }
+  body.d3-page .study-save-btn,
+  body.d3-page .timer-start { width: 100% !important; }
+
+  body.d3-page .section-head { margin-bottom: 8px !important; }
+  body.d3-page .section-head h2 { font-size: 19px !important; }
+  body.d3-page .focus-card { padding: 14px !important; border-radius: 20px !important; }
+  body.d3-page .stat-card { padding: 10px 12px !important; border-radius: 16px !important; }
+  body.d3-page .week-board { padding: 10px !important; border-radius: 18px !important; }
+  body.d3-page .week-board > * { min-width: 0 !important; }
+
+  /* ================= 11. CHAT ================= */
+  body.d3-chat .chat-appbar { padding: 8px 12px !important; gap: 8px !important; }
+  body.d3-chat .d3-newchat { min-height: 38px !important; padding: 0 10px !important; font-size: 12px !important; }
+  body.d3-chat .d3-chat-title h1 { font-size: 14.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.d3-chat .d3-chat-title p { font-size: 10.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  body.d3-chat #savedQuestionsBtn { font-size: 11.5px !important; min-height: 36px !important; padding: 0 8px !important; max-width: none; font-size: 11px !important; padding: 0 9px !important; white-space: nowrap; }
+  body.d3-chat .d3-avatar { width: 36px !important; height: 36px !important; font-size: 16px !important; }
+
+  body.d3-chat .chat-scroll {
+    padding: 68px 14px calc(var(--v2-nav-h) + 168px) !important;
+    gap: 12px !important;
+  }
+
+  body.d3-chat .message .bubble,
+  body.d3-chat .user-msg > div { max-width: 88% !important; }
+  body.d3-chat .message p,
+  body.d3-chat .message .msg-body { font-size: 13.5px !important; line-height: 1.85 !important; padding: 10px 13px !important; }
+
+  body.d3-chat .composer {
+    bottom: calc(var(--v2-nav-h) + 8px + env(safe-area-inset-bottom)) !important;
+    left: 8px !important;
+    right: 8px !important;
+    padding: 7px 10px !important;
+    border-radius: 20px !important;
+    box-shadow: 0 4px 0 var(--m-ink) !important;
+  }
+
+  body.d3-chat .chat-input-area input { min-height: 44px !important; font-size: 13.5px !important; }
+  body.d3-chat .send-btn { min-height: 44px !important; padding: 0 14px !important; font-size: 13.5px !important; }
+
+  /* ================= 12. LEADERBOARD ================= */
+  body.d3-page .top-three { gap: 7px !important; margin: 8px 0 14px !important; }
+  body.d3-page .podium-card {
+    padding: 10px 6px 12px !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 0 var(--m-ink) !important;
+    animation: none !important;
+  }
+  body.d3-page .podium-card.first { transform: none !important; }
+  body.d3-page .podium-trophy { width: 34px !important; height: 34px !important; }
+  body.d3-page .podium-name { font-size: 12.5px !important; line-height: 1.4 !important; }
+  body.d3-page .podium-pts { font-size: 11.5px !important; }
+
+  body.d3-page .rank-item { padding: 9px 11px !important; gap: 9px !important; border-radius: 16px !important; }
+  body.d3-page .rank-num { min-width: 38px !important; height: 34px !important; font-size: 13px !important; }
+  body.d3-page .rank-item .user-info-box strong { font-size: 13.5px !important; }
+
+  body.d3-page .leaderboard-container > div:first-child h2 { font-size: 20px !important; }
+  body.d3-page .leaderboard-container > div:first-child p { font-size: 12.5px !important; }
+
+  /* ================= 13. AUTH / PROFILE ================= */
+  body.d3-page .login-box { padding: 18px 16px !important; margin-top: 12px !important; border-radius: 20px !important; }
+  body.d3-page .login-box h2 { font-size: 20px !important; }
+  body.d3-page .login-box > p { font-size: 13px !important; }
+  body.d3-auth .form-group { margin-bottom: 12px !important; }
+  body.d3-auth .form-group label { font-size: 13px !important; font-weight: 800; }
+  body.d3-auth .form-group input,
+  body.d3-auth .form-group select { min-height: 48px !important; font-size: 15px !important; }
+  body.d3-auth .btn-main { min-height: 50px !important; font-size: 15px !important; }
+
+  body.d3-page .profile-card { padding: 14px !important; gap: 12px !important; }
+  body.d3-page .profile-avatar,
+  body.d3-page .avatar { width: 56px !important; height: 56px !important; font-size: 22px !important; }
+  body.d3-page .certificates-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
+  body.d3-page .profile-actions .btn { flex: 1 1 100% !important; min-height: 48px !important; }
+  body.d3-page .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+
+  /* ================= 14. MEMO READER ================= */
+  body.d3-page.d3-memo #book { padding: 0 10px !important; margin-top: 10px !important; }
+  body.d3-page.d3-memo .tool { padding: 12px !important; border-radius: 18px !important; }
+  body.d3-page.d3-memo .tool textarea { font-size: 13.5px !important; min-height: 96px !important; }
+  body.d3-page.d3-memo .tool button { min-height: 44px !important; font-size: 13px !important; }
+
+  /* ================= 15. SCIENCE / CHALLENGE ================= */
+  body.d3-page .sci-wrap { padding-top: 10px !important; }
+  body.d3-page .sci-hero { padding: 14px !important; border-radius: 22px !important; box-shadow: 0 5px 0 var(--m-ink) !important; }
+  body.d3-page .sci-card { padding: 12px !important; border-radius: 18px !important; }
+  body.d3-page .sci-chips { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+  body.d3-page .sci-chips button, body.d3-page .sci-btn { min-height: 44px !important; font-size: 13px !important; }
+
+  body.d3-page .ch-wrap { padding: 10px 16px calc(var(--v2-nav-h) + 24px) !important; }
+  body.d3-page .ch-wrap .card,
+  body.d3-page .ch-wrap section { border-radius: 20px !important; }
+
+  /* ================= 16. footer of index ================= */
+  body.d3-home .d3-foot { padding-bottom: 4px !important; }
+  body.d3-home .d3-foot nav a { min-height: 40px; display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 899px) {
+  /* chip strips wrap so nothing is cut off at the screen edge */
+  body.d3-chat #chatQuickActions,
+  body.d3-chat .starters {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+
+  body.d3-chat .starter {
+    flex: 0 1 auto !important;
+    white-space: normal !important;
+    text-align: center;
+  }
+}
+
+@media (max-width: 899px) {
+  /* last tap-target pass */
+  .d3-ic-btn { width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important; }
+  .memo-home-wrap .home-back,
+  body.d3-page .d3-foot nav a,
+  .mmb-close,
+  body.d3-page .week-board button,
+  body.d3-page .study-week button {
+    min-height: 44px !important;
+  }
+  .mmb-close { min-width: 44px !important; }
+  body.d3-page .week-board button { min-width: 44px !important; }
+  .memo-home-wrap .home-back { display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 899px) {
+  body.d3-page .page-tab,
+  body.d3-page .lb-tab {
+    font-size: 11.5px !important;
+    gap: 4px !important;
+    padding: 8px 6px !important;
+  }
+  body.d3-page .page-tab svg,
+  body.d3-page .lb-tab svg,
+  body.d3-page .page-tab .ic,
+  body.d3-page .lb-tab .ic { width: 16px !important; height: 16px !important; flex: none !important; }
+}
+
+@media (max-width: 899px) {
+  /* القرار: ٥ تابات على الموبايل بس — تحدي وحسابي لسه موجودين في الرئيسية والهيدر */
+  nav#appNav a[href="challenge.html"],
+  nav#appNav a[href="profile.html"] {
+    display: none !important;
+  }
+
+  nav#appNav a {
+    font-size: 11px !important;
+  }
+
+  nav#appNav a span,
+  nav#appNav a span[data-short]::after {
+    font-size: 11px !important;
+    letter-spacing: 0 !important;
+  }
+
+  nav#appNav a svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  nav#appNav a {
+    min-height: 52px !important;
+    padding: 6px 2px !important;
+  }
+}
