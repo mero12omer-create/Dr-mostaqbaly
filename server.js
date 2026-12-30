@@ -135,6 +135,7 @@ const PUBLIC_PAGE_FILES = new Set([
   "subjects.js",
     "style.css",
     "app-nav.css",
+    "mobile.css",
     "theme-3d.css",
     "app-nav.js",
     "memo-viewer.js",
