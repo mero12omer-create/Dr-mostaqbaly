@@ -93,6 +93,24 @@
      جلب بيانات الملف: رابط عرض جديد كل مرة (روابط Supabase
      بتخلص بعد ساعة) + رابط بديل على درايف لو موجود.
      ------------------------------------------------------------ */
+  function fetchFileInfo(opts) {
+    return fetch("/api/notes/" + encodeURIComponent(opts.id) + "/file", {
+      headers: { "x-student-token": opts.token },
+    }).then(function (res) {
+      if (res.status === 401) return { status: 401 };
+      if (!res.ok) return { status: res.status, failed: true };
+      return res.json().then(
+        function (data) {
+          if (!data || !data.success) return { status: res.status, failed: true };
+          return { status: res.status, data: data };
+        },
+        function () {
+          return { status: res.status, failed: true };
+        },
+      );
+    });
+  }
+
   function resolveFile(opts) {
     var info = {
       title: opts.title || "مذكرة",
@@ -101,6 +119,10 @@
       downloadUrl: null,
       fallbackUrl: null,
       needsToken: false,
+      // هل السيرفر قال إن الملف نفسه مش موجود (مش مشكلة شبكة)؟
+      missing: false,
+      // هل طلب بيانات الملف فشل (شبكة/سيرفر)؟
+      apiFailed: false,
     };
     if (isDrive(info.viewUrl)) {
       info.kind = "drive";
@@ -109,30 +131,45 @@
     }
     if (!opts.id || !opts.token) return Promise.resolve(info);
 
-    return fetch("/api/notes/" + encodeURIComponent(opts.id) + "/file", {
-      headers: { "x-student-token": opts.token },
-    })
-      .then(function (res) {
-        if (res.status === 401) {
+    // محاولة، ومحاولة تانية لو الشبكة/السيرفر قصّر (الطلب ده خفيف ومهم).
+    var attempt = function () {
+      return fetchFileInfo(opts).catch(function () {
+        return { failed: true };
+      });
+    };
+
+    return attempt()
+      .then(function (result) {
+        if (result && result.failed) return attempt();
+        return result;
+      })
+      .then(function (result) {
+        if (!result || result.status === 401) {
           info.authError = true;
           return info;
         }
-        if (!res.ok) return info;
-        return res.json().then(function (data) {
-          if (!data || !data.success) return info;
-          if (data.title) info.title = data.title;
-          if (data.kind) info.kind = data.kind;
-          if (data.viewUrl) info.viewUrl = data.viewUrl;
-          if (data.downloadUrl) info.downloadUrl = data.downloadUrl;
-          if (data.fallbackUrl) info.fallbackUrl = data.fallbackUrl;
+        if (result.failed || !result.data) {
+          info.apiFailed = true;
           return info;
-        });
+        }
+        var data = result.data;
+        if (data.title) info.title = data.title;
+        if (data.kind) info.kind = data.kind;
+        if (data.viewUrl) info.viewUrl = data.viewUrl;
+        if (data.downloadUrl) info.downloadUrl = data.downloadUrl;
+        if (data.fallbackUrl) info.fallbackUrl = data.fallbackUrl;
+        // السيرفر رد بنجاح: لو مفيش رابط عرض يبقى الملف نفسه مش متاح فعلًا.
+        info.missing = !info.viewUrl;
+        return info;
       })
       .catch(function () {
+        info.apiFailed = true;
         return info;
       });
   }
 
+  // تنزيل الملف. الأهم هنا: ما نعتمدش على window.open بعد انتظار
+  // (المتصفحات بتمنع النافذة الجديدة وقتها)، فنستخدم رابط مباشر.
   function downloadFile(info, token) {
     var url = info.downloadUrl || info.viewUrl || info.fallbackUrl;
     if (!url) return Promise.reject(new Error("no-file"));
@@ -140,7 +177,14 @@
 
     if (isSupabaseStorage(url)) {
       var signed = url + (url.indexOf("?") > -1 ? "&" : "?") + "download=" + encodeURIComponent(name);
-      window.open(signed, "_blank", "noopener,noreferrer");
+      // رابط التخزين بيرجع الملف كمرفق (Content-Disposition)، فالانتقال
+      // ليه بينزّل الملف من غير ما الصفحة تسيب المنصة.
+      var dl = document.createElement("a");
+      dl.href = signed;
+      dl.rel = "noopener noreferrer";
+      document.body.appendChild(dl);
+      dl.click();
+      dl.remove();
       return Promise.resolve();
     }
 
@@ -502,6 +546,14 @@
           boot();
         });
         actions.appendChild(retry);
+        if (state.info && (state.info.downloadUrl || state.info.viewUrl)) {
+          var dlNow = el("button", "mv-cta", "حمّل الملف");
+          dlNow.type = "button";
+          dlNow.addEventListener("click", function () {
+            downloadFile(state.info, opts.token).catch(function () {});
+          });
+          actions.appendChild(dlNow);
+        }
         if (state.info && state.info.fallbackUrl) {
           var driveLink = el("a", "mv-cta", "افتح على درايف");
           driveLink.href = state.info.fallbackUrl;
@@ -542,7 +594,8 @@
             return null;
           }
           if (!info.viewUrl) {
-            showError("nofile");
+            // لو الطلب نفسه فشل (شبكة/سيرفر) المشكلة مؤقتة مش إن الملف مش موجود.
+            showError(info.apiFailed ? "load" : "nofile");
             return null;
           }
           if (info.viewUrl && isAbsolute(info.viewUrl) && isSameOrigin(info.viewUrl) === false) {
@@ -551,43 +604,61 @@
             info.needsToken = !!opts.token;
           }
           return loadPdfjs().then(function (pdfjs) {
-            var params = {
-              url: info.viewUrl,
-              rangeChunkSize: 131072,
-              disableAutoFetch: false,
-              disableStream: false,
-              cMapUrl: CMAP_PATH,
-              cMapPacked: true,
-              standardFontDataUrl: FONTS_PATH,
-            };
-            if (info.needsToken) {
-              params.httpHeaders = { "x-student-token": opts.token };
+            function docParams(url, withToken) {
+              var params = {
+                url: url,
+                rangeChunkSize: 131072,
+                disableAutoFetch: false,
+                disableStream: false,
+                cMapUrl: CMAP_PATH,
+                cMapPacked: true,
+                standardFontDataUrl: FONTS_PATH,
+              };
+              if (withToken) params.httpHeaders = { "x-student-token": opts.token };
+              return params;
             }
-            var task = pdfjs.getDocument(params);
-            task.onProgress = function (data) {
-              if (data && data.total) {
-                setProgress(Math.min(99, Math.round((data.loaded / data.total) * 100)));
-              }
-            };
-            return task.promise.then(
-              function (pdf) {
+            function tryUrl(url, withToken) {
+              var task = pdfjs.getDocument(docParams(url, withToken));
+              task.onProgress = function (data) {
+                if (data && data.total) {
+                  setProgress(Math.min(99, Math.round((data.loaded / data.total) * 100)));
+                }
+              };
+              return task.promise;
+            }
+            function tryBuffer(url, withToken) {
+              return fetch(url, withToken ? { headers: { "x-student-token": opts.token } } : undefined)
+                .then(function (res) {
+                  if (!res.ok) throw new Error("bad-status");
+                  return res.arrayBuffer();
+                })
+                .then(function (buffer) {
+                  return pdfjs.getDocument({ data: buffer }).promise;
+                });
+            }
+            // تحميل مباشر، ولو فشل (سيرفر مش بيدعم النطاقات أو رفض الهيدر)
+            // بنجيب الملف كامل ونمرره لـ pdf.js.
+            function attempt(url, withToken) {
+              return tryUrl(url, withToken).catch(function () {
+                return tryBuffer(url, withToken);
+              });
+            }
+            return attempt(info.viewUrl, info.needsToken)
+              .catch(function (firstError) {
+                // محاولة تانية برابط طازة: رابط التخزين صالح ساعة واحدة بس،
+                // وأي عطل شبكة مؤقت بيتحل بإعادة الطلب بدل ما نقول إن الملف مش متاح.
+                if (!opts.id || !opts.token) throw firstError;
+                return fetchFileInfo(opts).then(function (result) {
+                  if (!result || result.failed || !result.data || !result.data.viewUrl) throw firstError;
+                  info.viewUrl = result.data.viewUrl;
+                  if (result.data.downloadUrl) info.downloadUrl = result.data.downloadUrl;
+                  if (result.data.fallbackUrl) info.fallbackUrl = result.data.fallbackUrl;
+                  return attempt(info.viewUrl, info.needsToken);
+                });
+              })
+              .then(function (pdf) {
                 return { pdf: pdf };
-              },
-              function (err) {
-                // لو التحميل المباشر فشل (سيرفر مش بيدعم النطاقات أو رفض الهيدر)
-                // بنجرّب نجيب الملف كامل بـ fetch ونمرره لـ pdf.js.
-                return fetch(info.viewUrl, info.needsToken ? { headers: { "x-student-token": opts.token } } : undefined)
-                  .then(function (res) {
-                    if (!res.ok) throw err;
-                    return res.arrayBuffer();
-                  })
-                  .then(function (buffer) {
-                    return pdfjs.getDocument({ data: buffer }).promise.then(function (pdf) {
-                      return { pdf: pdf };
-                    });
-                  });
-              },
-            );
+              });
           });
         })
         .then(function (result) {
@@ -606,7 +677,8 @@
           renderPage(1);
         })
         .catch(function () {
-          showError(state.info && state.info.fallbackUrl ? "load" : "nofile");
+          // وصلنا هنا والملف ليه رابط عرض → المشكلة في التحميل مش إن الملف مش موجود.
+          showError("load");
         });
     }
 

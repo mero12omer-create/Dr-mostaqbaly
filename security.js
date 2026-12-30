@@ -60,6 +60,26 @@ function isSameOrigin(value, req) {
   }
 }
 
+// نطاقات التخزين المسموح للصفحات تتصل بيها مباشرة (Supabase Storage).
+// عارض المذكرات بيجيب ملف الـPDF من تخزين المنصة بـ fetch، فلازم النطاق ده
+// يكون مسموح في connect-src؛ من غيره المتصفح بيمنع الطلب وبيظهر للطالب
+// «الملف مش متاح دلوقتي» مع إن الملف موجود.
+function storageConnectSources() {
+  const sources = [];
+  const raw = String(process.env.SUPABASE_URL || "").trim();
+  if (raw) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol === "https:" || url.protocol === "http:") sources.push(url.origin);
+    } catch (_) {
+      /* قيمة غير صالحة — هنرجع للاحتياطي تحت */
+    }
+  }
+  // لو المتغير مش متاح وقت التشغيل، نسمح بنطاقات Supabase بس.
+  if (!sources.length) sources.push("https://*.supabase.co");
+  return sources;
+}
+
 // هيدرز الأمان لكل الاستجابات
 function securityHeaders(req, res, next) {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -79,7 +99,7 @@ function securityHeaders(req, res, next) {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: https:",
-      "connect-src 'self'",
+      "connect-src " + ["'self'"].concat(storageConnectSources()).join(" "),
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -196,4 +216,5 @@ module.exports = {
   cleanText,
   sanitizeValue,
   isSameOrigin,
+  storageConnectSources,
 };

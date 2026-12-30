@@ -14,7 +14,7 @@ const Tesseract = require("tesseract.js");
 const bcrypt = require("bcrypt");
 const rateLimit = require("express-rate-limit");
 const helmet = require("helmet");
-const { applySecurity, inputGuard, safeEqual } = require("./security.js");
+const { applySecurity, inputGuard, safeEqual, storageConnectSources } = require("./security.js");
 const { uploadLocalFileToStorage, uploadBufferToStorage, getSignedFileUrl, downloadStoredFile } = require("./storage.js");
 const {
   normalizeBranch,
@@ -73,7 +73,8 @@ app.use(
         scriptSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'"],
+        // عارض المذكرات بيحمّل الـPDF من تخزين المنصة (Supabase) مباشرة.
+        connectSrc: ["'self'"].concat(storageConnectSources()),
         objectSrc: ["'none'"],
         frameAncestors: ["'self'"],
       },
