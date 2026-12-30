@@ -202,10 +202,9 @@
     try { branch = localStorage.getItem("userBranch") === "أزهر" ? "أزهر" : "عام"; } catch (e) {}
     if (branch !== "أزهر") return;
     var grid = document.getElementById("subjectsGrid") || document.getElementById("notesGrid") || document.getElementById("assessGrid");
-    if (!grid || grid.getAttribute("data-azhar-empty") === "1") return;
+    if (!grid || document.getElementById("switchToAamBtn")) return;
     var hasCards = grid.querySelector(".card-item, .pdf-card, .subject-card-3d, button[data-subject-key], .pdf-item, article");
     if (hasCards) return;
-    grid.setAttribute("data-azhar-empty", "1");
     grid.innerHTML = '<div class="lesson-empty" style="text-align:center;padding:26px 16px;border-radius:18px;background:#fff;border:1.5px solid #e6e1f7;margin:8px 0">' +
       '<h3 style="margin:0 0 8px;font-size:17px">محتوى أزهر بينزل قريب</h3>' +
       '<p style="margin:0 0 14px;color:#5b5570;font-size:13.5px;line-height:1.8">مذكرات وامتحانات النظام الأزهري لسه بتتجهز. تقدر تكمل على النظام العام دلوقتي، وكل حاجة هتفضل محفوظة في حسابك.</p>' +
