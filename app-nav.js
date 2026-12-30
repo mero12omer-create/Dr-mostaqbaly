@@ -166,6 +166,36 @@
     } catch (e) {}
   }
 
+  // الطالب المسجل: بلاش ندعوه "ابدأ مجاناً"، وظبط صياغة عدد الإجابات الصحيحة
+  function polishLoggedInUi() {
+    var token = "";
+    try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) {}
+    if (!token) return;
+    var cta = document.querySelector(".d3-top-act .d3-cta");
+    if (cta) {
+      cta.textContent = "حسابي";
+      cta.setAttribute("href", "profile.html");
+    }
+    var hero = document.querySelector(".d3-hero-btns .d3-btn.primary");
+    if (hero) {
+      hero.setAttribute("href", "start.html");
+      hero.innerHTML = 'كمّل مذاكرة <span aria-hidden="true">←</span>';
+    }
+    var rc = document.getElementById("rewardCorrect");
+    if (rc) {
+      var fixPlural = function () {
+        var txt = (rc.textContent || "").trim();
+        var m = txt.match(/^([٠-٩]+)\s+إجابة صحيحة$/);
+        if (!m) return;
+        var n = m[1].replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
+        if (n !== "1") rc.textContent = m[1] + " إجابات صحيحة";
+      };
+      fixPlural();
+      setTimeout(fixPlural, 2500);
+      setTimeout(fixPlural, 5000);
+    }
+  }
+
   function init() {
     hideOldNav();
     buildNav();
@@ -173,6 +203,7 @@
     hideHomeClutter();
     fillStartCard();
     trackPageView();
+    polishLoggedInUi();
     setTimeout(raiseTinyText, 400);
     setTimeout(raiseTinyText, 1400);
   }
