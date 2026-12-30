@@ -269,7 +269,8 @@
         .catch(function () {});
     })();
     var savedName = (localStorage.getItem("userName") || "").trim();
-    if (savedName) document.getElementById("heroName").textContent = savedName.split(" ")[0];
+    var heroNameEl = document.getElementById("heroName");
+    if (savedName && heroNameEl) heroNameEl.textContent = savedName.split(" ")[0];
     setDots(0);
     var token = localStorage.getItem("studentAuthToken") || "";
     if (!token) {
@@ -279,14 +280,15 @@
       if (statsBox) statsBox.remove();
       return;
     }
-    document.getElementById("heroHint").textContent = "كمّل من اللي وقفت عنده، وكل خطوة بتقربك لحلمك.";
+    var heroHintEl = document.getElementById("heroHint");
+    if (heroHintEl) heroHintEl.textContent = "كمّل من اللي وقفت عنده، وكل خطوة بتقربك لحلمك.";
     document.getElementById("heroCta").textContent = "شوف المواد ‹";
     fetch("/api/profile", { headers: { "x-student-token": token } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (!data || !data.success || !data.user) return;
         var user = data.user;
-        if (user.name) document.getElementById("heroName").textContent = String(user.name).trim().split(" ")[0];
+        if (user.name && heroNameEl) heroNameEl.textContent = String(user.name).trim().split(" ")[0];
         paintPoints(Number(user.points || 0));
         var streak = Number(user.streak || 0);
         document.getElementById("streakValue").textContent = toAr(streak);
