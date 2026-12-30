@@ -4,3 +4,6 @@ database.db
 uploads/*
 !uploads/.gitkeep
 content-agent/data/
+
+# ملفات المعاينة المحلية (مش بتتنشر)
+dev/

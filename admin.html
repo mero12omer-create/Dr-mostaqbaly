@@ -42,6 +42,7 @@
           showBanner(" زرار الدخول (adminLoginBtn) مش موجود في الصفحة");
         }
         var tabMap = {
+          tabBtnDash: "dashTab",
           tabBtnExams: "examsTab",
           tabBtnNotes: "notesTab",
           tabBtnAssessments: "assessmentsTab",
@@ -547,6 +548,7 @@ button[type="submit"] {
 
   </style>
   <link rel="stylesheet" href="material.css">
+  <link rel="stylesheet" href="admin-dashboard.css">
 </head>
   <body>
     <div id="statusBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#dc2626; color:#fff; padding:14px; font-size:15px; text-align:center; direction:rtl; word-break:break-word;"></div>
@@ -587,7 +589,8 @@ button[type="submit"] {
       </div>
 
       <div class="tabs">
-        <button id="tabBtnExams" class="tab-btn active">
+        <button id="tabBtnDash" class="tab-btn active"><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.6h16"/><rect x="5.6" y="11" width="3.4" height="6.4" rx="1"/><rect x="10.4" y="6.6" width="3.4" height="10.8" rx="1"/><rect x="15.2" y="9" width="3.4" height="8.4" rx="1"/></svg></span> لوحة المعلومات</button>
+        <button id="tabBtnExams" class="tab-btn">
           <span class="mi mi-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M8.6 11.2l1.9 1.9 3.9-3.9"/><path d="M8.6 17h6.8"/></svg></span> إدارة الامتحانات
         </button>
         <button id="tabBtnNotes" class="tab-btn">
@@ -609,7 +612,47 @@ button[type="submit"] {
 
       <p style="text-align:center"><a href="admin-ai.html" style="display:inline-block;background:#5B3DF0;color:#fff;border-radius:12px;padding:10px 22px;font-weight:700;text-decoration:none">🤖 مساعد الـ AI ومولّد المذكرات</a></p>
 
-      <div id="examsTab" class="tab-content">
+      <div id="dashTab" class="tab-content">
+        <div class="dash-head">
+          <h3>📊 لوحة المعلومات</h3>
+          <span class="dash-stamp" id="dashStamp"></span>
+          <span class="dash-spacer"></span>
+          <button class="dash-chip is-on" type="button" data-dash-days="7">آخر ٧ أيام</button>
+          <button class="dash-chip" type="button" data-dash-days="30">آخر ٣٠ يوم</button>
+          <button class="dash-chip" type="button" data-dash-refresh>تحديث</button>
+        </div>
+
+        <div class="dash-grid" id="dashStats"></div>
+
+        <div class="dash-card">
+          <h4>حركة المنصة</h4>
+          <p class="dash-hint">اختار المقياس اللي تحب تشوفه على الرسم.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button class="dash-chip is-on" type="button" data-dash-metric="views">المشاهدات</button>
+            <button class="dash-chip" type="button" data-dash-metric="signups">التسجيلات</button>
+            <button class="dash-chip" type="button" data-dash-metric="memoOpens">فتحات المذكرات</button>
+          </div>
+          <div id="dashChart"></div>
+        </div>
+
+        <div class="dash-card">
+          <h4>جدول الطلاب</h4>
+          <p class="dash-hint">الأحدث تسجيلًا الأول. "النشط" = دخل المنصة خلال آخر ٧ أيام.</p>
+          <div class="dash-tools">
+            <input class="dash-search" id="dashStudentSearch" type="search" placeholder="ابحث بالاسم أو رقم التليفون" />
+          </div>
+          <div id="dashStudents"></div>
+          <div class="dash-pager" id="dashPager"></div>
+        </div>
+
+        <div class="dash-card">
+          <h4>أكثر المذكرات فتحًا</h4>
+          <p class="dash-hint">أعلى ٦ مذكرات حسب الفتح والتحميل.</p>
+          <div id="dashTopMemos"></div>
+        </div>
+      </div>
+
+      <div id="examsTab" class="tab-content" style="display: none">
         <div class="admin-card">
           <h3><span class="mi mi-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3.2"/><path d="M12 4.2v3.8"/><circle cx="9.2" cy="13.2" r="1"/><circle cx="14.8" cy="13.2" r="1"/><path d="M9.8 16.2h4.4"/></svg></span> استخراج أسئلة بالذكاء الاصطناعي من صور/ملفات</h3>
           <p style="font-size: 13px; color: gray; margin-bottom: 12px">
@@ -1024,6 +1067,8 @@ button[type="submit"] {
             document.getElementById("adminContent").style.display = "block";
             document.getElementById("statusBanner").style.display = "none";
             initSelectors();
+            if (typeof loadDashboard === "function") loadDashboard();
+            if (typeof loadDashboardStudents === "function") loadDashboardStudents();
             loadNotes();
             loadAdminExams();
             loadAssessments();
@@ -2428,5 +2473,6 @@ button[type="submit"] {
   });
 })();
 </script>
-</body>
+    <script src="admin-dashboard.js" defer></script>
+  </body>
 </html>

@@ -741,8 +741,14 @@ button[type="submit"] {
             card.querySelector(".btn-read").addEventListener("click", goToLoginForNotes);
             card.querySelector(".btn-download").addEventListener("click", goToLoginForNotes);
           } else {
-            card.querySelector(".btn-read").addEventListener("click", () => openPdf(fileUrl));
-            card.querySelector(".btn-download").addEventListener("click", () => downloadPdf(fileUrl));
+            card.querySelector(".btn-read").addEventListener("click", () => {
+              trackMemo(note, "memo_open");
+              openPdf(fileUrl);
+            });
+            card.querySelector(".btn-download").addEventListener("click", () => {
+              trackMemo(note, "memo_download");
+              downloadPdf(fileUrl);
+            });
           }
           grid.appendChild(card);
         });
@@ -774,6 +780,14 @@ button[type="submit"] {
 
       function goToLoginForNotes() {
         window.location.href = "login.html?next=notes.html&reason=save";
+      }
+      // تسجيل فتح/تحميل المذكرة في إحصائيات الأدمن (من غير أي تأثير على الفتح نفسه)
+      function trackMemo(note, kind) {
+        try {
+          if (window.DM_track) window.DM_track(kind, { noteId: note && note.id });
+        } catch (e) {
+          /* التتبّع مايعطّلش الفتح */
+        }
       }
       function openPdf(url) {
         if (!url) return showBanner("رابط المذكرة غير صالح!");
@@ -1072,6 +1086,7 @@ button[type="submit"] {
   });
 })();
 </script>
-    <script src="app-nav.js" defer></script>
+    <script src="analytics.js" defer></script>
+<script src="app-nav.js" defer></script>
 </body>
 </html>

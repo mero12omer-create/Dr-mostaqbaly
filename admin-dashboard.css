@@ -1,0 +1,91 @@
+/* ==========================================================
+   admin-dashboard.css — لوحة المعلومات في لوحة الأدمن
+   كل الكلاسات بتبدأ بـ dash- عشان ماتتعارضش مع أي ستايل موجود.
+   ثيم فاتح زي باقي لوحة الإدارة.
+   ========================================================== */
+#dashTab { padding-top: 4px; }
+
+.dash-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.dash-head h3 { margin: 0; font-size: 17px; font-weight: 800; color: #0F172A; }
+.dash-head .dash-spacer { flex: 1 1 auto; }
+.dash-chip {
+  border: 1px solid #DDD6FE; background: #F5F3FF; color: #4C1D95;
+  border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 700;
+  cursor: pointer; min-height: 38px; font-family: inherit;
+}
+.dash-chip.is-on { background: linear-gradient(135deg, #7657FF, #397BFF); border-color: transparent; color: #fff; }
+.dash-stamp { font-size: 12px; color: #64748B; font-weight: 600; }
+
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.dash-stat {
+  background: #fff; border: 1px solid #E6E8F0; border-radius: 18px;
+  padding: 13px 14px 11px; display: flex; flex-direction: column; gap: 3px;
+  box-shadow: 0 8px 20px -18px rgba(15, 23, 42, .45);
+}
+.dash-stat .dash-ic { font-size: 16px; line-height: 1; }
+.dash-stat .dash-num { font-size: 25px; font-weight: 900; color: #0F172A; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.dash-stat .dash-lbl { font-size: 13px; font-weight: 800; color: #334155; }
+.dash-stat .dash-sub { font-size: 12px; font-weight: 600; color: #64748B; }
+.dash-stat.is-accent { border-color: #C7B7FF; background: linear-gradient(160deg, #FBFAFF, #fff); }
+
+.dash-card {
+  background: #fff; border: 1px solid #E6E8F0; border-radius: 20px;
+  padding: 15px; margin-bottom: 14px; box-shadow: 0 8px 20px -18px rgba(15, 23, 42, .45);
+}
+.dash-card h4 { margin: 0 0 4px; font-size: 15px; font-weight: 800; color: #0F172A; }
+.dash-card .dash-hint { margin: 0 0 12px; font-size: 12px; color: #64748B; font-weight: 600; }
+
+.dash-bars { display: flex; align-items: flex-end; gap: 5px; height: 186px; padding-top: 10px; border-bottom: 1px solid #EEF0F6; }
+.dash-col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 0; }
+.dash-bar {
+  width: 100%; max-width: 34px; border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, #8B6BFF, #C3B4FF); min-height: 3px;
+}
+.dash-bar.is-zero { background: #EEF0F6; min-height: 3px; }
+.dash-bval { font-size: 11px; font-weight: 800; color: #0F172A; }
+.dash-bday { font-size: 10px; font-weight: 700; color: #64748B; white-space: nowrap; }
+
+.dash-top-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dash-top-list li {
+  display: flex; align-items: center; gap: 10px; background: #F8FAFF;
+  border: 1px solid #E9EDF5; border-radius: 14px; padding: 9px 11px;
+}
+.dash-top-list .dash-rank {
+  width: 24px; height: 24px; border-radius: 8px; flex: 0 0 auto; display: grid; place-items: center;
+  font-size: 12px; font-weight: 900; background: #EDE9FE; color: #5B21B6;
+}
+.dash-top-list .dash-title { flex: 1 1 auto; font-size: 13px; font-weight: 700; color: #0F172A; }
+.dash-top-list .dash-count { font-size: 12px; font-weight: 800; color: #64748B; white-space: nowrap; }
+
+.dash-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.dash-search {
+  flex: 1 1 190px; min-height: 42px; border-radius: 12px; padding: 0 12px;
+  border: 1px solid #E2E8F0; background: #fff; color: #0F172A; font-size: 14px; font-family: inherit;
+}
+.dash-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #EEF0F6; }
+table.dash-table { width: 100%; border-collapse: collapse; min-width: 0; }
+/* على الشاشات الضيقة بنخفي الأعمدة الأقل أهمية عشان الأهم يبان من غير سكرول */
+@media (max-width: 720px) {
+  table.dash-table .dash-opt { display: none; }
+  table.dash-table th, table.dash-table td { padding: 9px 6px; font-size: 12px; }
+}
+table.dash-table th, table.dash-table td {
+  padding: 9px 8px; text-align: right; font-size: 13px;
+  border-bottom: 1px solid #F1F4F9; white-space: nowrap;
+}
+table.dash-table th { background: #F8FAFF; color: #475569; font-weight: 800; font-size: 12px; }
+table.dash-table td { color: #0F172A; font-weight: 600; }
+table.dash-table tr:last-child td { border-bottom: 0; }
+.dash-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; background: #DCFCE7; color: #166534; }
+.dash-pill.is-off { background: #FEE2E2; color: #991B1B; }
+.dash-pill.is-new { background: #EDE9FE; color: #5B21B6; }
+.dash-pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 12px; }
+.dash-pager button {
+  min-height: 38px; padding: 0 14px; border-radius: 12px; cursor: pointer;
+  border: 1px solid #E2E8F0; background: #fff; color: #0F172A; font-weight: 700; font-size: 13px; font-family: inherit;
+}
+.dash-pager button:disabled { opacity: .45; cursor: default; }
+.dash-pager span { font-size: 12px; color: #64748B; font-weight: 700; }
+.dash-empty { padding: 22px 10px; text-align: center; font-size: 13px; color: #64748B; font-weight: 700; }
+
+.dash-stat .dash-ic svg { width: 20px; height: 20px; display: block; }

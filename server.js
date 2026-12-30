@@ -124,6 +124,9 @@ const PUBLIC_PAGE_FILES = new Set([
   "diagnostic.html",
   "admin-support.html",
   "admin-ai.html",
+  "admin-dashboard.js",
+  "admin-dashboard.css",
+  "analytics.js",
   "memo.html",
   "library.html",
   "script.js",
@@ -151,6 +154,28 @@ app.use((req, res, next) => {
     if (err && !res.headersSent) next(err);
   });
 });
+// تتبّع المشاهدات: بنسجّل كل فتح لصفحة HTML (من غير /api ولا الملفات الثابتة ولا صفحات الأدمن).
+// التسجيل بيحصل في الخلفية من غير ما يبطّئ الطلب، وأي خطأ بيتم تجاهله.
+const ADMIN_PAGE_FILES = new Set(["admin.html", "admin-ai.html", "admin-support.html", "diagnostic.html"]);
+function visitorKey(req) {
+  const raw = String(req.ip || req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
+  return crypto.createHash("sha256").update(raw + "|" + String(req.headers["user-agent"] || "")).digest("hex").slice(0, 32);
+}
+app.use((req, res, next) => {
+  try {
+    if (req.method === "GET" && String(req.headers.accept || "").includes("text/html")) {
+      const pagePath = String(req.path || "").replace(/^\/+/, "") || "index.html";
+      const isPage = pagePath === "index.html" || (/\.html$/i.test(pagePath) && PUBLIC_PAGE_FILES.has(pagePath));
+      if (isPage && !ADMIN_PAGE_FILES.has(pagePath)) {
+        db.run(`INSERT INTO site_events (kind, path, ip_hash) VALUES ('view', ?, ?)`, [pagePath, visitorKey(req)], () => {});
+      }
+    }
+  } catch (trackErr) {
+    // التتبّع عمره ما يوقف الموقع
+  }
+  next();
+});
+
 app.get("/", (req, res) => {
   const indexPath = path.join(__dirname, "index.html");
   fs.readFile(indexPath, "utf8", (err, html) => {
@@ -327,6 +352,13 @@ function requireStudentAuth(req, res, next) {
         db.run(`UPDATE sessions SET expires_at = ? WHERE token = ?`, [new Date(Date.now() + STUDENT_SESSION_TTL), token]);
       }
       req.studentPhone = session.phone;
+      // حضور الطالب: تحديث آخر نشاط بحد أقصى مرة كل 10 دقايق عشان ما نضربش قاعدة البيانات.
+      db.run(
+        `UPDATE users SET last_seen_at = NOW()
+          WHERE phone = ? AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL '10 minutes')`,
+        [session.phone],
+        () => {},
+      );
       next();
     },
   );
@@ -874,6 +906,16 @@ async function initializeDatabase() {
       UNIQUE (ref_key, question_index, phone)
     )`,
     // مراجعة التحدي بعد التسليم: بتتخزن مرة واحدة لكل لاعب في كل تحدي.
+    // أحداث الموقع: كل فتح صفحة (view) وكل فتح/تحميل مذكرة، عشان لوحة المعلومات.
+    `CREATE TABLE IF NOT EXISTS site_events (
+      id SERIAL PRIMARY KEY,
+      kind TEXT NOT NULL,
+      path TEXT,
+      note_id INTEGER,
+      phone TEXT,
+      ip_hash TEXT,
+      created_at TIMESTAMP DEFAULT NOW()
+    )`,
     `CREATE TABLE IF NOT EXISTS challenge_reviews (
       challenge_id INTEGER NOT NULL,
       phone TEXT NOT NULL,
@@ -898,6 +940,12 @@ async function initializeDatabase() {
   await db.runAsync(`ALTER TABLE science_progress ADD COLUMN IF NOT EXISTS points_awarded BOOLEAN DEFAULT FALSE`, []);
   await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_path TEXT`, []);
   await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_updated_at TIMESTAMP`, []);
+  // آخر تسجيل دخول وآخر نشاط — بيستخدموا في إحصائيات لوحة المعلومات بس.
+  await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP`, []);
+  await db.runAsync(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMP`, []);
+  await db.runAsync(`CREATE INDEX IF NOT EXISTS idx_site_events_created ON site_events(created_at)`, []);
+  await db.runAsync(`CREATE INDEX IF NOT EXISTS idx_site_events_kind ON site_events(kind, created_at)`, []);
+  await db.runAsync(`CREATE INDEX IF NOT EXISTS idx_site_events_phone ON site_events(phone)`, []);
   // بروفايل الأدمن (صف واحد بس): الاسم والصورة اللي بيظهروا في لوحة الإدارة.
   await db.runAsync(
     `CREATE TABLE IF NOT EXISTS admin_profile (
@@ -1092,6 +1140,7 @@ app.post("/api/register", authLimiter, async (req, res) => {
           db.run(`DELETE FROM otp_verifications WHERE email = ?`, [email]);
           delete verifiedOtpEmails[email];
           const studentToken = await createStudentSession(phone);
+          db.run(`UPDATE users SET last_login_at = NOW(), last_seen_at = NOW() WHERE phone = ?`, [phone], () => {});
           // المعرّف العام يتعمل مرة واحدة وقت التسجيل ويثبت بعد كده.
           let publicId = "";
           try {
@@ -1150,6 +1199,7 @@ app.post("/api/login", authLimiter, (req, res) => {
         .json({ success: false, message: "كلمة السر غير صحيحة!" });
     }
     const studentToken = await createStudentSession(user.phone);
+    db.run(`UPDATE users SET last_login_at = NOW(), last_seen_at = NOW() WHERE phone = ?`, [user.phone], () => {});
     let publicId = user.public_id || "";
     if (!publicId) {
       try {
@@ -3200,6 +3250,81 @@ app.post("/api/admin/exams/delete", requireAdmin, (req, res) => {
 // ========================================
 // إدارة الطلاب من لوحة الأدمن (بحث برقم الهاتف، تعطيل، حذف، إعادة تعيين كلمة السر)
 // ========================================
+
+// ========================================
+// لوحة معلومات الأدمن: إحصائيات + جدول الطلاب
+// الاستعلامات نفسها في dashboard-queries.js عشان اللي بيتجرب محليًا هو اللي بيتنشر.
+// ========================================
+const dashboardQueries = require("./dashboard-queries.js");
+const trackLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "محاولات كثيرة، حاول بعد شوية" },
+});
+
+// تسجيل أحداث الواجهة (فتح/تحميل مذكرة) + حضور الطالب
+app.post("/api/track", trackLimiter, (req, res) => {
+  const kind = normalizeText(req.body && req.body.kind);
+  const allowedKinds = new Set(["memo_open", "memo_download", "page"]);
+  if (!allowedKinds.has(kind)) {
+    return res.status(400).json({ success: false });
+  }
+  const noteId = Number(req.body && req.body.noteId);
+  const pagePath = normalizeText(req.body && req.body.path).slice(0, 200) || null;
+  const token = req.headers["x-student-token"] || String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+
+  const save = (phone) => {
+    db.run(
+      `INSERT INTO site_events (kind, path, note_id, phone, ip_hash) VALUES (?, ?, ?, ?, ?)`,
+      [kind, pagePath, Number.isInteger(noteId) && noteId > 0 ? noteId : null, phone || null, visitorKey(req)],
+      () => {},
+    );
+    if (phone) {
+      db.run(
+        `UPDATE users SET last_seen_at = NOW()
+          WHERE phone = ? AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL '10 minutes')`,
+        [phone],
+        () => {},
+      );
+    }
+    res.status(200).json({ success: true });
+  };
+
+  if (!token) return save(null);
+  db.get(
+    `SELECT phone FROM sessions WHERE token = ? AND kind = 'student' AND expires_at > NOW()`,
+    [token],
+    (err, session) => save(err || !session ? null : session.phone),
+  );
+});
+
+// ملخص الإحصائيات: أرقام إجمالية + مسار آخر ٧/٣٠ يوم + أكثر المذكرات فتحًا
+app.get("/api/admin/dashboard", requireAdmin, async (req, res) => {
+  try {
+    const days = Number(req.query.days) === 30 ? 30 : 7;
+    const data = await dashboardQueries.buildOverview({ all: pgAll, get: pgGet }, days);
+    res.status(200).json({ success: true, range: { days }, totals: data.totals, series: data.series, topMemos: data.topMemos });
+  } catch (err) {
+    console.error("خطأ في إحصائيات لوحة المعلومات:", err.message);
+    res.status(500).json({ success: false, message: "تعذر تحميل الإحصائيات" });
+  }
+});
+
+// جدول الطلاب: آخر تسجيل + آخر دخول + عدد الامتحانات + عدد فتحات المذكرات
+app.get("/api/admin/dashboard/students", requireAdmin, async (req, res) => {
+  try {
+    const data = await dashboardQueries.buildStudents(
+      { all: pgAll, get: pgGet },
+      { limit: req.query.limit, page: req.query.page, search: normalizeText(req.query.q) },
+    );
+    res.status(200).json({ success: true, total: data.total, page: data.page, limit: data.limit, students: data.students });
+  } catch (err) {
+    console.error("خطأ في جدول طلاب لوحة المعلومات:", err.message);
+    res.status(500).json({ success: false, message: "تعذر تحميل قائمة الطلاب" });
+  }
+});
 
 app.get("/api/admin/users", requireAdmin, (req, res) => {
   const branch = normalizeText(req.query.branch);
