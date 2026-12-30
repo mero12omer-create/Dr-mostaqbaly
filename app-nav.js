@@ -149,12 +149,30 @@
     } catch (e) {}
   }
 
+  // تسجيل مشاهدة صفحة واحدة للزائر (عشان إحصائيات الأدمن ما تفضلش صفر)
+  function trackPageView() {
+    try {
+      var headers = { "Content-Type": "application/json" };
+      var token = "";
+      try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) {}
+      if (token) headers["x-student-token"] = token;
+      var path = String(location.pathname || "").replace(/^\/+/, "");
+      fetch("/api/track", {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify({ kind: "view", path: path }),
+        keepalive: true
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function init() {
     hideOldNav();
     buildNav();
     hideOldNav();
     hideHomeClutter();
     fillStartCard();
+    trackPageView();
     setTimeout(raiseTinyText, 400);
     setTimeout(raiseTinyText, 1400);
   }
