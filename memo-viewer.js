@@ -168,6 +168,36 @@
       });
   }
 
+  // رابط تنزيل من تخزين Supabase: باراميتر download واحد بالظبط.
+  // السيرفر بيرجّع الرابط ومعاه download جاهز ساعات، ولو زوّدنا واحد تاني
+  // Supabase بيرفض الطلب كله: querystring/download must be string.
+  function storageDownloadUrl(url, name) {
+    var raw = String(url || "");
+    var hash = "";
+    var hashIndex = raw.indexOf("#");
+    if (hashIndex > -1) {
+      hash = raw.slice(hashIndex);
+      raw = raw.slice(0, hashIndex);
+    }
+    var queryIndex = raw.indexOf("?");
+    var base = queryIndex > -1 ? raw.slice(0, queryIndex) : raw;
+    var query = queryIndex > -1 ? raw.slice(queryIndex + 1) : "";
+    var parts = query ? query.split("&") : [];
+    var kept = [];
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (!part) continue;
+      var key = part.split("=")[0];
+      try {
+        key = decodeURIComponent(key);
+      } catch (e) {}
+      if (key.toLowerCase() === "download") continue;
+      kept.push(part);
+    }
+    kept.push("download=" + encodeURIComponent(name));
+    return base + "?" + kept.join("&") + hash;
+  }
+
   // تنزيل الملف. الأهم هنا: ما نعتمدش على window.open بعد انتظار
   // (المتصفحات بتمنع النافذة الجديدة وقتها)، فنستخدم رابط مباشر.
   function downloadFile(info, token) {
@@ -176,11 +206,11 @@
     var name = safeName(info.title);
 
     if (isSupabaseStorage(url)) {
-      var signed = url + (url.indexOf("?") > -1 ? "&" : "?") + "download=" + encodeURIComponent(name);
       // رابط التخزين بيرجع الملف كمرفق (Content-Disposition)، فالانتقال
       // ليه بينزّل الملف من غير ما الصفحة تسيب المنصة.
       var dl = document.createElement("a");
-      dl.href = signed;
+      dl.href = storageDownloadUrl(url, name);
+      dl.download = name;
       dl.rel = "noopener noreferrer";
       document.body.appendChild(dl);
       dl.click();

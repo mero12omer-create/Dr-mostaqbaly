@@ -3720,9 +3720,14 @@ app.get("/api/notes/:id/file", requireStudentAuth, async (req, res) => {
     } else {
       payload.kind = "storage";
       payload.viewUrl = await getSignedFileUrl(fileRef, 3600);
-      payload.downloadUrl = await getSignedFileUrl(fileRef, 3600, {
-        download: memoDownloadName(row.title),
-      });
+      // رابط التحميل = نفس الرابط الموقّع + download بالاسم العربي مرة واحدة.
+      // مبنستخدمش خيار download بتاع Supabase لأنه بيرجّع الباراميتر مشفّر
+      // مرتين (فالملف بينزل باسم غريب)، وكمان أي download زيادة بيترفض.
+      payload.downloadUrl =
+        payload.viewUrl +
+        (payload.viewUrl.indexOf("?") > -1 ? "&" : "?") +
+        "download=" +
+        encodeURIComponent(memoDownloadName(row.title));
     }
   } catch (err) {
     payload.viewError = true;
