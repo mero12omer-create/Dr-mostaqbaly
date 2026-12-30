@@ -5514,6 +5514,86 @@ const challengeLimiter = rateLimit({
 });
 
 // بحث بالـ ID: بيرجع صاحب واحد بالظبط.
+// ====== تعديل أسئلة العلوم (أدمن فقط) ======
+// بيسمح بتعديل نص السؤال، الإجابة النموذجية، اسم الدرس، ورقم الأسبوع — وبس.
+const SCIENCE_QUESTION_EDITABLE = new Set(["text", "answer", "lesson", "week"]);
+
+function cleanScienceQuestionField(field, raw) {
+  if (field === "week") {
+    if (raw === null || raw === "") return { value: null };
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 60) {
+      return { error: "رقم الأسبوع لازم يكون رقم صحيح من ١ لـ ٦٠" };
+    }
+    return { value: n };
+  }
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value) return { error: "القيمة فاضية" };
+  if (value.length > 4000) return { error: "النص أطول من الحد (٤٠٠٠ حرف)" };
+  return { value };
+}
+
+async function applyScienceQuestionEdit(item) {
+  const unit = Number(item && item.unit);
+  const number = Number(item && item.number);
+  if (!Number.isInteger(unit) || unit <= 0 || !Number.isInteger(number) || number <= 0) {
+    return { ok: false, message: "unit و number مطلوبين كأرقام صحيحة" };
+  }
+  const fields = {};
+  Object.keys(item || {}).forEach((key) => {
+    if (SCIENCE_QUESTION_EDITABLE.has(key)) fields[key] = item[key];
+  });
+  const names = Object.keys(fields);
+  if (!names.length) return { ok: false, message: "مفيش حقول مسموح بتعديلها في الطلب" };
+
+  const row = await pgGet(
+    `SELECT unit, number, text, answer, lesson, week FROM science_questions WHERE unit = ? AND number = ?`,
+    [unit, number],
+  );
+  if (!row) return { ok: false, message: "السؤال مش موجود" };
+
+  const changed = {};
+  const sets = [];
+  const params = [];
+  for (const name of names) {
+    const cleaned = cleanScienceQuestionField(name, fields[name]);
+    if (cleaned.error) return { ok: false, message: cleaned.error + " — " + name };
+    const before = row[name] === undefined ? null : row[name];
+    if (before !== cleaned.value) {
+      changed[name] = { from: before, to: cleaned.value };
+      sets.push(name + " = ?");
+      params.push(cleaned.value);
+    }
+  }
+  if (!sets.length) return { ok: true, unit, number, changed: {} };
+  params.push(unit, number);
+  await pgRun(`UPDATE science_questions SET ${sets.join(", ")} WHERE unit = ? AND number = ?`, params);
+  return { ok: true, unit, number, changed };
+}
+
+app.post("/api/admin/science/questions/update", requireAdmin, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const items = Array.isArray(body.updates) ? body.updates : [body];
+    if (!items.length) {
+      return res.status(400).json({ success: false, message: "مفيش تعديلات في الطلب" });
+    }
+    if (items.length > 200) {
+      return res.status(400).json({ success: false, message: "الحد ٢٠٠ تعديل في الطلب الواحد" });
+    }
+    const results = [];
+    let updated = 0;
+    for (const item of items) {
+      const result = await applyScienceQuestionEdit(item);
+      if (result.ok && result.changed && Object.keys(result.changed).length) updated += 1;
+      results.push(result);
+    }
+    return res.status(200).json({ success: true, updated, results });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "تعذر تحديث الأسئلة" });
+  }
+});
+
 app.get("/api/students/search", requireStudentAuth, challengeLimiter, async (req, res) => {
   const id = normalizePublicId(req.query.id || req.query.publicId || "");
   if (!id) {
