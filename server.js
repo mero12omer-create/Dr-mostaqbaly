@@ -3288,7 +3288,7 @@ const trackLimiter = rateLimit({
 // تسجيل أحداث الواجهة (فتح/تحميل مذكرة) + حضور الطالب
 app.post("/api/track", trackLimiter, (req, res) => {
   const kind = normalizeText(req.body && req.body.kind);
-  const allowedKinds = new Set(["memo_open", "memo_download", "page"]);
+  const allowedKinds = new Set(["memo_open", "memo_download", "page", "view"]);
   if (!allowedKinds.has(kind)) {
     return res.status(400).json({ success: false });
   }
