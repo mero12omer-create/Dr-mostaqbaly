@@ -817,6 +817,69 @@ module.exports = function registerAnswerGrading(app, deps) {
     });
   }
 
+  // نشر امتحان بيقبل أسئلة مقالية (بدون اختيارات) جنب الاختيارية.
+  // الأسئلة المقالية بتتصحح بالـAI من النص أو صورة الحل.
+  app.post("/api/admin/exams/publish-with-essays", requireAdmin, async (req, res) => {
+    const body = req.body || {};
+    const questions = Array.isArray(body.questions) ? body.questions : [];
+    const lessonTitle = String(body.lessonTitle || "").trim();
+    const subjectKey = String(body.subjectKey || "").trim();
+    const subjectName = String(body.subjectName || "").trim();
+    const subjectGroup = String(body.subjectGroup || "general").trim() || "general";
+    const branch = String(body.branch || "عام").trim() || "عام";
+
+    if (!lessonTitle || !subjectKey || !questions.length) {
+      return res.status(400).json({ success: false, message: "بيانات الامتحان غير مكتملة" });
+    }
+
+    const clean = [];
+    for (const q of questions) {
+      const text = String((q && q.q) || "").trim();
+      if (!text) continue;
+      const options = Array.isArray(q.options) ? q.options.map((o) => String(o).trim()).filter(Boolean) : [];
+      const points = Number.isFinite(Number(q.points))
+        ? Math.max(1, Math.min(10, Math.round(Number(q.points))))
+        : 2;
+      if (options.length >= 2) {
+        clean.push({
+          q: text,
+          options,
+          correct: Number.isInteger(q.correct) ? Math.max(0, Math.min(q.correct, options.length - 1)) : 0,
+          exp: q.exp ? String(q.exp).trim() : "",
+          points,
+        });
+      } else {
+        clean.push({
+          q: text,
+          options: [],
+          type: "essay",
+          modelAnswer: String(q.modelAnswer || q.model_answer || "").trim(),
+          exp: q.exp ? String(q.exp).trim() : "",
+          points,
+        });
+      }
+    }
+
+    if (!clean.length) {
+      return res.status(400).json({ success: false, message: "لا توجد أسئلة صالحة للنشر" });
+    }
+
+    try {
+      const result = await pgRun(
+        `INSERT INTO exams (subjectKey, subjectName, subjectGroup, lessonTitle, branch, content) VALUES (?, ?, ?, ?, ?, ?)`,
+        [subjectKey, subjectName, subjectGroup, lessonTitle, branch, JSON.stringify(clean)],
+      );
+      const draftId = Number(body.draftId);
+      if (Number.isInteger(draftId) && draftId > 0) {
+        await pgRun(`DELETE FROM exam_drafts WHERE id = ?`, [draftId]).catch(() => {});
+      }
+      return res.status(200).json({ success: true, id: result && result.lastID, message: "تم نشر الأسئلة بنجاح" });
+    } catch (err) {
+      console.log("خطأ في نشر الامتحان:", err && err.message);
+      return res.status(500).json({ success: false, message: "خطأ في نشر الامتحان" });
+    }
+  });
+
   // رفع صورة حل السؤال (multipart، حد أقصى ٥ ميجا، صور بس)
   app.post(
     "/api/answer-submissions/image",
