@@ -256,6 +256,14 @@
     setTimeout(tick, 800);
   }
 
+  // ===== تنظيف بقايا الهيدر القديم (عناصر مخفية أصلاً) =====
+  function removeLegacyHeaderBits() {
+    try {
+      var nodes = document.querySelectorAll("header .nav-actions, header #navLinks, header .search-bar, header #menuBtn, header #themeToggle");
+      for (var i = 0; i < nodes.length; i += 1) nodes[i].remove();
+    } catch (e) {}
+  }
+
   // ===== حالة فاضية أوضح للتقييمات الأسبوعية =====
   function polishAssessmentsEmptyState() {
     var grid = document.getElementById("assessGrid");
@@ -286,8 +294,8 @@
     setTimeout(addSciencePracticeCard, 900);
     setTimeout(addSciencePracticeCard, 3000);
     openMemoFromQuery();
-    setTimeout(polishAssessmentsEmptyState, 2000);
-    setTimeout(polishAssessmentsEmptyState, 5000);
+    for (var ai = 0; ai < 12; ai += 1) setTimeout(polishAssessmentsEmptyState, 1500 + ai * 1500);
+    removeLegacyHeaderBits();
     setTimeout(raiseTinyText, 400);
     setTimeout(raiseTinyText, 1400);
   }
