@@ -3868,6 +3868,43 @@ app.post("/api/admin/notes/:id/host", requireAdmin, async (req, res) => {
   }
 });
 
+// إعادة نقل ملف مذكرة من درايف بعد تحديثه، من غير ما يتغير رقم المذكرة.
+app.post("/api/admin/notes/:id/rehost", requireAdmin, async (req, res) => {
+  const noteId = Number.parseInt(req.params.id, 10);
+  if (!Number.isFinite(noteId) || noteId <= 0) {
+    return res.status(400).json({ success: false, message: "رقم المذكرة غير صحيح" });
+  }
+  let row = null;
+  try {
+    row = await noteRowById(noteId);
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "تعذر جلب المذكرة" });
+  }
+  if (!row) return res.status(404).json({ success: false, message: "المذكرة غير موجودة" });
+
+  const requested = String((req.body && req.body.fileUrl) || "").trim();
+  const driveRef = requested || String(row.fallbackUrl || "").trim();
+  if (!isDriveLink(driveRef)) {
+    return res.status(400).json({ success: false, message: "الرابط مش رابط Google Drive صالح" });
+  }
+
+  try {
+    const result = await hostNoteFromDrive({ ...row, fileUrl: driveRef });
+    return res.json({
+      success: true,
+      message: "تم تحديث ملف المذكرة على المنصة",
+      size: result.size,
+      storedPath: result.storedPath,
+    });
+  } catch (err) {
+    console.log("خطأ في تحديث ملف المذكرة:", err && err.message);
+    return res.status(502).json({
+      success: false,
+      message: "تعذر تحديث الملف من درايف: " + String((err && err.message) || "خطأ غير معروف"),
+    });
+  }
+});
+
 // قائمة المذكرات للزوار: عناوين وبيانات فقط، بدون أي روابط ملفات
 app.get("/api/notes/public", (req, res) => {
   const branch = normalizeText(req.query.branch) || "عام";
