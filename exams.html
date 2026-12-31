@@ -2882,7 +2882,11 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
       }
 
       function startComprehensive() {
-        const pool = (currentLessons || []).filter((l) => Array.isArray(l.questions) && l.questions.length);
+        // الامتحان الشامل بيتبني من دروس المادة بس — التقييمات الأسبوعية ليها بابها
+        // ومتكررهاش جوه الشامل عشان الشامل ميبقاش ٣٠٠ سؤال.
+        const pool = (currentLessons || []).filter(
+          (l) => Array.isArray(l.questions) && l.questions.length && !/^التقييم الأسبوعي/.test(String(l.title || "")),
+        );
         if (!pool.length) {
           return showExamModal({ type: "info", title: "قريبًا", message: "مفيش دروس فيها امتحانات في المادة دي لسه. جرّب مادة تانية." });
         }
