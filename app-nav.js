@@ -218,6 +218,58 @@
     }
   }
 
+
+  // ===== كارت "اختبر نفسك" في صفحة تقييمات العلوم =====
+  function addSciencePracticeCard() {
+    var host = document.getElementById("sciUnits");
+    if (!host || document.getElementById("sciPracticeCard")) return;
+    var card = document.createElement("div");
+    card.id = "sciPracticeCard";
+    card.style.cssText = "margin:0 0 14px;padding:16px;border-radius:16px;background:#fff;border:1.5px solid #e6e1f7;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+    card.innerHTML = '<div style="min-width:0"><b style="display:block;font-size:15px;margin-bottom:4px">بنك أسئلة PDF — الغلاف المائي</b>' +
+      '<span style="font-size:13px;color:#5b5570">٦٠ سؤال اختيار من متعدد مع الإجابات، جاهز للطباعة أو المذاكرة من الموبايل.</span></div>' +
+      '<a href="notes.html?memo=' + encodeURIComponent("اختبر نفسك — الوحدة الأولى") + '" style="border:0;border-radius:14px;padding:11px 18px;background:#6d4bd8;color:#fff;font-family:inherit;font-size:13.5px;font-weight:800;text-decoration:none;white-space:nowrap">افتح البنك ←</a>';
+    host.parentNode.insertBefore(card, host);
+  }
+
+  // ===== فتح مذكرة معينة من رابط ?memo=نص من العنوان =====
+  function openMemoFromQuery() {
+    var params = new URLSearchParams(location.search);
+    var wanted = params.get("memo");
+    if (!wanted || !/notes\.html$/i.test(location.pathname)) return;
+    var tries = 0;
+    var tick = function () {
+      tries += 1;
+      var cards = document.querySelectorAll(".pdf-card");
+      for (var i = 0; i < cards.length; i += 1) {
+        if ((cards[i].innerText || "").indexOf(wanted) !== -1) {
+          var btn = cards[i].querySelector(".btn-read");
+          if (btn) {
+            btn.click();
+            try { history.replaceState(null, "", location.pathname); } catch (e) {}
+            return;
+          }
+        }
+      }
+      if (tries < 16) setTimeout(tick, 600);
+    };
+    setTimeout(tick, 800);
+  }
+
+  // ===== حالة فاضية أوضح للتقييمات الأسبوعية =====
+  function polishAssessmentsEmptyState() {
+    var grid = document.getElementById("assessGrid");
+    if (!grid || document.getElementById("assessEmptyCta")) return;
+    var hasCards = grid.querySelector(".pdf-card, .card-item, article, a[href]");
+    if (hasCards) return;
+    if (!/التقييمات|لا توجد/.test(grid.innerText || "")) return;
+    grid.innerHTML = '<div style="text-align:center;padding:24px 16px;border-radius:18px;background:#fff;border:1.5px solid #e6e1f7">' +
+      '<h3 style="margin:0 0 8px;font-size:16px">التقييمات الأسبوعية لسه بتتجهز</h3>' +
+      '<p style="margin:0 0 14px;color:#5b5570;font-size:13.5px;line-height:1.8">مفيش تقييمات منشورة دلوقتي. تقدر تتمرن من تقييمات العلوم التفاعلية، أو تذاكر من المذكرات.</p>' +
+      '<a id="assessEmptyCta" href="science.html" style="display:inline-block;margin-inline-end:8px;border:0;border-radius:14px;padding:11px 18px;background:#6d4bd8;color:#fff;font-family:inherit;font-size:13.5px;font-weight:800;text-decoration:none">تقييمات العلوم</a>' +
+      '<a href="notes.html" style="display:inline-block;border:1.5px solid #d9cefb;border-radius:14px;padding:11px 18px;background:#fff;color:#4b3f8f;font-family:inherit;font-size:13.5px;font-weight:800;text-decoration:none">المذكرات</a></div>';
+  }
+
   function init() {
     hideOldNav();
     buildNav();
@@ -231,6 +283,11 @@
     setTimeout(polishAzharEmptyState, 5000);
     setTimeout(polishAzharEmptyState, 8000);
     setTimeout(polishAzharEmptyState, 12000);
+    setTimeout(addSciencePracticeCard, 900);
+    setTimeout(addSciencePracticeCard, 3000);
+    openMemoFromQuery();
+    setTimeout(polishAssessmentsEmptyState, 2000);
+    setTimeout(polishAssessmentsEmptyState, 5000);
     setTimeout(raiseTinyText, 400);
     setTimeout(raiseTinyText, 1400);
   }
