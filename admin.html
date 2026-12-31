@@ -1495,7 +1495,8 @@ button[type="submit"] {
         list.innerHTML = currentExamDraft.questions
           .map((q, qIdx) => {
             const optionLetters = ["أ", "ب", "ج", "د"];
-            const optionsHtml = q.options
+            const isEssay = q.type === "essay" || !Array.isArray(q.options) || !q.options.length;
+            const optionsHtml = (Array.isArray(q.options) ? q.options : [])
               .map(
                 (opt, oIdx) => `
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
@@ -1508,19 +1509,34 @@ button[type="submit"] {
                 </div>`,
               )
               .join("");
+            const typeSelect = `
+                <select data-action="q-type" data-q="${qIdx}" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:12px;">
+                  <option value="mcq" ${isEssay ? "" : "selected"}>اختياري</option>
+                  <option value="essay" ${isEssay ? "selected" : ""}>مقالي (تصحيح بالصورة)</option>
+                </select>`;
+            const bodyHtml = isEssay
+              ? `
+                <label style="font-size:12px; color:gray;">الإجابة النموذجية (اللي الـAI هيصحح عليها):</label>
+                <textarea rows="4" style="margin:6px 0 8px; width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text);"
+                  data-action="q-model" data-q="${qIdx}">${escapeAdminHtml(q.modelAnswer || "")}</textarea>
+                <p style="font-size:12px; color:#6d5bd0; margin:0 0 8px;">السؤال المقالي بيتصحح بالـAI: الطالب يكتب الحل أو يصوّر كراسته، وبياخد درجة وتعليق وإجابة نموذجية.</p>`
+              : `
+                <label style="font-size:12px; color:gray;">الاختيارات (حدد دائرة الإجابة الصحيحة):</label>
+                ${optionsHtml}
+                <div style="font-size:12px; color:#166534; margin:8px 0;"> الإجابة الحالية: ${optionLetters[q.correct] || (q.correct + 1)}</div>`;
 
             return `
               <div class="ai-note-card">
-                <div style="display:flex; justify-content:space-between; gap:10px;">
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:center;">
                   <strong>سؤال ${qIdx + 1}</strong>
-                  <button class="btn-outline" style="padding:4px 10px; font-size:12px; color:red; border-color:red;"
-                    data-action="remove-ai-q" data-q="${qIdx}">حذف السؤال </button>
+                  <div style="display:flex; gap:8px; align-items:center;">${typeSelect}
+                    <button class="btn-outline" style="padding:4px 10px; font-size:12px; color:red; border-color:red;"
+                      data-action="remove-ai-q" data-q="${qIdx}">حذف السؤال </button>
+                  </div>
                 </div>
                 <textarea rows="2" style="margin:8px 0; width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text);"
                   data-action="question-text" data-q="${qIdx}">${escapeAdminHtml(q.q || "")}</textarea>
-                <label style="font-size:12px; color:gray;">الاختيارات (حدد دائرة الإجابة الصحيحة):</label>
-                ${optionsHtml}
-                <div style="font-size:12px; color:#166534; margin:8px 0;"> الإجابة الحالية: ${optionLetters[q.correct] || (q.correct + 1)}</div>
+                ${bodyHtml}
                 <label style="font-size:12px; color:gray;">الشرح (اختياري):</label>
                 <input type="text" value="${escapeAdminHtml(q.exp || "")}"
                   data-action="exp-text" data-q="${qIdx}"
@@ -1534,6 +1550,24 @@ button[type="submit"] {
           .join("");
       }
 
+      function setQuestionType(qIdx, type) {
+        const q = currentExamDraft.questions[qIdx];
+        if (!q) return;
+        if (type === "essay") {
+          q.type = "essay";
+          q.options = [];
+          q.correct = 0;
+          if (!q.modelAnswer) q.modelAnswer = String(q.exp || "");
+        } else {
+          q.type = "mcq";
+          if (!Array.isArray(q.options) || q.options.length < 2) q.options = ["", "", "", ""];
+        }
+        renderAiExamQuestions();
+      }
+      function updateModelAnswer(qIdx, val) {
+        const q = currentExamDraft.questions[qIdx];
+        if (q) q.modelAnswer = val;
+      }
       function setCorrectOption(qIdx, oIdx) {
         currentExamDraft.questions[qIdx].correct = oIdx;
       }
@@ -1562,13 +1596,19 @@ button[type="submit"] {
           return alert("لا توجد أسئلة للنشر");
         }
         try {
-          const res = await fetch("/api/admin/exams/publish", {
+          const publishPayload = Object.assign({}, currentExamDraft, {
+            subjectGroup:
+              window.SubjectCatalog && SubjectCatalog.getSubjectGroup
+                ? SubjectCatalog.getSubjectGroup(currentExamDraft.subjectName, currentExamDraft.branch)
+                : "general",
+          });
+          const res = await fetch("/api/admin/exams/publish-with-essays", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               "x-admin-token": adminToken,
             },
-            body: JSON.stringify(currentExamDraft),
+            body: JSON.stringify(publishPayload),
           });
           const data = await res.json();
           if (!res.ok || !data.success) {
@@ -2390,6 +2430,7 @@ button[type="submit"] {
         else if (action === "question-text") updateQuestionText(q, el.value);
         else if (action === "exp-text") updateExpText(q, el.value);
         else if (action === "points") updatePoints(q, el.value);
+        else if (action === "q-model") updateModelAnswer(q, el.value);
       });
 
       document.addEventListener("change", function (event) {
@@ -2397,6 +2438,7 @@ button[type="submit"] {
         if (!el) return;
         var action = el.getAttribute("data-action");
         if (action === "set-correct") setCorrectOption(Number(el.getAttribute("data-q")), Number(el.getAttribute("data-o")));
+        else if (action === "q-type") setQuestionType(Number(el.getAttribute("data-q")), el.value);
         else if (action === "load-lessons") updateLessonList();
       });
 
