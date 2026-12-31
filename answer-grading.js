@@ -644,6 +644,30 @@ module.exports = function registerAnswerGrading(app, deps) {
   const { requireAdmin, requireStudentAuth, rateLimit, normalizeText, normalizeBranch, runtimeUploadDir } = deps;
   const runtime = { ...deps, runtimeUploadDir };
 
+  // فتح ملف أي مذكرة من لوحة التحكم: بيرجّع رابط موقّع من تخزين المنصة.
+  app.get("/api/admin/notes/:id/file", requireAdmin, async (req, res) => {
+    const noteId = Number.parseInt(req.params.id, 10);
+    if (!Number.isFinite(noteId) || noteId <= 0) {
+      return res.status(400).json({ success: false, message: "رقم المذكرة غير صحيح" });
+    }
+    let row = null;
+    try {
+      row = await pgGet("SELECT id, title, fileUrl FROM notes WHERE id = ?", [noteId]);
+    } catch (err) {
+      return res.status(500).json({ success: false, message: "تعذر جلب المذكرة" });
+    }
+    if (!row) return res.status(404).json({ success: false, message: "المذكرة غير موجودة" });
+    const fileRef = String(row.fileUrl || "").trim();
+    if (!fileRef) return res.status(404).json({ success: false, message: "مفيش ملف مرفوع للمذكرة دي" });
+    if (/^https?:\/\//i.test(fileRef)) return res.redirect(fileRef);
+    try {
+      const signed = await getSignedFileUrl(fileRef, 3600);
+      return res.redirect(signed);
+    } catch (err) {
+      return res.status(502).json({ success: false, message: "تعذر فتح ملف المذكرة" });
+    }
+  });
+
   const answerLimiter = rateLimit({
     windowMs: 10 * 60 * 1000,
     max: 25,
