@@ -6464,3 +6464,19 @@ if (require.main === module) {
 // تصدير التطبيق لمحول Netlify Functions
 module.exports = app;
 PUBLIC_PAGE_FILES.add("science.html");
+
+
+app.get("/api/admin/notes/:id/file", requireAdmin, async (req, res) => {
+  const noteId = Number.parseInt(req.params.id, 10);
+  if (!Number.isFinite(noteId) || noteId <= 0) return res.status(400).json({ success: false, message: "رقم المذكرة غير صحيح" });
+  let row = null;
+  try {row = await noteRowById(noteId);
+      } catch (err) {
+    return res.status(500).json({ success: false, message: "تعذر جلب المذكرة" });
+  }
+  if (!row) return res.status(404).json({ success: false, message: "المذكرة غير موجودة" });
+  const fileRef = String(row.fileUrl || "").trim();if (!fileRef) return res.status(404).json({ success: false, message: "مفيش ملف مرفوع للمذكرة دي" });
+  if (isDriveLink(fileRef) || /^https?:\/\//i.test(fileRef)) return res.redirect(fileRef);
+  const signed = await getSignedFileUrl(fileRef, 3600);
+  return res.redirect(signed);
+});
