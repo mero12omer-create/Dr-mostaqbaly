@@ -130,6 +130,7 @@ const PUBLIC_PAGE_FILES = new Set([
   "analytics.js",
   "memo.html",
   "library.html",
+  "share-card.html",
   "script.js",
   "support.js",
   "subjects.js",
