@@ -1970,7 +1970,7 @@ button[type="submit"] {
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <span class="note-chip">${escapeAdminHtml(note.isDraft ? "مسودة" : "منشورة")}</span>
-              <a href="${escapeAdminHtml(note.fileUrl || "#")}" target="_blank" rel="noopener noreferrer" class="btn-outline" style="padding: 6px 10px; font-size: 12px;">فتح الملف</a>
+              <button type="button" class="btn-outline" data-open-note="${Number(note.id)}" style="padding: 6px 10px; font-size: 12px;">فتح الملف</button>
               ${/^https?:\/\/(?:drive|docs)\.google\.com\//i.test(String(note.fileUrl || "")) ? `<button type="button" class="btn-outline" data-host-note="${Number(note.id)}" style="padding: 6px 10px; font-size: 12px; color: #7c3aed; border-color: #7c3aed;">انقل للمنصة</button>` : `<span class="note-chip">جوه المنصة</span>`}
               <button type="button" class="btn-outline" data-delete-note="${Number(note.id)}" style="padding: 6px 10px; font-size: 12px; color: #dc2626; border-color: #dc2626;"> حذف</button>
             </div>
@@ -2047,6 +2047,11 @@ button[type="submit"] {
           hostAllNotes(hostAllBtn);
           return;
         }
+        const openBtn = event.target.closest("[data-open-note]");
+        if (openBtn) {
+          openAdminNoteFile(Number(openBtn.dataset.openNote));
+          return;
+        }
         const hostBtn = event.target.closest("[data-host-note]");
         if (hostBtn) {
           hostAdminNote(Number(hostBtn.dataset.hostNote), hostBtn);
@@ -2055,6 +2060,38 @@ button[type="submit"] {
         const btn = event.target.closest("[data-delete-note]");
         if (btn) deleteAdminNote(Number(btn.dataset.deleteNote));
       });
+
+      async function openAdminNoteFile(noteId) {
+        if (!noteId) return;
+        try {
+          const res = await fetch("/api/admin/notes/" + noteId + "/file", {
+            headers: { "x-admin-token": adminToken },
+          });
+          const type = res.headers.get("content-type") || "";
+          if (!res.ok) {
+            let msg = "تعذر فتح ملف المذكرة";
+            try {
+              const d = await res.json();
+              if (d && d.message) msg = d.message;
+            } catch (e) {}
+            alert(msg);
+            return;
+          }
+          if (type.indexOf("application/json") > -1) {
+            const data = await res.json();
+            const target = data.viewUrl || data.fallbackUrl || "";
+            if (!target) {
+              alert("مفيش ملف مرفوع للمذكرة دي");
+              return;
+            }
+            window.open(target, "_blank", "noopener");
+            return;
+          }
+          window.open(res.url, "_blank", "noopener");
+        } catch (err) {
+          alert("تعذر فتح ملف المذكرة");
+        }
+      }
 
       async function loadNotes() {
         const list = document.getElementById("notesList");
