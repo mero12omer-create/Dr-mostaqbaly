@@ -73,6 +73,25 @@ const FILE_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 module.exports = function registerAdminAI(app, { requireAdmin, rateLimit, geminiModelChain, callAICompletion }) {
   const limiter = rateLimit({ windowMs: 60 * 1000, max: 10, message: { success: false, message: "طلبات كتير، استنى دقيقة" } });
 
+  // جرد أسئلة الامتحانات مع الإجابات (للأدمن فقط، قراءة فقط).
+  // مستخدم في بناء التقييمات الأسبوعية من بنوك الأسئلة المنشورة.
+  app.get("/api/admin/exams-content", requireAdmin, (req, res) => {
+    const db = require("./db.js");
+    const subjectKey = String(req.query.subjectKey || "").trim();
+    const sql = subjectKey
+      ? `SELECT id, subjectKey, lessonTitle, branch, content FROM exams WHERE subjectKey = ? ORDER BY id ASC`
+      : `SELECT id, subjectKey, lessonTitle, branch, content FROM exams ORDER BY id ASC`;
+    db.all(sql, subjectKey ? [subjectKey] : [], (err, rows) => {
+      if (err) return res.status(500).json({ success: false, message: "تعذر جلب الأسئلة" });
+      const exams = (rows || []).map((r) => {
+        let questions = [];
+        try { questions = JSON.parse(r.content || "[]"); } catch { questions = []; }
+        return { id: r.id, subjectKey: r.subjectKey, lessonTitle: r.lessonTitle, branch: r.branch, questions };
+      });
+      res.json({ success: true, exams });
+    });
+  });
+
   app.post("/api/admin/ai-chat", limiter, requireAdmin, async (req, res) => {
     const list = Array.isArray(req.body?.messages) ? req.body.messages.slice(-10) : [];
     const messages = list
