@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- من غير ويدجت الدعم: /support.js -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>مولّد المذكرات — دكتور مستقبلي</title>
+<link rel="stylesheet" href="memo-template.css">
+<style>
+body{background:#d9d5ea;font-family:Cairo,Tahoma,sans-serif;color:#1E1548}
+.am-head{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-bottom:3px solid #1E1548;padding:10px 14px;box-shadow:0 4px 0 rgba(30,21,72,.08)}
+.am-h1{flex:1 1 220px;min-width:0}
+.am-h1 b{display:block;font-size:18px;font-weight:900;color:#5B3DF0;line-height:1.4}
+.am-h1 span{display:block;font-size:12px;font-weight:700;color:#6B6880;line-height:1.6}
+.am-nav{display:flex;gap:8px;flex-wrap:wrap}
+.am-nav a{font:900 12.5px Cairo,Tahoma,sans-serif;color:#1E1548;background:#EFEAFF;border:2px solid #1E1548;border-radius:999px;padding:6px 14px;text-decoration:none;box-shadow:-2px 2px 0 #1E1548;white-space:nowrap}
+.am-wrap{max-width:860px;margin:0 auto;padding:14px}
+.am-card{background:#fff;border:3px solid #1E1548;border-radius:18px;box-shadow:-4px 5px 0 #1E1548;padding:14px}
+.am-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.am-grid{grid-template-columns:1fr}}
+.am-field{display:flex;flex-direction:column;gap:4px}
+.am-field label{font-size:12.5px;font-weight:900}
+.am-field input,.am-field select,.am-field textarea{width:100%;font:600 13.5px/1.8 Cairo,Tahoma,sans-serif;padding:8px 10px;border:2.5px solid #1E1548;border-radius:12px;background:#FBFAFF;color:#1E1548}
+.am-field textarea{min-height:120px;resize:vertical}
+.am-field input:focus,.am-field select:focus,.am-field textarea:focus{outline:none;border-color:#7657FF;box-shadow:0 0 0 4px #EDE8FF}
+.am-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.am-btn{font:900 14px Cairo,Tahoma,sans-serif;border:2.5px solid #1E1548;border-radius:14px;padding:10px 20px;background:#7657FF;color:#fff;cursor:pointer;box-shadow:-2px 3px 0 #1E1548}
+.am-btn:active{transform:translate(1px,2px);box-shadow:none}
+.am-btn[disabled]{opacity:.5;cursor:default}
+.am-btn.ghost{background:#fff;color:#5B3DF0}
+.am-btn.green{background:#0E9F6E}
+.am-status{font-size:12.5px;font-weight:700;color:#6B6880;margin-top:8px;line-height:1.8}
+.am-status.err{color:#A11224}
+.am-status.ok{color:#0E7A55}
+#warn{margin:10px 0 0;padding:0 18px 0 0;color:#A11224;font-weight:700;font-size:12.5px;line-height:1.8}
+#warn li{margin:2px 0}
+.am-stage{margin:14px 0 30px;overflow:auto}
+.am-stage .page{margin:10px auto}
+.am-bar{position:sticky;bottom:0;z-index:10;background:#fff;border-top:3px solid #1E1548;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.am-bar .info{font-size:12.5px;font-weight:800;color:#1E1548}
+.am-bar a.am-btn{text-decoration:none;display:inline-flex;align-items:center}
+.am-chk{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800}
+.am-chk input{width:18px;height:18px}
+.am-note{font-size:12px;font-weight:700;color:#6B6880;line-height:1.7;margin:6px 0 0}
+#previewBox{border:2.5px dashed #7657FF;border-radius:14px;padding:8px;background:#FBFAFF;margin-top:10px}
+#previewBox img{max-width:100%;display:block;border:2px solid #1E1548;border-radius:10px;margin:6px auto}
+</style>
+<link rel="stylesheet" href="mobile.css" />
+</head>
+<body>
+<header class="am-head">
+  <div class="am-h1"><b>مولّد المذكرات — دكتور مستقبلي</b><span>اختار المادة والموضوع، والمنصة تولّد المذكرة بقالب دكتور مستقبلي المعتمد وتنزّلها PDF وتنشرها في قسم المذكرات.</span></div>
+  <nav class="am-nav"><a href="admin.html">لوحة الإدارة</a><a href="admin-ai.html">شات AI</a><a href="notes.html">المذكرات</a></nav>
+</header>
+
+<main class="am-wrap">
+  <div class="am-card" id="genCard">
+    <div class="am-grid">
+      <div class="am-field"><label for="branch">الفرع</label>
+        <select id="branch"><option value="عام">عام</option><option value="أزهر">أزهر</option></select></div>
+      <div class="am-field"><label for="subj">المادة</label><select id="subj"></select></div>
+      <div class="am-field"><label for="topic">اسم الدرس / الموضوع</label><input id="topic" type="text" maxlength="120" placeholder="مثال: الغلاف الجوي" /></div>
+      <div class="am-field"><label for="title">عنوان المذكرة</label><input id="title" type="text" maxlength="160" placeholder="مثال: مذكرة العلوم — الغلاف الجوي" /></div>
+      <div class="am-field"><label for="grade">الصف</label><input id="grade" type="text" maxlength="60" value="الصف الأول الثانوي" /></div>
+      <div class="am-field"><label for="term">الترم</label><select id="term"><option value="الأول">الأول</option><option value="الثاني">الثاني</option></select></div>
+      <div class="am-field"><label for="unit">الوحدة (اختياري)</label><input id="unit" type="text" maxlength="60" placeholder="مثال: الثانية" /></div>
+      <div class="am-field"><label for="ownerName">اسم صاحب المذكرة</label><input id="ownerName" type="text" maxlength="80" value="دكتور مستقبلي" /></div>
+    </div>
+
+    <hr style="border:0;border-top:2px solid #EDE8FF;margin:14px 0">
+    <div class="am-field"><label for="source">نص الدرس من الكتاب (الصقه هنا)</label>
+      <textarea id="source" placeholder="الصق نص الدرس من كتاب الطالب. المنصة هتحوّله لمذكرة بنفس قالب دكتور مستقبلي من غير أي معلومة من برا النص."></textarea></div>
+    <div class="am-row">
+      <label class="am-chk"><input type="file" id="srcFile" accept="application/pdf,image/png,image/jpeg,image/webp"> أو ارفع صفحات الدرس من الكتاب (PDF أو صورة، أقل من ٣ ميجا)</label>
+      <span id="fname" class="am-note"></span>
+    </div>
+    <div class="am-row">
+      <label class="am-chk"><input type="checkbox" id="useBank"> ضيف أسئلة من بنك أسئلة المنصة</label>
+      <select id="bankLesson" style="font:700 12.5px Cairo;padding:6px 8px;border:2px solid #1E1548;border-radius:10px"><option value="">كل أسئلة المادة</option></select>
+      <label class="am-chk">عدد الأسئلة <input id="bankCount" type="number" min="0" max="20" value="6" style="width:60px;font:700 12.5px Cairo;padding:6px;border:2px solid #1E1548;border-radius:10px"></label>
+    </div>
+    <p class="am-note">المحتوى بيتبني من النص/الملف اللي بتبعته ومن أسئلة بنك أسئلة المنصة بس — مفيش أي معلومة مخترعة.</p>
+
+    <div class="am-row">
+      <button id="genBtn" class="am-btn" type="button">ولّد المذكرة</button>
+      <button id="resetBtn" class="am-btn ghost" type="button">مسح</button>
+    </div>
+    <div id="status" class="am-status"></div>
+    <ul id="warn"></ul>
+  </div>
+
+  <div id="previewBox" hidden></div>
+  <div class="am-stage"><div id="book"></div></div>
+</main>
+
+<div class="am-bar" id="pdfBar" hidden>
+  <span class="info" id="pdfInfo"></span>
+  <a id="dlLink" class="am-btn ghost" href="#" download="مذكرة.pdf">حمّل PDF</a>
+  <button id="pubBtn" class="am-btn green" type="button">انشر في قسم المذكرات</button>
+</div>
+
+<script src="subjects.js"></script>
+<script src="html2canvas-pro.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script src="memo-template.js"></script>
+<script src="admin-memo.js"></script>
+</body>
+</html>

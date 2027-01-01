@@ -125,6 +125,12 @@ const PUBLIC_PAGE_FILES = new Set([
   "diagnostic.html",
   "admin-support.html",
   "admin-ai.html",
+  "admin-memo.html",
+  "admin-memo.js",
+  "memo-template.css",
+  "memo-template.js",
+  "html2canvas-pro.min.js",
+  "jspdf.umd.min.js",
   "admin-dashboard.js",
   "admin-dashboard.css",
   "analytics.js",
@@ -175,7 +181,7 @@ app.use((req, res, next) => {
 });
 // تتبّع المشاهدات: بنسجّل كل فتح لصفحة HTML (من غير /api ولا الملفات الثابتة ولا صفحات الأدمن).
 // التسجيل بيحصل في الخلفية من غير ما يبطّئ الطلب، وأي خطأ بيتم تجاهله.
-const ADMIN_PAGE_FILES = new Set(["admin.html", "admin-ai.html", "admin-support.html", "diagnostic.html"]);
+const ADMIN_PAGE_FILES = new Set(["admin.html", "admin-ai.html", "admin-memo.html", "admin-support.html", "diagnostic.html"]);
 function visitorKey(req) {
   const raw = String(req.ip || req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
   return crypto.createHash("sha256").update(raw + "|" + String(req.headers["user-agent"] || "")).digest("hex").slice(0, 32);
@@ -2887,6 +2893,45 @@ app.post("/api/admin/notes/approve", requireAdmin, (req, res) => {
         .json({ success: true, message: "تم اعتماد المذكرة ونشرها" });
     },
   );
+});
+
+// نشر مذكرة مولّدة من مولّد المذكرات داخل المنصة (PDF جاهز بصفحات صور)
+// بيرفع الملف على تخزين المنصة وبيضيفه في قسم المذكرات منشور للطلاب مباشرة.
+app.post("/api/admin/notes/memo", requireAdmin, upload.single("memoFile"), async (req, res) => {
+  try {
+    const title = normalizeText(req.body.title || "");
+    const lessonTitle = normalizeText(req.body.lessonTitle || "");
+    const ownerName = normalizeText(req.body.ownerName || "دكتور مستقبلي");
+    const branch = normalizeBranch(req.body.branch);
+    const subjectKey = normalizeSubjectKey(req.body.subjectKey);
+    const subjectName = getSubjectLabel(subjectKey, branch, req.body.subjectName);
+    const subjectGroup = getSubjectGroup(subjectKey, branch);
+    if (!title) return res.status(400).json({ success: false, message: "عنوان المذكرة مطلوب" });
+    if (!req.file) return res.status(400).json({ success: false, message: "ملف المذكرة مطلوب" });
+    const buffer = fs.readFileSync(req.file.path);
+    fs.unlink(req.file.path, () => {});
+    if (buffer.length < 1024 || buffer.subarray(0, 4).toString("latin1") !== "%PDF") {
+      return res.status(400).json({ success: false, message: "الملف مش PDF صالح" });
+    }
+    const storedPath = await uploadBufferToStorage(buffer, memoDownloadName(title));
+    const size = `${(buffer.length / (1024 * 1024)).toFixed(2)} MB`;
+    db.run(
+      `INSERT INTO notes (title, subjectKey, subjectName, subjectGroup, ownerName, size, fileUrl, branch, isDraft) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      [title, subjectKey, subjectName, subjectGroup, ownerName || "دكتور مستقبلي", size, storedPath, branch],
+      function (err) {
+        if (err) return res.status(500).json({ success: false, message: "تعذر حفظ المذكرة" });
+        return res.status(201).json({
+          success: true,
+          id: this.lastID,
+          message: "اتنشرت المذكرة في قسم المذكرات" + (lessonTitle ? " — الدرس: " + lessonTitle : ""),
+        });
+      },
+    );
+  } catch (error) {
+    if (req.file && req.file.path) fs.unlink(req.file.path, () => {});
+    console.log("خطأ في نشر مذكرة مولّدة:", error);
+    return res.status(500).json({ success: false, message: "تعذر نشر المذكرة" });
+  }
 });
 
 // ========================================
