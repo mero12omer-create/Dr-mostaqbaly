@@ -1422,8 +1422,12 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
             (sum, question, index) => sum + (isRight(question, index) ? pointsFor(question) : 0),
             0,
           );
+          // إجمالي الاختياري بس — المقالي بيتحسب من تصحيحه لوحده تحت،
+          // عشان درجته ما تتجمعش مرتين.
+          const isEssayQuestion = (question) =>
+            !Array.isArray(question.options) || question.options.length < 2;
           const mcqTotal = questions.reduce(
-            (sum, question) => sum + pointsFor(question),
+            (sum, question) => (isEssayQuestion(question) ? sum : sum + pointsFor(question)),
             0,
           );
           const correctCount = questions.reduce(
@@ -1433,9 +1437,7 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
 
           // السؤال المقالي: درجته من تصحيح الـAI (أو تعديل الأدمن) بتتجمع مع الاختياري
           // في نفس نتيجة الامتحان. لو لسه ما اتصححش، مش بيدخل في المجموع خالص.
-          const hasEssayQuestions = questions.some(
-            (question) => !Array.isArray(question.options) || question.options.length < 2,
-          );
+          const hasEssayQuestions = questions.some(isEssayQuestion);
           const finishSubmit = (essayRows) => {
             const essayByIndex = new Map(
               (essayRows || []).map((row) => [Number(row.question_index), row]),
