@@ -795,6 +795,7 @@ button[type="submit"] {
         <div class="admin-card" style="margin-top: 18px">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <h3><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.2A2.2 2.2 0 0 1 6.2 5h3l2 2h6.6A2.2 2.2 0 0 1 20 9.2v9.6A2.2 2.2 0 0 1 17.8 21H6.2A2.2 2.2 0 0 1 4 18.8z"/></svg></span> الامتحانات المنشورة</h3>
+            <button id="archiveLegacyBtn" class="btn-outline" type="button" style="color:#b45309; border-color:#b45309;">أرشفة بنوك الأسئلة القديمة (الدفعات)</button>
             <button id="refreshExamsBtn" class="btn-outline" type="button"><span class="mi mi-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.3-5.2"/><path d="M19.2 4.4v4h-4"/></svg></span> تحديث القائمة</button>
           </div>
           <p style="font-size:13px; color:gray; line-height:1.8">هنا كل الامتحانات اللي نشرتها. تقدر تمسح أي امتحان بضغطة واحدة، وده هيمسح كمان محاولات الطلاب المرتبطة بيه.</p>
@@ -2230,11 +2231,12 @@ button[type="submit"] {
         list.innerHTML = adminExamsData.map((exam) => `
           <div class="note-list-item">
             <div>
-              <strong>${escapeAdminHtml(exam.lessonTitle || "امتحان")}</strong>
+              <strong>${escapeAdminHtml(exam.lessonTitle || "امتحان")}</strong>${exam.archived ? ' <span style="font-size:11px; font-weight:800; color:#b45309; background:#fef3c7; border-radius:999px; padding:2px 8px;">مؤرشف</span>' : ""}
               <div style="font-size:13px; color:gray;">${escapeAdminHtml(exam.subjectName || "")} • ${escapeAdminHtml(exam.branch || "عام")}</div>
               <div style="font-size:12px; color:gray; margin-top:4px;">عدد الأسئلة: ${Number(exam.questionCount) || 0}</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-outline" data-archive-exam="${Number(exam.id)}" data-archive-to="${exam.archived ? "0" : "1"}" style="padding:6px 10px; font-size:12px;">${exam.archived ? "استرجاع للطلاب" : "أرشفة"}</button>
               <button type="button" class="btn-outline" data-delete-exam="${Number(exam.id)}" style="padding:6px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;"> حذف الامتحان</button>
             </div>
           </div>`).join("");
@@ -2260,9 +2262,53 @@ button[type="submit"] {
         }
       }
 
+      async function archiveAdminExam(id, archived) {
+        try {
+          const res = await fetch("/api/admin/exams/archive", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-admin-token": adminToken },
+            body: JSON.stringify({ id, archived }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            alert(data.message || "تعذر تحديث حالة الامتحان");
+            return;
+          }
+          const row = adminExamsData.find((e) => Number(e.id) === Number(id));
+          if (row) row.archived = !!archived;
+          renderAdminExams();
+        } catch (err) {
+          alert("تعذر الاتصال بالسيرفر، لم يتغير شيء");
+        }
+      }
+
+      async function archiveLegacyExams() {
+        if (!confirm("هيتم أرشفة بنوك الأسئلة القديمة (تقييمات … — الدفعة / أسابيع …) — بتختفي من قائمة الطالب ومش بتتمسح. تكمل؟")) return;
+        try {
+          const res = await fetch("/api/admin/exams/archive-legacy", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-admin-token": adminToken },
+            body: JSON.stringify({}),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            alert(data.message || "تعذر أرشفة الامتحانات القديمة");
+            return;
+          }
+          alert("تم أرشفة " + Number(data.archivedCount || 0) + " امتحان. الطالب مش هيشوفهم، وتقدر ترجّع أي واحد بزر «استرجاع للطلاب».");
+          await loadAdminExams();
+        } catch (err) {
+          alert("تعذر الاتصال بالسيرفر، لم يتغير شيء");
+        }
+      }
+
       document.addEventListener("click", (event) => {
         const btn = event.target.closest("[data-delete-exam]");
         if (btn) deleteAdminExam(Number(btn.dataset.deleteExam));
+        const archBtn = event.target.closest("[data-archive-exam]");
+        if (archBtn) archiveAdminExam(Number(archBtn.dataset.archiveExam), archBtn.dataset.archiveTo === "1");
+        const legacyBtn = event.target.closest("#archiveLegacyBtn");
+        if (legacyBtn) archiveLegacyExams();
       });
 
       // =================================
