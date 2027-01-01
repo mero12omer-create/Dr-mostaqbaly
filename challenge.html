@@ -495,6 +495,8 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
             <select id="subjectSelect"></select>
             <label for="examSelect">الدرس / الامتحان</label>
             <select id="examSelect" disabled></select>
+            <label for="countSelect">عدد الأسئلة</label>
+            <select id="countSelect" disabled></select>
             <button type="button" id="createBtn" class="ch-btn primary block">اعمل تحدي</button>
             <p class="ch-note">هيطلعلك كود ولينك، ابعته لصاحبك وخلوه يدخل.</p>
           </div>
@@ -759,7 +761,8 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
               res.textContent = match.result === "win" ? "كسبت" : match.result === "lose" ? "خسرت" : "تعادل";
               var who = document.createElement("span");
               who.className = "who";
-              who.textContent = "مع " + (match.opponentName || "طالب");
+              who.textContent = "مع " + (match.opponentName || "طالب") +
+                (Number(match.questionsCount) > 0 ? " · " + match.questionsCount + " أسئلة" : "");
               var sc = document.createElement("span");
               sc.className = "sc";
               sc.textContent = (match.myScore === null || match.myScore === undefined ? "—" : match.myScore) + " - " + (match.theirScore === null || match.theirScore === undefined ? "—" : match.theirScore);
@@ -829,15 +832,51 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
             examSelect.appendChild(option);
           });
           examSelect.disabled = false;
+          fillCountSelect();
+        }
+
+        // عدد الأسئلة: أرقام منطقية محدودة بعدد أسئلة الامتحان المختار.
+        // الاتنين بيلعبوا نفس العدد لأن الأسئلة بتتحفظ مع التحدي على السيرفر.
+        function fillCountSelect() {
+          var countSelect = $("countSelect");
+          if (!countSelect) return;
+          var examSelect = $("examSelect");
+          var chosenId = String(examSelect.value || "");
+          var max = 0;
+          if (chosenId.indexOf("sci-") !== 0) {
+            var subjects = $("subjectSelect")._subjects || {};
+            var chosen = subjects[$("subjectSelect").value];
+            var exam = chosen && chosen.exams
+              ? chosen.exams.filter(function (e) { return String(e.id) === chosenId; })[0]
+              : null;
+            max = exam && Array.isArray(exam.content) ? exam.content.length : 0;
+          }
+          var values = [5, 10, 15, 20, 25].filter(function (n) { return !max || n <= max; });
+          if (!values.length) values = [Math.max(1, max)];
+          countSelect.innerHTML = "";
+          values.forEach(function (n) {
+            var option = document.createElement("option");
+            option.value = String(n);
+            option.textContent = n + " أسئلة";
+            countSelect.appendChild(option);
+          });
+          if (max && max > 0 && values.indexOf(max) === -1) {
+            var all = document.createElement("option");
+            all.value = String(max);
+            all.textContent = "كل الأسئلة (" + max + ")";
+            countSelect.appendChild(all);
+          }
+          countSelect.disabled = false;
         }
 
         // ---------- عمل تحدي ----------
         function createChallenge() {
           var chosen = String($("examSelect").value || "");
           if (!chosen) { alert("اختار المادة والدرس الأول"); return; }
+          var questionCount = Number(($("countSelect") && $("countSelect").value) || 0) || undefined;
           var body = chosen.indexOf("sci-") === 0
-            ? { scienceUnit: Number(chosen.slice(4)) }
-            : { examId: Number(chosen) };
+            ? { scienceUnit: Number(chosen.slice(4)), questionCount: questionCount }
+            : { examId: Number(chosen), questionCount: questionCount };
           $("createBtn").disabled = true;
           api("/api/challenge/create", { method: "POST", body: JSON.stringify(body) })
             .then(function (data) { handleState(data.challenge); })
@@ -1358,6 +1397,7 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           $("addFriend").addEventListener("click", addFriend);
           $("friendId").addEventListener("keydown", function (event) { if (event.key === "Enter") addFriend(); });
           $("subjectSelect").addEventListener("change", fillExamSelect);
+          $("examSelect").addEventListener("change", fillCountSelect);
           $("createBtn").addEventListener("click", createChallenge);
           $("readyBtn").addEventListener("click", ready);
           $("copyLink").addEventListener("click", function () { copyText($("waitLink").value, $("copyLink")); });

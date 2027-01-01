@@ -6319,7 +6319,10 @@ app.post("/api/challenge/create", requireStudentAuth, challengeLimiter, async (r
       if (!SCIENCE_UNITS[scienceUnit]) {
         return res.status(404).json({ success: false, message: "الوحدة مش موجودة" });
       }
-      const scienceQuestions = await scienceChallengeQuestions(scienceUnit, SCIENCE_CHALLENGE_QUESTION_COUNT);
+      const scienceQuestions = await scienceChallengeQuestions(
+        scienceUnit,
+        requestedChallengeCount(req.body.questionCount, SCIENCE_CHALLENGE_QUESTION_COUNT),
+      );
       if (!scienceQuestions.length) {
         return res.status(400).json({ success: false, message: "أسئلة العلوم مش متاحة دلوقتي، جرب تاني" });
       }
@@ -6338,18 +6341,32 @@ app.post("/api/challenge/create", requireStudentAuth, challengeLimiter, async (r
 
     const exam = await pgGet(`SELECT * FROM exams WHERE id = ?`, [examId]);
     if (!exam) return res.status(404).json({ success: false, message: "الامتحان غير موجود" });
-    const questions = examQuestionsFromRow(exam);
-    if (!questions.length) return res.status(400).json({ success: false, message: "الامتحان ده مفيهوش أسئلة" });
+    const allQuestions = examQuestionsFromRow(exam);
+    if (!allQuestions.length) return res.status(400).json({ success: false, message: "الامتحان ده مفيهوش أسئلة" });
     if (exam.branch !== "مشترك" && normalizeBranch(exam.branch) !== branch) {
       return res.status(403).json({ success: false, message: "الامتحان ده مش متاح لفرعك" });
     }
+    // عدد الأسئلة اللي الطالب اختاره — بناخد أول N سؤال بنفس الترتيب،
+    // والأسئلة نفسها بتتحفظ مع التحدي عشان الطرفين يلعبوا نفس الحاجة بالظبط
+    // حتى لو الامتحان اتعدّل بعد كده.
+    const requestedCount = requestedChallengeCount(req.body.questionCount, allQuestions.length);
+    const questions = allQuestions.slice(0, Math.min(requestedCount, allQuestions.length));
     const totalPoints = questions.reduce((sum, question) => sum + questionPoints(question), 0);
     const code = await uniqueChallengeCode();
     const creatorName = await challengePartyName(req.studentPhone);
     await pgRun(
-      `INSERT INTO challenges (code, exam_id, branch, creator_phone, creator_name, status, total_points, questions_count)
-       VALUES (?, ?, ?, ?, ?, 'waiting', ?, ?)`,
-      [code, examId, exam.branch || branch, req.studentPhone, creatorName, totalPoints, questions.length],
+      `INSERT INTO challenges (code, exam_id, branch, creator_phone, creator_name, status, total_points, questions_count, questions_json)
+       VALUES (?, ?, ?, ?, ?, 'waiting', ?, ?, ?)`,
+      [
+        code,
+        examId,
+        exam.branch || branch,
+        req.studentPhone,
+        creatorName,
+        totalPoints,
+        questions.length,
+        JSON.stringify(questions),
+      ],
     );
     const challenge = await loadChallengeByCode(code);
     const state = await buildChallengeState(challenge, req.studentPhone);
@@ -6742,6 +6759,13 @@ app.get("/api/challenge/review/:code", requireStudentAuth, challengeLimiter, asy
 
 // تاريخ مبارياتي مع الإجماليات وأطول سلسلة فوز.
 // اسم صاحب الحساب وقت إنشاء/دخول التحدي — بيتحفظ كـsnapshot مع التحدي.
+// عدد أسئلة التحدي المطلوب: ١..٥٠، ولو مش مبعوت أو غلط بنرجع للافتراضي.
+function requestedChallengeCount(value, fallback) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n <= 0) return Math.max(1, Math.min(50, Number(fallback) || 10));
+  return Math.max(1, Math.min(50, n));
+}
+
 async function challengePartyName(phone) {
   try {
     const user = await pgGet(`SELECT name FROM users WHERE phone = ?`, [phone]);
@@ -6791,6 +6815,7 @@ app.get("/api/challenge/history", requireStudentAuth, challengeLimiter, async (r
           (iAmCreator ? row.opponent_name : row.creator_name) ||
           "طالب",
         opponentPublicId: other.public_id || "",
+        questionsCount: Number(row.questions_count || 0),
         myScore,
         theirScore,
         myMs,
