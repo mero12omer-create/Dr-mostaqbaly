@@ -869,7 +869,7 @@ async function initProfilePage() {
   if (elWelcome) {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "صباح الخير" : "مساء الخير";
- elWelcome.innerText =`${greeting} يا دكتور ${savedName.split("")[0]}!`;
+ elWelcome.innerText = `${greeting} يا دكتور ${savedName}!`;
   }
 
   // جلب بيانات النقاط واللقب من السيرفر عبر جلسة الطالب فقط
