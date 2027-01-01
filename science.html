@@ -998,7 +998,7 @@
                 "</div>" +
                 '<div class="sci-bar"><i style="width:' + pct + '%"></i></div>' +
                 '<div class="sci-unit-foot">' +
-                "<small>" + ar(unit.answered) + " / " + ar(unit.total) + " خلصتهم · " + ar(unit.correct) + " إجابة صح · " + pct + "%</small>" +
+                "<small>" + ar(unit.answered) + " / " + ar(unit.total) + " خلصتهم · " + ar(unit.correct) + " إجابة صح · " + ar(pct) + "%</small>" +
                 '<button class="sci-btn" type="button" data-open="' + unit.unit + '">' + label + " ←</button>" +
                 "</div></div>"
               );
@@ -1584,7 +1584,7 @@
             stats: [
               { v: ar(stats.done) + " / " + ar(stats.total), l: "أسئلة خلصتها" },
               { v: ar(stats.correct), l: "إجابة صح" },
-              { v: pct + "%", l: "دقة الإجابات" },
+              { v: ar(pct) + "%", l: "دقة الإجابات" },
             ],
             actions: [
               {

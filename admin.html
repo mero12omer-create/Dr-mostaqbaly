@@ -21,7 +21,6 @@
       window.addEventListener("unhandledrejection", function (event) {
         showBanner(" خطأ Promise: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
       });
-      showBanner(" الصفحة والسكريبتات اتحمّلت لحد هنا (نسخة V3)");
       setTimeout(function () {
         var el = document.getElementById("statusBanner");
         if (el && el.textContent.indexOf("") === 0) {
@@ -560,7 +559,7 @@ button[type="submit"] {
           <input type="password" id="passInput" placeholder="كلمة السر" />
         </div>
         <button id="adminLoginBtn" class="btn-main" style="width: 100%">
-          دخول <span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.4"/><path d="M11.4 12H20"/><path d="M17 12v3M20 12v2.4"/></svg></span> (V2)
+          دخول <span class="mi mi-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.4"/><path d="M11.4 12H20"/><path d="M17 12v3M20 12v2.4"/></svg></span>
         </button>
       </div>
     </div>
@@ -1731,10 +1730,10 @@ button[type="submit"] {
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 0; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border);">
               <label style="font-size:13px; color:gray;">تعديل النقاط:</label>
               <input type="number" id="pointsAdjustInput" value="${Number(user.points) || 0}" min="0" style="width:120px; padding:8px;" />
-              <button class="btn-outline" type="button" data-points="delta" data-delta="10"> 10</button>
-              <button class="btn-outline" type="button" data-points="delta" data-delta="-10"> 10</button>
-              <button class="btn-outline" type="button" data-points="delta" data-delta="50"> 50</button>
-              <button class="btn-outline" type="button" data-points="delta" data-delta="-50"> 50</button>
+              <button class="btn-outline" type="button" data-points="delta" data-delta="10"> +10</button>
+              <button class="btn-outline" type="button" data-points="delta" data-delta="-10"> −10</button>
+              <button class="btn-outline" type="button" data-points="delta" data-delta="50"> +50</button>
+              <button class="btn-outline" type="button" data-points="delta" data-delta="-50"> −50</button>
               <button class="btn-main" type="button" data-points="set" style="padding:8px 14px;"> حفظ القيمة</button>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
