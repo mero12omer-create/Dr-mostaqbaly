@@ -977,6 +977,10 @@ async function initializeDatabase() {
   // أرشفة الامتحانات القديمة (بنوك الأسئلة/الدفعات): بتختفي من قائمة الطالب بس،
   // والصف بيفضل في الداتابيز ويرجع بضغطة من لوحة الأدمن.
   await db.runAsync(`ALTER TABLE exams ADD COLUMN IF NOT EXISTS archived BOOLEAN DEFAULT FALSE`, []);
+  // اسم الطرفين وقت التحدي — snapshot عشان الاسم يفضل باين في السجل
+  // حتى لو حساب الخصم اتحذف بعد كده (الأعمدة القديمة بتفضل NULL والواجهة بترجع لاسم المستخدم الحالي).
+  await db.runAsync(`ALTER TABLE challenges ADD COLUMN IF NOT EXISTS creator_name TEXT`, []);
+  await db.runAsync(`ALTER TABLE challenges ADD COLUMN IF NOT EXISTS opponent_name TEXT`, []);
   // المذكرات: الرابط البديل (درايف) بيفضل محفوظ بعد ما الملف ينتقل لتخزين المنصة،
   // عشان لو التخزين وقع الطالب يقدر يفتح المذكرة من الرابط القديم.
   await db.runAsync(`ALTER TABLE notes ADD COLUMN IF NOT EXISTS fallbackUrl TEXT`, []);
@@ -6321,10 +6325,11 @@ app.post("/api/challenge/create", requireStudentAuth, challengeLimiter, async (r
       }
       const totalPoints = scienceQuestions.reduce((sum, question) => sum + questionPoints(question), 0);
       const code = await uniqueChallengeCode();
+      const creatorName = await challengePartyName(req.studentPhone);
       await pgRun(
-        `INSERT INTO challenges (code, exam_id, branch, creator_phone, status, total_points, questions_count, science_unit, questions_json)
-         VALUES (?, 0, ?, ?, 'waiting', ?, ?, ?, ?)`,
-        [code, branch, req.studentPhone, totalPoints, scienceQuestions.length, scienceUnit, JSON.stringify(scienceQuestions)],
+        `INSERT INTO challenges (code, exam_id, branch, creator_phone, creator_name, status, total_points, questions_count, science_unit, questions_json)
+         VALUES (?, 0, ?, ?, ?, 'waiting', ?, ?, ?, ?)`,
+        [code, branch, req.studentPhone, creatorName, totalPoints, scienceQuestions.length, scienceUnit, JSON.stringify(scienceQuestions)],
       );
       const challenge = await loadChallengeByCode(code);
       const state = await buildChallengeState(challenge, req.studentPhone);
@@ -6340,10 +6345,11 @@ app.post("/api/challenge/create", requireStudentAuth, challengeLimiter, async (r
     }
     const totalPoints = questions.reduce((sum, question) => sum + questionPoints(question), 0);
     const code = await uniqueChallengeCode();
+    const creatorName = await challengePartyName(req.studentPhone);
     await pgRun(
-      `INSERT INTO challenges (code, exam_id, branch, creator_phone, status, total_points, questions_count)
-       VALUES (?, ?, ?, ?, 'waiting', ?, ?)`,
-      [code, examId, exam.branch || branch, req.studentPhone, totalPoints, questions.length],
+      `INSERT INTO challenges (code, exam_id, branch, creator_phone, creator_name, status, total_points, questions_count)
+       VALUES (?, ?, ?, ?, ?, 'waiting', ?, ?)`,
+      [code, examId, exam.branch || branch, req.studentPhone, creatorName, totalPoints, questions.length],
     );
     const challenge = await loadChallengeByCode(code);
     const state = await buildChallengeState(challenge, req.studentPhone);
@@ -6383,10 +6389,11 @@ app.post("/api/challenge/join", requireStudentAuth, challengeLimiter, async (req
       return res.status(409).json({ success: false, message: "حد تاني دخل التحدي ده قبلك" });
     }
     if (!challenge.opponent_phone) {
-      await pgRun(`UPDATE challenges SET opponent_phone = ?, status = 'ready' WHERE id = ? AND opponent_phone IS NULL`, [
-        req.studentPhone,
-        challenge.id,
-      ]);
+      const opponentName = await challengePartyName(req.studentPhone);
+      await pgRun(
+        `UPDATE challenges SET opponent_phone = ?, opponent_name = ?, status = 'ready' WHERE id = ? AND opponent_phone IS NULL`,
+        [req.studentPhone, opponentName, challenge.id],
+      );
     }
     const fresh = await loadChallengeByCode(challenge.code);
     const state = await buildChallengeState(fresh, req.studentPhone);
@@ -6734,6 +6741,16 @@ app.get("/api/challenge/review/:code", requireStudentAuth, challengeLimiter, asy
 });
 
 // تاريخ مبارياتي مع الإجماليات وأطول سلسلة فوز.
+// اسم صاحب الحساب وقت إنشاء/دخول التحدي — بيتحفظ كـsnapshot مع التحدي.
+async function challengePartyName(phone) {
+  try {
+    const user = await pgGet(`SELECT name FROM users WHERE phone = ?`, [phone]);
+    return user && user.name ? String(user.name).slice(0, 80) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
 app.get("/api/challenge/history", requireStudentAuth, challengeLimiter, async (req, res) => {
   const phone = req.studentPhone;
   try {
@@ -6769,7 +6786,10 @@ app.get("/api/challenge/history", requireStudentAuth, challengeLimiter, async (r
       return {
         code: row.code,
         examId: row.exam_id,
-        opponentName: other.name || "طالب",
+        opponentName:
+          other.name ||
+          (iAmCreator ? row.opponent_name : row.creator_name) ||
+          "طالب",
         opponentPublicId: other.public_id || "",
         myScore,
         theirScore,
