@@ -62,7 +62,7 @@ function asList(value) {
 // برومبت التصحيح: نفس المنطق للنص وللصورة.
 // الـAI بيرجّع حكم (صح/صح جزئياً/غلط) + درجة + تعليق قصير + إجابة نموذجية.
 // ============================================================
-function buildGradingPrompt({ question, modelAnswer, subject, maxScore, source }) {
+function buildGradingPrompt({ question, modelAnswer, subject, maxScore, source, answerText }) {
   const lines = [
     "انت مصحح امتحانات " + (subject || "رياضيات") + " لطالب أولى ثانوي في مصر.",
     source === "image"
@@ -78,6 +78,9 @@ function buildGradingPrompt({ question, modelAnswer, subject, maxScore, source }
     modelAnswer
       ? "\nالإجابة النموذجية (المرجع الأساسي):\n" + modelAnswer
       : "\nمفيش إجابة نموذجية محفوظة — حل السؤال بنفسك صح، واكتب الحل النموذجي في modelAnswer.",
+    source === "image"
+      ? ""
+      : "\nإجابة الطالب (اللي بتقيّمها):\n" + (String(answerText || "").trim() || "(الطالب مبعتش نص)"),
     "",
     "رجّع JSON بس، من غير أي كلام قبله أو بعده، بالشكل ده بالظبط:",
     '{"verdict":"صح" أو "صح جزئياً" أو "غلط" أو "مش واضح","score": رقم من 0 لـ ' +
@@ -484,6 +487,7 @@ async function runGrading(submission, target, deps) {
     subject: target.subject,
     maxScore: target.maxScore,
     source: submission.source,
+    answerText: submission.answer_text,
   });
 
   let result;
