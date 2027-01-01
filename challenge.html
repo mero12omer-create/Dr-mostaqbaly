@@ -762,7 +762,7 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
               var who = document.createElement("span");
               who.className = "who";
               who.textContent = "مع " + (match.opponentName || "طالب") +
-                (Number(match.questionsCount) > 0 ? " · " + match.questionsCount + " أسئلة" : "");
+                (Number(match.questionsCount) > 0 ? " · " + arNum(match.questionsCount) + " أسئلة" : "");
               var sc = document.createElement("span");
               sc.className = "sc";
               sc.textContent = (match.myScore === null || match.myScore === undefined ? "—" : match.myScore) + " - " + (match.theirScore === null || match.theirScore === undefined ? "—" : match.theirScore);
@@ -857,13 +857,13 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
           values.forEach(function (n) {
             var option = document.createElement("option");
             option.value = String(n);
-            option.textContent = n + " أسئلة";
+            option.textContent = arNum(n) + " أسئلة";
             countSelect.appendChild(option);
           });
           if (max && max > 0 && values.indexOf(max) === -1) {
             var all = document.createElement("option");
             all.value = String(max);
-            all.textContent = "كل الأسئلة (" + max + ")";
+            all.textContent = "كل الأسئلة (" + arNum(max) + ")";
             countSelect.appendChild(all);
           }
           countSelect.disabled = false;
