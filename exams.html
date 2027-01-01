@@ -1594,6 +1594,25 @@ body.exams-page .exam-essay-status .spin {
   border: 2px solid currentColor; border-top-color: transparent; animation: examSpin .8s linear infinite; vertical-align: -2px;
 }
 @keyframes examSpin { to { transform: rotate(360deg); } }
+body.exams-page .exam-passage {
+  margin: 4px 0 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--x-line, #e2e0f5);
+  background: #f7f5ff;
+  line-height: 1.95;
+}
+body.exams-page .exam-passage-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #6b5bd2;
+  margin-bottom: 6px;
+}
+body.exams-page .exam-passage-text {
+  font-size: 15.5px;
+  color: #2c2a45;
+  white-space: pre-wrap;
+}
 body.exams-page .exam-essay-grade { margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--x-line); background: #fff; }
 body.exams-page .exam-essay-grade[hidden] { display: none; }
 body.exams-page .exam-essay-grade-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
@@ -2593,6 +2612,7 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
           <img src="mascot-explain.png" alt="" />
           <div class="coach-bubble">يلا نجاوب السؤال ده مع بعض </div>
         </div>
+        ${qData.passage ? `<div class="exam-passage"><div class="exam-passage-label">النص/السياق</div><div class="exam-passage-text">${escapeExamHtml(qData.passage)}</div></div>` : ""}
         <h3 class="q-text">${currentQIdx + 1}. ${escapeExamHtml(qData.q)}</h3>
         <div class="options-container">${optionsHtml}</div>
         <div class="answer-feedback" id="answerFeedback" style="display:${feedbackHtml ? "block" : "none"};${feedbackColor ? " color:" + feedbackColor + ";" : ""}">${feedbackHtml}</div>

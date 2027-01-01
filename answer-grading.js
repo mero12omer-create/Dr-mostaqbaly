@@ -333,6 +333,42 @@ async function awardScienceEssayPoints(phone, unit, number, score, maxScore) {
   }
 }
 
+// نقاط السؤال المقالي في الامتحانات: ٣ نقاط مرة واحدة لو الدرجة ≥ ٦٠٪.
+// البصمة في exam_essay_progress (exam_id + phone + question_index) عشان مفيش تكرار.
+async function awardExamEssayPoints(phone, examId, questionIndex, score, maxScore) {
+  const max = Number(maxScore) || 0;
+  const value = Number(score);
+  if (!phone || !Number.isInteger(examId) || !Number.isInteger(questionIndex) || !max || !Number.isFinite(value)) {
+    return { pointsAwarded: 0, newPoints: null };
+  }
+  if (value / max < ESSAY_PASS_RATIO) return { pointsAwarded: 0, newPoints: null };
+  try {
+    const submitted = await pgGet(`SELECT id FROM exam_attempts WHERE exam_id = ? AND phone = ?`, [examId, phone]);
+    if (submitted) return { pointsAwarded: 0, newPoints: null };
+    await pgRun(
+      `INSERT INTO exam_essay_progress (exam_id, phone, question_index, score, max_score)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (exam_id, phone, question_index) DO UPDATE SET score = EXCLUDED.score, max_score = EXCLUDED.max_score`,
+      [examId, phone, questionIndex, value, max],
+    );
+    const marked = await pgGet(
+      `UPDATE exam_essay_progress SET points_awarded = TRUE
+        WHERE exam_id = ? AND phone = ? AND question_index = ? AND COALESCE(points_awarded, FALSE) = FALSE
+        RETURNING question_index`,
+      [examId, phone, questionIndex],
+    );
+    if (!marked) return { pointsAwarded: 0, newPoints: null };
+    const updated = await pgGet(
+      `UPDATE users SET points = COALESCE(points, 0) + ? WHERE phone = ? RETURNING points`,
+      [ESSAY_POINTS, phone],
+    );
+    return { pointsAwarded: ESSAY_POINTS, newPoints: updated ? Number(updated.points) : null };
+  } catch (error) {
+    console.log("تعذر إضافة نقاط المقالي في الامتحان:", error && error.message);
+    return { pointsAwarded: 0, newPoints: null };
+  }
+}
+
 function pgRun(sql, params) {
   return new Promise((resolve, reject) => {
     db.run(sql, params, function (err) {
@@ -806,6 +842,18 @@ module.exports = function registerAnswerGrading(app, deps) {
       );
       pointsAwarded = award.pointsAwarded;
       newPoints = award.newPoints;
+    }
+    // نفس المنطق للامتحانات: ٣ نقاط مرة واحدة لو الدرجة ≥ ٦٠٪.
+    if (String(target.refKey || "").startsWith("exam:") && saved && saved.score !== null && saved.score !== undefined) {
+      const examAward = await awardExamEssayPoints(
+        req.studentPhone,
+        Number(String(target.refKey).split(":")[1]),
+        Number(target.questionIndex),
+        Number(saved.score),
+        Number(saved.ai_max_score || saved.max_score || target.maxScore || 0),
+      );
+      pointsAwarded = examAward.pointsAwarded;
+      newPoints = examAward.newPoints;
     }
 
     return res.status(200).json({
