@@ -1154,7 +1154,7 @@ app.post("/api/register", authLimiter, async (req, res) => {
                         <p style="font-size: 16px; line-height: 1.6;">بكل حب وفخر، بنرحب بيك في المنصة التعليمية الأولى المصممة خصيصاً عشان تاخد بيديك وتوصلك لهدفك في الثانوية العامة.</p>
                         <div style="background: #eff6ff; border-right: 4px solid #2563eb; padding: 15px; margin: 20px 0; border-radius: 8px;">
  <p style="margin: 0; font-weight: bold; color: #1e40af;"> هدية الترحيب الخاصة بك:</p>
-                            <p style="margin: 5px 0 0 0; font-size: 15px;">تم إضافة <strong>10 نقاط مجانية</strong> لحسابك فور التسجيل! ابدأ حل الامتحانات واجمع النقاط عشان توصل للقب <strong>"دكتور مستقبلي"</strong> عند جمع 500 نقطة.</p>
+                            <p style="margin: 5px 0 0 0; font-size: 15px;">تم إضافة <strong>10 نقاط مجانية</strong> لحسابك فور التسجيل! ابدأ حل الامتحانات واجمع النقاط عشان توصل للقب <strong>"دكتور مستقبلي"</strong> عند جمع 1000 نقطة.</p>
                         </div>
                         <h3 style="color: #0f172a; margin-top: 25px;">إيه اللي مستنيك جوه المنصة؟</h3>
                         <ul style="line-height: 1.8; font-size: 15px;">
@@ -1651,7 +1651,7 @@ function notifyAdminHighScore({name, phone, exam, score, totalPoints}) {
   }).catch(err => console.error("High-score notification failed:",err.message));
 }
 
-// 3. تحديث النقاط وحساب الألقاب وإرسال إيميل عند الوصول لـ 500 نقطة
+// 3. تحديث النقاط وحساب الألقاب وإرسال إيميل عند الوصول لـ 1000 نقطة (أعلى لقب في getRankTitle)
 app.post("/api/update-points", requireStudentAuth, pointsLimiter, (req, res) => {
   const phone = normalizeText(req.body.phone);
   let addedPoints = Number(req.body.addedPoints);
