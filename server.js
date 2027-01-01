@@ -963,6 +963,9 @@ async function initializeDatabase() {
   // صورة البروفايل: مسار الصورة في التخزين + وقت آخر تغيير (للتحكم في كاش الصورة).
   // نقاط المقالي: عمود بيتحدد أول مرة السؤال ياخد نقاط عشان مفيش تكرار.
   await db.runAsync(`ALTER TABLE science_progress ADD COLUMN IF NOT EXISTS points_awarded BOOLEAN DEFAULT FALSE`, []);
+  // أرشفة الامتحانات القديمة (بنوك الأسئلة/الدفعات): بتختفي من قائمة الطالب بس،
+  // والصف بيفضل في الداتابيز ويرجع بضغطة من لوحة الأدمن.
+  await db.runAsync(`ALTER TABLE exams ADD COLUMN IF NOT EXISTS archived BOOLEAN DEFAULT FALSE`, []);
   // المذكرات: الرابط البديل (درايف) بيفضل محفوظ بعد ما الملف ينتقل لتخزين المنصة،
   // عشان لو التخزين وقع الطالب يقدر يفتح المذكرة من الرابط القديم.
   await db.runAsync(`ALTER TABLE notes ADD COLUMN IF NOT EXISTS fallbackUrl TEXT`, []);
@@ -1404,11 +1407,11 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
             const answer = answerFor(index);
             return answer !== null && Number(answer) === Number(question.correct);
           };
-          const score = questions.reduce(
+          const mcqScore = questions.reduce(
             (sum, question, index) => sum + (isRight(question, index) ? pointsFor(question) : 0),
             0,
           );
-          const totalPoints = questions.reduce(
+          const mcqTotal = questions.reduce(
             (sum, question) => sum + pointsFor(question),
             0,
           );
@@ -1417,6 +1420,34 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
             0,
           );
 
+          // السؤال المقالي: درجته من تصحيح الـAI (أو تعديل الأدمن) بتتجمع مع الاختياري
+          // في نفس نتيجة الامتحان. لو لسه ما اتصححش، مش بيدخل في المجموع خالص.
+          const hasEssayQuestions = questions.some(
+            (question) => !Array.isArray(question.options) || question.options.length < 2,
+          );
+          const finishSubmit = (essayRows) => {
+            const essayByIndex = new Map(
+              (essayRows || []).map((row) => [Number(row.question_index), row]),
+            );
+            let essayScore = 0;
+            let essayMax = 0;
+            const gradedEssayIndexes = new Set();
+            questions.forEach((question, index) => {
+              if (Array.isArray(question.options) && question.options.length >= 2) return;
+              const row = essayByIndex.get(index);
+              if (!row) return;
+              const rawAwarded =
+                row.human_score !== null && row.human_score !== undefined ? row.human_score : row.ai_score;
+              if (rawAwarded === null || rawAwarded === undefined) return;
+              const awarded = Number(rawAwarded);
+              const max = Number(row.ai_max_score);
+              if (!Number.isFinite(awarded) || !Number.isFinite(max) || max <= 0) return;
+              essayScore += Math.max(0, Math.min(awarded, max));
+              essayMax += max;
+              gradedEssayIndexes.add(index);
+            });
+            const score = mcqScore + Math.round(essayScore);
+            const totalPoints = mcqTotal + essayMax;
           db.run(
             `INSERT INTO exam_attempts (exam_id, phone, score, total_points, correct_count, answers) VALUES (?, ?, ?, ?, ?, ?)`,
             [
@@ -1457,9 +1488,11 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
                       runningStreak += 1;
                       if (runningStreak > bestStreak) bestStreak = runningStreak;
                       speedBonus += speedBonusForMs(msByIndex.get(index));
-                    } else {
+                    } else if (!gradedEssayIndexes.has(index)) {
                       runningStreak = 0;
                       wrongNumbers.push(index + 1);
+                    } else {
+                      runningStreak = 0;
                     }
                   });
                   const xpEarned = score + speedBonus;
@@ -1468,7 +1501,7 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
                     score,
                     totalPoints,
                     correctCount,
-                    wrongCount: questions.length - correctCount,
+                    wrongCount: questions.length - correctCount - gradedEssayIndexes.size,
                     newPoints,
                     rank,
                     xpEarned,
@@ -1496,6 +1529,16 @@ app.post("/api/exams/:examId/submit", requireStudentAuth, pointsLimiter, (req, r
               );
             },
           );
+          };
+          if (!hasEssayQuestions) {
+            finishSubmit([]);
+          } else {
+            db.all(
+              `SELECT question_index, ai_score, ai_max_score, human_score FROM answer_submissions WHERE ref_key = ? AND phone = ?`,
+              ["exam:" + examId, req.studentPhone],
+              (essayErr, essayRows) => finishSubmit(essayErr ? [] : essayRows || []),
+            );
+          }
         },
       );
     });
@@ -2372,7 +2415,7 @@ function publicExamQuestions(rawContent) {
 app.get("/api/exams", requireStudentSession, (req, res) => {
   const userBranch = req.userBranch || getUserBranchFromRequest(req);
   db.all(
-    `SELECT * FROM exams WHERE branch = ? OR branch = 'مشترك' ORDER BY created_at DESC`,
+    `SELECT * FROM exams WHERE (branch = ? OR branch = 'مشترك') AND archived IS NOT TRUE ORDER BY created_at DESC`,
     [userBranch],
     (err, rows) => {
       if (err) {
@@ -3266,7 +3309,7 @@ app.get("/api/admin/exams/drafts", requireAdmin, (req, res) => {
 // عرض كل الامتحانات المنشورة (للأدمن) — عشان يقدر يحذف أي امتحان ضافه بالغلط
 app.get("/api/admin/exams", requireAdmin, (req, res) => {
   db.all(
-    `SELECT id, subjectKey, subjectName, subjectGroup, lessonTitle, branch, content, created_at
+    `SELECT id, subjectKey, subjectName, subjectGroup, lessonTitle, branch, content, created_at, archived
        FROM exams ORDER BY created_at DESC`,
     [],
     (err, rows) => {
@@ -3288,12 +3331,58 @@ app.get("/api/admin/exams", requireAdmin, (req, res) => {
           lessonTitle: r.lessonTitle,
           branch: r.branch,
           questionCount: count,
+          archived: r.archived === true,
           created_at: r.created_at,
         };
       });
       res.status(200).json({ success: true, exams });
     },
   );
+});
+
+// أرشفة/استرجاع امتحان (للأدمن فقط) — الأرشيف بيخفيه من قائمة الطالب من غير حذف.
+app.post("/api/admin/exams/archive", requireAdmin, (req, res) => {
+  const id = Number(req.body && req.body.id);
+  const archived = !!(req.body && req.body.archived);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ success: false, message: "معرف الامتحان غير صالح" });
+  }
+  db.run(`UPDATE exams SET archived = ? WHERE id = ?`, [archived, id], function (err) {
+    if (err) {
+      return res.status(500).json({ success: false, message: "تعذر تحديث حالة الامتحان" });
+    }
+    if (!this.changes) {
+      return res.status(404).json({ success: false, message: "الامتحان غير موجود" });
+    }
+    res.status(200).json({ success: true, id, archived });
+  });
+});
+
+// أرشفة جماعية لبنوك الأسئلة القديمة (تقييمات … — الدفعة / أسابيع …) بضغطة واحدة.
+app.post("/api/admin/exams/archive-legacy", requireAdmin, (req, res) => {
+  db.all(`SELECT id, lessonTitle FROM exams`, [], (err, rows) => {
+    if (err) {
+      return res.status(500).json({ success: false, message: "تعذر قراءة الامتحانات" });
+    }
+    const legacyIds = (rows || [])
+      .filter((r) => /الدفعة|أسابيع/.test(String(r.lessonTitle || "")))
+      .map((r) => Number(r.id))
+      .filter((id) => Number.isInteger(id) && id > 0);
+    if (!legacyIds.length) {
+      return res.status(200).json({ success: true, archivedCount: 0, ids: [] });
+    }
+    const placeholders = legacyIds.map(() => "?").join(",");
+    db.run(
+      `UPDATE exams SET archived = TRUE WHERE id IN (${placeholders})`,
+      legacyIds,
+      function (updateErr) {
+        if (updateErr) {
+          return res.status(500).json({ success: false, message: "تعذر أرشفة الامتحانات القديمة" });
+        }
+        res.status(200).json({ success: true, archivedCount: this.changes, ids: legacyIds });
+      },
+    );
+  });
 });
 
 // حذف امتحان (للأدمن فقط) — يمسح كمان محاولات الطلاب المرتبطة به
