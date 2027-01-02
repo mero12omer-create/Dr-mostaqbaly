@@ -721,5 +721,209 @@
 })();
 </script>
     <script src="app-nav.js" defer></script>
+
+  <!-- ================= جلسة مذاكرة جماعية ================= -->
+  <style>
+    #roomFab{position:fixed;left:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:950;border:0;border-radius:999px;padding:12px 16px;font-family:inherit;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,#7657ff,#397bff);box-shadow:0 10px 24px rgba(90,70,200,.35);cursor:pointer}
+    #roomOverlay{position:fixed;inset:0;z-index:1000;background:rgba(24,20,40,.55);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
+    #roomOverlay.open{display:flex}
+    .room-panel{width:100%;max-width:760px;max-height:92vh;overflow:auto;background:#fbf9ff;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(40,30,80,.3)}
+    .room-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .room-top h3{margin:0;font-size:16px;font-weight:900;color:#241f3d}
+    .room-x{border:1px solid #e3dcff;background:#fff;border-radius:12px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#4b3f8f}
+    .room-join{display:flex;flex-direction:column;gap:10px}
+    .room-join input,.room-join select{width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:1px solid #e3dcff;background:#fff;font-family:inherit;font-size:14px;color:#241f3d}
+    .room-avatars{display:flex;gap:8px;flex-wrap:wrap}
+    .room-avatars button{width:44px;height:44px;border-radius:14px;border:2px solid #e3dcff;background:#fff;font-size:20px;cursor:pointer}
+    .room-avatars button.on{border-color:#7657ff;background:#f1edff}
+    .room-btn{border:0;border-radius:14px;padding:13px;font-family:inherit;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,#7657ff,#397bff);cursor:pointer}
+    .room-btn.ghost{background:#fff;color:#4b3f8f;border:1px solid #e3dcff}
+    .room-hud{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #ece7ff;border-radius:16px;padding:12px;margin-bottom:12px}
+    .room-clock{font-size:22px;font-weight:900;color:#4b3f8f;font-variant-numeric:tabular-nums}
+    .room-clock small{display:block;font-size:11px;color:#6b6b8a;font-weight:700}
+    .room-status{display:flex;gap:6px;margin-bottom:12px}
+    .room-status button{flex:1;border:1px solid #e3dcff;background:#fff;border-radius:12px;padding:9px 4px;font-family:inherit;font-weight:800;font-size:12px;color:#4b3f8f;cursor:pointer}
+    .room-status button.on{background:#efeaff;border-color:#7657ff;color:#3b2f8f}
+    .room-desks{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+    .desk{background:#fff;border:1px solid #ece7ff;border-radius:16px;padding:10px 6px;text-align:center}
+    .desk .av{font-size:26px;line-height:1}
+    .desk .nm{font-size:11.5px;font-weight:800;color:#241f3d;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .desk .st{font-size:10px;font-weight:700;margin-top:3px;border-radius:999px;padding:2px 6px;display:inline-block}
+    .desk .st.studying{background:#e8f7ee;color:#1d7a45}
+    .desk .st.break{background:#fff4e5;color:#a4650a}
+    .desk .st.away{background:#f2f2f7;color:#6b6b8a}
+    .desk.me{outline:2px solid #7657ff}
+    .room-empty{text-align:center;color:#6b6b8a;font-size:12.5px;font-weight:700;padding:16px}
+    .room-note{font-size:11.5px;color:#6b6b8a;font-weight:700;margin-top:10px;text-align:center}
+  </style>
+  <button id="roomFab" type="button">👥 جلسة مذاكرة جماعية</button>
+  <div id="roomOverlay" role="dialog" aria-modal="true" aria-label="جلسة مذاكرة جماعية">
+    <div class="room-panel">
+      <div class="room-top">
+        <h3>جلسة مذاكرة جماعية</h3>
+        <button class="room-x" id="roomClose" type="button" aria-label="إغلاق">✕</button>
+      </div>
+      <div id="roomJoin" class="room-join">
+        <input id="roomName" type="text" maxlength="40" placeholder="اسمك في الجلسة" />
+        <div class="room-avatars" id="roomAvatars"></div>
+        <select id="roomPick">
+          <option value="general">الجلسة العامة</option>
+          <option value="morning">جلسة الصبح</option>
+          <option value="night">جلسة الليل</option>
+        </select>
+        <select id="roomLen">
+          <option value="25">٢٥ دقيقة</option>
+          <option value="50">٥٠ دقيقة</option>
+        </select>
+        <button class="room-btn" id="roomJoinBtn" type="button">دخول الجلسة</button>
+        <p class="room-note">الحضور بيتحدث لحظياً — كل اللي في نفس الجلسة بيشوفوك على مكتبك.</p>
+      </div>
+      <div id="roomLive" hidden>
+        <div class="room-hud">
+          <div class="room-clock"><span id="roomTimer">٢٥:٠٠</span><small id="roomSince">مذاكرة من الآن</small></div>
+          <div style="text-align:center"><div id="roomCount" style="font-weight:900;color:#241f3d;font-size:15px">٠</div><small style="color:#6b6b8a;font-size:11px;font-weight:700">في الجلسة</small></div>
+        </div>
+        <div class="room-status" id="roomStatus">
+          <button type="button" data-st="studying" class="on">مذاكرة</button>
+          <button type="button" data-st="break">بريك</button>
+          <button type="button" data-st="away">خارج</button>
+        </div>
+        <div class="room-desks" id="roomDesks"></div>
+        <p class="room-note" id="roomRoomName"></p>
+        <button class="room-btn ghost" id="roomLeave" type="button" style="width:100%;margin-top:10px">خروج من الجلسة</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var AVATARS = ["🎧", "📚", "🧪", "🧠", "🦉", "🚀"];
+    var token = "";
+    try { token = localStorage.getItem("studentAuthToken") || ""; } catch (e) {}
+    var S = { joined: false, room: "general", name: "", avatar: AVATARS[0], status: "studying", minutes: 25, startedAt: null, serverSkew: 0 };
+    var overlay = document.getElementById("roomOverlay");
+    var fab = document.getElementById("roomFab");
+    var joinBox = document.getElementById("roomJoin");
+    var liveBox = document.getElementById("roomLive");
+    if (!overlay || !fab) return;
+
+    var avBox = document.getElementById("roomAvatars");
+    AVATARS.forEach(function (a, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = a; if (i === 0) b.className = "on";
+      b.addEventListener("click", function () {
+        S.avatar = a;
+        Array.prototype.forEach.call(avBox.children, function (c) { c.className = ""; });
+        b.className = "on";
+        if (S.joined) beat();
+      });
+      avBox.appendChild(b);
+    });
+
+    function api(path, opts) {
+      opts = opts || {};
+      opts.headers = Object.assign({ "Content-Type": "application/json", "x-student-token": token }, opts.headers || {});
+      return fetch(path, opts).then(function (r) { return r.json().catch(function () { return {}; }); });
+    }
+    function arNum(v) { return String(v).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; }); }
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+    function openRoom() {
+      overlay.classList.add("open");
+      if (S.joined) { poll(); } else {
+        var savedName = "";
+        try { savedName = localStorage.getItem("studentName") || ""; } catch (e) {}
+        var nameInput = document.getElementById("roomName");
+        if (nameInput && !nameInput.value) nameInput.value = savedName;
+      }
+    }
+    function closeRoom() { overlay.classList.remove("open"); }
+    fab.addEventListener("click", openRoom);
+    document.getElementById("roomClose").addEventListener("click", closeRoom);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) closeRoom(); });
+
+    function beat(extra) {
+      if (!S.joined || !token) return Promise.resolve();
+      var body = { room: S.room, name: S.name, avatar: S.avatar, status: S.status, sessionMinutes: S.minutes };
+      if (extra) Object.assign(body, extra);
+      return api("/api/study-room/presence", { method: "POST", body: JSON.stringify(body) }).catch(function () {});
+    }
+
+    function render(state) {
+      var desks = document.getElementById("roomDesks");
+      var members = (state && state.members) || [];
+      document.getElementById("roomCount").textContent = arNum(members.length);
+      if (!members.length) {
+        desks.innerHTML = '<div class="room-empty">مفيش حد في الجلسة دلوقتي — ابعت اللينك لصاحبك يذاكر معاك.</div>';
+      } else {
+        desks.innerHTML = members.map(function (m) {
+          var st = m.status === "break" ? "بريك" : m.status === "away" ? "خارج" : "مذاكرة";
+          var mine = m.name === S.name ? " me" : "";
+          return '<div class="desk' + mine + '"><div class="av">' + m.avatar + '</div><div class="nm">' + m.name + '</div><div class="st ' + m.status + '">' + st + '</div></div>';
+        }).join("");
+      }
+      if (state && state.startedAt) {
+        var serverNow = state.serverNow ? new Date(state.serverNow).getTime() : Date.now();
+        S.serverSkew = serverNow - Date.now();
+        S.startedAt = new Date(state.startedAt).getTime();
+        S.minutes = state.minutes || S.minutes;
+      }
+      tick();
+    }
+
+    function tick() {
+      var timer = document.getElementById("roomTimer");
+      var since = document.getElementById("roomSince");
+      if (!S.startedAt) { timer.textContent = arNum(pad(S.minutes)) + ":٠٠"; return; }
+      var elapsed = Math.max(0, Date.now() + S.serverSkew - S.startedAt);
+      var left = Math.max(0, S.minutes * 60000 - elapsed);
+      var mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+      timer.textContent = arNum(pad(mm)) + ":" + arNum(pad(ss));
+      var mins = Math.floor(elapsed / 60000);
+      since.textContent = "مذاكرة من " + arNum(mins) + " دقيقة";
+    }
+    setInterval(function () { if (S.joined) tick(); }, 1000);
+
+    function poll() {
+      api("/api/study-room/state?room=" + encodeURIComponent(S.room)).then(function (d) {
+        if (d && d.success) render(d);
+      }).catch(function () {});
+    }
+
+    document.getElementById("roomJoinBtn").addEventListener("click", function () {
+      if (!token) { window.location.href = "login.html?next=" + encodeURIComponent("study.html"); return; }
+      var nm = (document.getElementById("roomName").value || "").trim();
+      S.name = nm || "طالب";
+      try { localStorage.setItem("studentName", S.name); } catch (e) {}
+      S.room = document.getElementById("roomPick").value || "general";
+      S.minutes = Number(document.getElementById("roomLen").value) || 25;
+      S.joined = true;
+      joinBox.hidden = true; liveBox.hidden = false;
+      document.getElementById("roomRoomName").textContent = "الجلسة: " + document.getElementById("roomPick").selectedOptions[0].textContent;
+      beat({ restart: true }).then(poll);
+      if (!window.__roomBeat) {
+        window.__roomBeat = setInterval(function () { beat(); }, 12000);
+        window.__roomPoll = setInterval(function () { poll(); }, 6000);
+      }
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll("#roomStatus button"), function (b) {
+      b.addEventListener("click", function () {
+        S.status = b.getAttribute("data-st");
+        Array.prototype.forEach.call(document.querySelectorAll("#roomStatus button"), function (x) { x.classList.remove("on"); });
+        b.classList.add("on");
+        beat().then(poll);
+      });
+    });
+
+    document.getElementById("roomLeave").addEventListener("click", function () {
+      api("/api/study-room/leave", { method: "POST", body: JSON.stringify({ room: S.room }) }).catch(function () {});
+      S.joined = false;
+      liveBox.hidden = true; joinBox.hidden = false;
+      closeRoom();
+    });
+
+    if (location.hash === "#room") setTimeout(openRoom, 400);
+  })();
+  </script>
 </body>
 </html>
