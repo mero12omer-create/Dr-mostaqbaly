@@ -1004,7 +1004,7 @@
                 "<small>" + ar(unit.answered) + " / " + ar(unit.total) + " خلصتهم · " + ar(unit.correct) + " إجابة صح · " + ar(pct) + "%</small>" +
                 '<button class="sci-btn" type="button" data-open="' + unit.unit + '">' + label + " ←</button>" +
                 (SCI_SOLUTION_NOTE[unit.unit]
-                  ? '<a class="sci-btn ghost sci-solution" href="memo-viewer.html?id=' + SCI_SOLUTION_NOTE[unit.unit] + '">📄 ملزمة الحل</a>'
+                  ? '<a class="sci-btn ghost sci-solution" href="memo-viewer.html?id=' + SCI_SOLUTION_NOTE[unit.unit] + '">📄 ملزمة الحل (التقييمات الأسبوعية)</a>'
                   : "") +
                 "</div></div>"
               );
@@ -1019,7 +1019,7 @@
         }
 
         // ملزمة الحل (PDF) لكل وحدة — أرقام المذكرات في مكتبة المذكرات.
-        var SCI_SOLUTION_NOTE = { 1: 15, 2: 23 };
+        var SCI_SOLUTION_NOTE = { 1: 26, 2: 26 };
 
         /* ================= الوحدة والحل ================= */
         function openUnit(unit) {
