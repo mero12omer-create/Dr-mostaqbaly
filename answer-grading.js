@@ -1081,4 +1081,109 @@ module.exports = function registerAnswerGrading(app, deps) {
     const fresh = await pgGet(`SELECT * FROM answer_submissions WHERE id = ?`, [id]);
     return res.status(200).json({ success: true, submission: await publicSubmission(fresh, runtime) });
   });
+
+  // ================= جلسة مذاكرة جماعية =================
+  // حضور لحظي بسيط: كل طالب بيبعت نبضة كل ~١٢ ثانية، والصفحة بتسأل كل ~٦ ثواني.
+  // الجلسة مشتركة: بدايتها = أقدم وقت بدأ فيه حد موجود دلوقتي، فالتايمر واحد للكل.
+  let studyRoomTableReady = false;
+  async function ensureStudyRoomTable() {
+    if (studyRoomTableReady) return;
+    await pgRun(
+      `CREATE TABLE IF NOT EXISTS study_room_presence (
+         phone TEXT NOT NULL,
+         room TEXT NOT NULL,
+         name TEXT,
+         avatar TEXT,
+         status TEXT DEFAULT 'studying',
+         session_minutes INTEGER DEFAULT 25,
+         session_started_at TIMESTAMPTZ,
+         updated_at TIMESTAMPTZ DEFAULT NOW(),
+         PRIMARY KEY (phone, room)
+       )`,
+      [],
+    );
+    studyRoomTableReady = true;
+  }
+
+  const STUDY_ROOM_STATUS = new Set(["studying", "break", "away"]);
+  function cleanRoomKey(value) {
+    const raw = String(value || "").trim().toLowerCase();
+    const safe = raw.replace(/[^a-z0-9_-]/g, "");
+    return safe ? safe.slice(0, 32) : "general";
+  }
+
+  app.post("/api/study-room/presence", requireStudentAuth, async (req, res) => {
+    try {
+      await ensureStudyRoomTable();
+      const room = cleanRoomKey(req.body && req.body.room);
+      const name = normalizeText(req.body && req.body.name).slice(0, 40) || "طالب";
+      const avatar = normalizeText(req.body && req.body.avatar).slice(0, 8) || "🎧";
+      const status = STUDY_ROOM_STATUS.has(String(req.body && req.body.status)) ? String(req.body.status) : "studying";
+      const minutes = [25, 50].includes(Number(req.body && req.body.sessionMinutes)) ? Number(req.body.sessionMinutes) : 25;
+      const existing = await pgGet(`SELECT * FROM study_room_presence WHERE phone = ? AND room = ?`, [req.studentPhone, room]);
+      let startedAt = existing && existing.session_started_at ? existing.session_started_at : new Date();
+      if (!existing || !existing.session_started_at) startedAt = new Date();
+      const fresh = req.body && req.body.restart === true;
+      if (fresh) startedAt = new Date();
+      await pgRun(
+        `INSERT INTO study_room_presence (phone, room, name, avatar, status, session_minutes, session_started_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+         ON CONFLICT (phone, room) DO UPDATE SET name = EXCLUDED.name, avatar = EXCLUDED.avatar,
+           status = EXCLUDED.status, session_minutes = EXCLUDED.session_minutes,
+           session_started_at = EXCLUDED.session_started_at, updated_at = NOW()`,
+        [req.studentPhone, room, name, avatar, status, minutes, startedAt],
+      );
+      return res.json({ success: true });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: "تعذر تحديث الحضور" });
+    }
+  });
+
+  app.get("/api/study-room/state", requireStudentAuth, async (req, res) => {
+    try {
+      await ensureStudyRoomTable();
+      const room = cleanRoomKey(req.query && req.query.room);
+      const members = await pgAll(
+        `SELECT name, avatar, status, session_minutes, session_started_at
+           FROM study_room_presence
+          WHERE room = ? AND updated_at > NOW() - INTERVAL '40 seconds'
+          ORDER BY session_started_at ASC NULLS LAST, name ASC`,
+        [room],
+      );
+      let startedAt = null;
+      let minutes = 25;
+      if (members && members.length) {
+        const first = members[0];
+        startedAt = first.session_started_at || null;
+        minutes = Number(first.session_minutes) || 25;
+      }
+      return res.json({
+        success: true,
+        room,
+        minutes,
+        startedAt: startedAt ? new Date(startedAt).toISOString() : null,
+        serverNow: new Date().toISOString(),
+        members: (members || []).map((m) => ({
+          name: m.name || "طالب",
+          avatar: m.avatar || "🎧",
+          status: m.status || "studying",
+          studyingFrom: m.session_started_at ? new Date(m.session_started_at).toISOString() : null,
+        })),
+      });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: "تعذر تحميل الجلسة" });
+    }
+  });
+
+  app.post("/api/study-room/leave", requireStudentAuth, async (req, res) => {
+    try {
+      await ensureStudyRoomTable();
+      const room = cleanRoomKey(req.body && req.body.room);
+      await pgRun(`DELETE FROM study_room_presence WHERE phone = ? AND room = ?`, [req.studentPhone, room]);
+      return res.json({ success: true });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: "تعذر الخروج من الجلسة" });
+    }
+  });
+
 };
