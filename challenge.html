@@ -1426,5 +1426,23 @@ body.d3-challenge:has(#viewPlay:not([hidden])) .ch-head{ display:none; }
         }
       })();
     </script>
-  </body>
+      <script>
+      /* منع النسخ/الضغط المطول على نص سؤال التحدي واختياراته (الزراير شغالة عادي) */
+      (function () {
+        var SEL = "#playQuestion, #playOptions button";
+        function inQuestion(target) {
+          return !!(target && target.closest && target.closest(SEL));
+        }
+        function guard(event) {
+          if (!inQuestion(event.target)) return;
+          event.preventDefault();
+        }
+        document.addEventListener("contextmenu", guard, { passive: false });
+        document.addEventListener("dragstart", guard, { passive: false });
+        document.addEventListener("selectstart", guard, { passive: false });
+        document.addEventListener("copy", guard);
+        document.addEventListener("cut", guard);
+      })();
+    </script>
+</body>
 </html>
