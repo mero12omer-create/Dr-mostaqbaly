@@ -803,7 +803,6 @@
           <button id="sciNextTop" class="sci-btn ghost" type="button">التالي</button>
         </div>
         <div id="sciDots" class="sci-qdots" role="tablist" aria-label="تنقل بين الأسئلة"></div>
-        <div id="sciWeekHeader" class="sci-week" hidden></div>
         <article id="sciQuestion" class="sci-card sci-q"></article>
         <div id="sciFeedback" class="sci-feedback" hidden></div>
         <div class="sci-actions">
@@ -990,7 +989,7 @@
               else label = "كمّل من سؤال " + ar(unit.resumeNumber);
               return (
                 '<div class="sci-card sci-unit" data-unit="' + unit.unit + '">' +
-                '<div class="sci-unit-head"><h2>' + esc(unit.title) + "</h2><span>" + esc(unit.weeks) + "</span></div>" +
+                '<div class="sci-unit-head"><h2>' + esc(unit.title) + "</h2></div>" +
                 '<div class="sci-chips">' +
                 '<span class="sci-chip">' + ar(unit.mcq) + " اختيار من متعدد</span>" +
                 '<span class="sci-chip">' + ar(unit.essay) + " مقالي</span>" +
@@ -1102,16 +1101,6 @@
           var q = state.questions[state.index];
           if (!q) return;
           renderTopbar();
-
-          var weekBox = el("sciWeekHeader");
-          var previous = state.questions[state.index - 1];
-          if (!previous || previous.week !== q.week || previous.lesson !== q.lesson) {
-            weekBox.hidden = false;
-            weekBox.innerHTML =
-              "<b>الأسبوع " + ar(q.week) + "</b><span>" + esc(q.lesson) + "</span>";
-          } else {
-            weekBox.hidden = true;
-          }
 
           var record = state.progress[String(q.n)] || null;
           var card = el("sciQuestion");
@@ -1711,5 +1700,31 @@
     </script>
     <script src="script.js"></script>
     <script src="app-nav.js" defer></script>
+    <style>
+      /* منع النسخ/المشاركة من نص الأسئلة والاختيارات (بدون تعطيل زراير الإجابة) */
+      #sciQuestion .sci-q-text, #sciQuestion .sci-opt {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      #sciQuestion { -webkit-touch-callout: none; }
+    </style>
+    <script>
+      (function () {
+        function guard(event) {
+          var card = document.getElementById("sciQuestion");
+          var target = event.target;
+          if (!card || !target || !card.contains(target)) return;
+          // مربع كتابة الإجابة المقالية يفضل شغال عادي (لصق/تحديد).
+          if (target.closest && target.closest("textarea, input")) return;
+          event.preventDefault();
+        }
+        document.addEventListener("contextmenu", guard, { passive: false });
+        document.addEventListener("dragstart", guard, { passive: false });
+        document.addEventListener("copy", guard);
+        document.addEventListener("cut", guard);
+        document.addEventListener("selectstart", guard, { passive: false });
+      })();
+    </script>
   </body>
 </html>
