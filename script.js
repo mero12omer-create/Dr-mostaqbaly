@@ -1393,3 +1393,25 @@ async function loadLeaderboard() {
     }
   });
 })();
+
+/* منع النسخ/المشاركة من نص الأسئلة (صفحات الامتحانات والتقييمات بس) */
+(function () {
+  try {
+    if (/admin/i.test(location.pathname)) return;
+    var SEL = ".q-text, .exam-passage-text, .modern-opt-btn, #sciQuestion .sci-q-text, #sciQuestion .sci-opt";
+    function inQuestion(target) {
+      return !!(target && target.closest && target.closest(SEL));
+    }
+    function guard(event) {
+      var target = event.target;
+      if (!inQuestion(target)) return;
+      if (target.closest && target.closest("textarea, input")) return;
+      event.preventDefault();
+    }
+    document.addEventListener("contextmenu", guard, { passive: false });
+    document.addEventListener("dragstart", guard, { passive: false });
+    document.addEventListener("selectstart", guard, { passive: false });
+    document.addEventListener("copy", guard);
+    document.addEventListener("cut", guard);
+  } catch (e) {}
+})();
