@@ -1139,7 +1139,7 @@ module.exports = function registerAnswerGrading(app, deps) {
       }
       return res.json({ success: true });
     } catch (err) {
-      return res.status(500).json({ success: false, message: "تعذر تحديث الحضور", detail: String(err && err.message || err).slice(0, 160) });
+      return res.status(500).json({ success: false, message: "تعذر تحديث الحضور" });
     }
   });
 
