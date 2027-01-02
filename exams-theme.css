@@ -1106,3 +1106,11 @@ body.exams-page .exam-submit-actions #examSubmitCancel {
   border-radius: 16px !important;
   font-weight: 800 !important;
 }
+
+/* منع النسخ/المشاركة من نص السؤال والاختيارات (الزراير شغالة عادي) */
+.q-text, .q-text *, .exam-passage-text, .exam-passage-text *,
+.modern-opt-btn, .modern-opt-btn * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
