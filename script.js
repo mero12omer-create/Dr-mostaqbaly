@@ -1398,7 +1398,7 @@ async function loadLeaderboard() {
 (function () {
   try {
     if (/admin/i.test(location.pathname)) return;
-    var SEL = ".q-text, .exam-passage-text, .modern-opt-btn, #sciQuestion .sci-q-text, #sciQuestion .sci-opt";
+    var SEL = ".q-text, .exam-passage-text, .modern-opt-btn, #sciQuestion .sci-q-text, #sciQuestion .sci-opt, #playQuestion, #playOptions button";
     function inQuestion(target) {
       return !!(target && target.closest && target.closest(SEL));
     }
