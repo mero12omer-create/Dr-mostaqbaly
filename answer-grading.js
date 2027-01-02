@@ -1121,21 +1121,25 @@ module.exports = function registerAnswerGrading(app, deps) {
       const status = STUDY_ROOM_STATUS.has(String(req.body && req.body.status)) ? String(req.body.status) : "studying";
       const minutes = [25, 50].includes(Number(req.body && req.body.sessionMinutes)) ? Number(req.body.sessionMinutes) : 25;
       const existing = await pgGet(`SELECT * FROM study_room_presence WHERE phone = ? AND room = ?`, [req.studentPhone, room]);
-      let startedAt = existing && existing.session_started_at ? existing.session_started_at : new Date();
-      if (!existing || !existing.session_started_at) startedAt = new Date();
-      const fresh = req.body && req.body.restart === true;
-      if (fresh) startedAt = new Date();
-      await pgRun(
-        `INSERT INTO study_room_presence (phone, room, name, avatar, status, session_minutes, session_started_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
-         ON CONFLICT (phone, room) DO UPDATE SET name = EXCLUDED.name, avatar = EXCLUDED.avatar,
-           status = EXCLUDED.status, session_minutes = EXCLUDED.session_minutes,
-           session_started_at = EXCLUDED.session_started_at, updated_at = NOW()`,
-        [req.studentPhone, room, name, avatar, status, minutes, startedAt],
-      );
+      let startedAt = existing && existing.session_started_at ? new Date(existing.session_started_at) : new Date();
+      if (req.body && req.body.restart === true) startedAt = new Date();
+      const iso = startedAt.toISOString();
+      if (existing) {
+        await pgRun(
+          `UPDATE study_room_presence SET name = ?, avatar = ?, status = ?, session_minutes = ?, session_started_at = ?, updated_at = NOW()
+            WHERE phone = ? AND room = ?`,
+          [name, avatar, status, minutes, iso, req.studentPhone, room],
+        );
+      } else {
+        await pgRun(
+          `INSERT INTO study_room_presence (phone, room, name, avatar, status, session_minutes, session_started_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+          [req.studentPhone, room, name, avatar, status, minutes, iso],
+        );
+      }
       return res.json({ success: true });
     } catch (err) {
-      return res.status(500).json({ success: false, message: "تعذر تحديث الحضور" });
+      return res.status(500).json({ success: false, message: "تعذر تحديث الحضور", detail: String(err && err.message || err).slice(0, 160) });
     }
   });
 
