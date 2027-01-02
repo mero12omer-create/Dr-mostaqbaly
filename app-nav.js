@@ -22,6 +22,7 @@
     { key: "board", label: "صدارة", short: "صدارة", href: "leaderboard.html", icon: "board" },
     { key: "challenge", label: "تحدي", short: "تحدي", href: "challenge.html", icon: "challenge" },
     { key: "start", label: "ابدأ مذاكرة", short: "مذاكرة", href: "start.html", icon: "start" },
+    { key: "room", label: "جلسة جماعية", short: "جلسة", href: "study.html#room", icon: "start" },
     { key: "account", label: "حسابي", short: "حسابي", href: "profile.html", icon: "account" }
   ];
 
