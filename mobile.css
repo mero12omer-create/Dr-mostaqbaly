@@ -866,7 +866,7 @@
 
 /* منع النسخ/المشاركة من نص السؤال والاختيارات (الزراير شغالة عادي) */
 .q-text, .q-text *, .exam-passage-text, .exam-passage-text *,
-.modern-opt-btn, .modern-opt-btn * {
+.modern-opt-btn, .modern-opt-btn *, #playQuestion, #playOptions button {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
